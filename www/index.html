@@ -4549,18 +4549,8 @@ function agentFix(app, key, res, onStep){
     }
     if (a.tool === 'edit') {
       if (!sc) return Promise.resolve('لا توجد شاشة بهذا id');
-      var js = app.ck.screens[sc.id] || '', f = String(a.find || '').replace(/^\d+\| /gm, '');
-      if (!f) return Promise.resolve('find فارغ');
-      var cnt = js.split(f).length - 1;
-      var nj;
-      if (cnt === 1) nj = js.split(f).join(String(a.replace == null ? '' : a.replace));
-      else if (cnt > 1) return Promise.resolve('find موجود ' + cnt + ' مرات، اجعله أطول وأكثر تميزاً');
-      else {
-        // تسامح مع اختلاف المسافات والأسطر: نطابق نفس الرموز بأي مسافات بينها
-        var toks = f.trim().split(/\s+/).map(function(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }), re = toks.length ? new RegExp(toks.join('\\s*'), 'g') : null, ms = re ? js.match(re) || [] : [];
-        if (ms.length !== 1) return Promise.resolve(ms.length ? 'find يطابق ' + ms.length + ' مواضع، اجعله أطول' : 'find غير موجود في ' + sc.id + ' حتى مع تجاهل المسافات؛ استخدم search بكلمة مميزة منه لتعرف النص الحالي، ثم انسخ سطراً أو سطرين فقط');
-        var at = js.search(re); nj = js.slice(0, at) + String(a.replace == null ? '' : a.replace) + js.slice(at + ms[0].length);
-      }
+      var oe = ocEdit(app.ck.screens[sc.id] || '', a.find, a.replace, !!a.all); if (oe.err) return Promise.resolve(oe.err);
+      var nj = oe.js;
       var errs = checkScreen(nj, sc, plan);
       var hard = errs.filter(function(e){ return /صياغ|نحوي|SyntaxError|Unexpected|App\.screen/.test(e); });
       if (/^\s*Spec\.screen\(/.test(nj) && !specOf(nj)) hard.push('مواصفات Spec.screen صارت JSON غير صالح');
@@ -5585,7 +5575,7 @@ ROLES.editor =
 'الأدوات:\n' +
 '{"tool":"read","screen":"id"} ← كود شاشة بأرقام الأسطر\n' +
 '{"tool":"search","text":"نص"} ← الأسطر التي تحتوي النص في كل الشاشات\n' +
-'{"tool":"edit","screen":"id","find":"نص موجود حرفياً مرة واحدة","replace":"البديل"} ← تعديل جراحي (الأفضل دائماً)\n' +
+'{"tool":"edit","screen":"id","find":"نص موجود حرفياً مرة واحدة","replace":"البديل","all":false} ← تعديل جراحي (الأفضل دائماً). all:true يستبدل كل المواضع. إن فشل تصلك «أقرب الأسطر» فصحّح find منها مباشرة\n' +
 '{"tool":"multiedit","edits":[{"screen":"id","find":"...","replace":"..."},{"screen":"id2","find":"...","replace":"..."}]} ← عدة تعديلات جراحية في خطوة واحدة (حتى ٢٠، كلها أو لا شيء): استخدمه بدل edit المتكرر لتوفير الخطوات\n' +
 '{"tool":"write","screen":"id","code":"App.screen({...}) كاملة"} ← إعادة كتابة شاشة كاملة فقط عند تغيير جذري\n' +
 '{"tool":"add","id":"favorites","route":"/favorites","title":"المفضلة","icon":"heart","nav":true,"roles":["customer"],"code":"App.screen({...}) كاملة"} ← شاشة جديدة\n' +
@@ -5599,6 +5589,7 @@ ROLES.editor =
 '{"tool":"try","steps":[{"role":"customer"},{"go":"/"},{"click":"[data-act=open][data-id=products-1]"},{"fill":{"#qty":"2"}},{"click":"text:أضف للسلة"},{"expect":"تمت الإضافة"},{"expectDb":{"col":"orders","min":1}}]} ← جرّب بيديك كالمستخدم: تنفّذ الخطوات وتعيد أين توقفت ولماذا + ما يظهر في النهاية + صورة. استخدمها لإعادة إنتاج الخطأ قبل الإصلاح، ثم للتأكد أنه أُصلح\n' +
 '{"tool":"ask","question":"سؤال واحد قصير"} ← فقط إذا كان الطلب غامضاً فعلاً ولا يمكن تخمين المقصود بشكل معقول\n' +
 '{"tool":"plan","items":["بند ١","بند ٢"]} ← لطلب فيه ٣ أجزاء أو أكثر: اكتب الخطة أولاً بنوداً قصيرة يفهمها المستخدم، ثم نفّذها بنداً بنداً\n' +
+'{"tool":"todo","todos":[{"content":"بند","status":"pending|in_progress|completed|cancelled"}]} ← حدّث قائمة المهام كاملة بحالاتها (يراها المستخدم مباشرة): بند واحد in_progress في كل وقت، وعلّمه completed فور انتهائه\n' +
 '{"tool":"remember","note":"قرار ثابت للمستخدم"} ← احفظ تفضيلاً دائماً قاله المستخدم (لا أريد تسجيل دخول، الألوان هادئة، الأسعار بالجنيه...) ليُحترم في كل الطلبات القادمة\n' +
 '{"tool":"done","reply":"ردك للمستخدم","checked":[1,2]} ← عند الانتهاء، وchecked أرقام بنود الخطة التي نُفّذت وتحققت منها\n' +
 'عندما يشتكي المستخدم من خطأ أو شكل: ابدأ بـ look أو try لترى ما يراه هو فعلاً، وبعد التعديل أعد نفس look/try لتتأكد بعينك قبل done. لا تقل «أصلحته» دون أن تراه يعمل.\n' +
@@ -5608,9 +5599,55 @@ ROLES.editor =
 'عقد الهيكل الذي تُكتب به الشاشات:\n' + CONTRACT;
 THINK.editor = 'low';
 
+// ══ مطابقة التعديل: منقولة من أداة edit في OpenCode (github.com/sst/opencode — رخصة MIT، انظر THIRD_PARTY_NOTICES.md)
+// ثلاث درجات كما في OpenCode: حرفي ← تطبيع الرموز (علامات تنصيص ذكية، شرطات، مسافات خاصة) ← أسطر بتجاهل المسافات الزائدة آخرها،
+// ثم درجة رابعة خاصة ببانِي: نفس الرموز بأي مسافات بينها. وعند الفشل «أقرب الأسطر» بأرقامها حتى ينجح التعديل التالي بلا قراءة جديدة.
+function ocNorm(v){ return String(v).replace(/[\u2018\u2019\u201A\u201B]/g, "'").replace(/[\u201C\u201D\u201E\u201F]/g, '"').replace(/[\u2010\u2011\u2012\u2013\u2014\u2015\u2212]/g, '-').replace(/[\u00A0\u2002-\u200A\u202F\u205F\u3000]/g, ' '); }
+function ocFind(content, search){ var r = [], off = 0; if (!search) return r; while ((off = content.indexOf(search, off)) !== -1) { r.push({ start: off, end: off + search.length }); off += search.length; } return r; }
+function ocFindLines(content, search){
+  var trailing = /\n$/.test(search), expected = search.split('\n'); if (trailing) expected.pop();
+  var lines = [], re = /[^\n]*(?:\n|$)/g, m;
+  while ((m = re.exec(content)) && m[0] !== '') { var nl = /\n$/.test(m[0]), text = nl ? m[0].slice(0, -1) : m[0]; lines.push({ start: m.index, end: m.index + m[0].length, text: text, contentEnd: m.index + text.length, newline: nl }); if (re.lastIndex >= content.length) break; }
+  var cands = [];
+  lines.forEach(function(line, i){
+    var act = lines.slice(i, i + expected.length); if (act.length !== expected.length) return;
+    if (!act.every(function(it, li){ return ocNorm(it.text.replace(/\s+$/, '')) === ocNorm(expected[li].replace(/\s+$/, '')); })) return;
+    var last = act[act.length - 1]; if (trailing && !last.newline) return;
+    cands.push({ start: line.start, end: trailing ? last.end : last.contentEnd });
+  });
+  return cands.reduce(function(res, c){ if (!res.some(function(x){ return x.end > c.start && x.start < c.end; })) res.push(c); return res; }, []);
+}
+function ocMissHint(source, oldS, newS){
+  if (String(newS).trim().length >= 20 && ocNorm(source).indexOf(ocNorm(newS)) > -1) return 'النص الجديد موجود أصلاً في الملف، ربما طُبّق هذا التعديل من قبل.';
+  var key = function(l){ return ocNorm(l).replace(/\s+/g, ' ').trim(); }, distinct = function(l){ return /[\p{L}\p{N}]/u.test(l); };
+  var lines = source.split('\n'), search = String(oldS).split('\n'), pos = {}, votes = {};
+  lines.forEach(function(l, i){ var v = key(l); if (!distinct(v)) return; (pos[v] = pos[v] || []).push(i); });
+  var wanted = search.filter(function(l, off){ var v = key(l); if (!distinct(v)) return false; (pos[v] || []).forEach(function(i){ votes[i - off] = (votes[i - off] || 0) + 1; }); return true; }).length;
+  var best = [0, 0]; Object.keys(votes).forEach(function(k){ if (votes[k] > best[1]) best = [+k, votes[k]]; });
+  if (!best[1] || best[1] * 2 < wanted) return '';
+  var matched = []; search.forEach(function(l, off){ var v = key(l), i = best[0] + off; if (v !== '' && i >= 0 && i < lines.length && key(lines[i]) === v) matched.push(i); });
+  if (!matched.length) return '';
+  var from = matched[0], to = Math.min(matched[matched.length - 1] + 1, from + 12);
+  return 'أقرب الأسطر في الملف:\n' + lines.slice(from, to).map(function(l, k){ return (from + k + 1) + '| ' + l.slice(0, 200); }).join('\n');
+}
+// يعيد { js } عند النجاح أو { err } برسالة مفيدة للنموذج. all = استبدال كل المواضع
+function ocEdit(js, find, rep, all){
+  js = String(js || ''); find = String(find || '').replace(/^\d+\| /gm, '').replace(/\r\n/g, '\n'); rep = String(rep == null ? '' : rep).replace(/\r\n/g, '\n');
+  if (!find) return { err: 'find فارغ' };
+  if (find === rep) return { err: 'find وreplace متطابقان، لا يوجد تغيير' };
+  var ms = ocFind(js, find);
+  if (!ms.length) ms = ocFind(ocNorm(js), ocNorm(find));
+  if (!ms.length) ms = ocFindLines(js, find);
+  if (!ms.length) { var toks = find.trim().split(/\s+/).map(function(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }); if (toks.length && toks[0]) { var re = new RegExp(toks.join('\\s*'), 'g'), mm; while ((mm = re.exec(js))) { ms.push({ start: mm.index, end: mm.index + mm[0].length }); if (!mm[0].length) re.lastIndex++; } } }
+  if (!ms.length) { var h = ocMissHint(js, find, rep); return { err: 'find غير موجود في الملف.' + (h ? '\n' + h : ' استخدم search بكلمة مميزة منه لتعرف النص الحالي.') }; }
+  if (ms.length > 1 && !all) return { err: 'find موجود في ' + ms.length + ' مواضع: أضف أسطراً حوله ليصبح فريداً، أو أرسل "all":true لاستبدالها كلها' };
+  var out = js; ms.slice().sort(function(a, b){ return b.start - a.start; }).forEach(function(m){ out = out.slice(0, m.start) + rep + out.slice(m.end); });
+  return { js: out, n: ms.length };
+}
 function chatAgent(app, key, msg, onStep, opts){
   opts = opts || {};
   var WRITE_TOOLS = ['edit', 'multiedit', 'write', 'add', 'remove', 'collection', 'seed', 'set'];
+  var todos = [];
   var plan = app.ck.plan, MAX = opts.plan ? 16 : 40, n = 0, hist = [], touched = {}, asked = null, reply = '', lastImg = null, planItems = [], checked = [];
   var history = (app.chat || []).slice(-9, -1).filter(function(m){ return m.role !== 'sys'; }).map(function(m){ return (m.role === 'me' ? 'المستخدم: ' : 'أنت: ') + String(m.text).slice(0, 600); }).join('\n');
   function numbered(js){ return String(js || '').split('\n').map(function(l, i){ return (i + 1) + '| ' + l; }).join('\n'); }
@@ -5642,7 +5679,7 @@ function chatAgent(app, key, msg, onStep, opts){
       var step = function(){
         if (i >= eds.length) return Promise.resolve('تمت ' + eds.length + ' تعديلات: ' + out.join(' | '));
         var e = eds[i++] || {};
-        return act({ tool: 'edit', screen: e.screen || a.screen, find: e.find, replace: e.replace }).then(function(r){
+        return act({ tool: 'edit', screen: e.screen || a.screen, find: e.find, replace: e.replace, all: e.all }).then(function(r){
           if (r !== 'تم التعديل') { app.ck.screens = backup; touched = tb; return 'أُلغيت كل تعديلات multiedit لأن التعديل رقم ' + i + ' فشل: ' + r; }
           out.push((e.screen || a.screen) + '#' + i); return step();
         });
@@ -5654,12 +5691,8 @@ function chatAgent(app, key, msg, onStep, opts){
     if (a.tool === 'search') { var q = String(a.text || ''), hits = []; if (!q) return Promise.resolve('النص فارغ'); plan.screens.forEach(function(x){ String(app.ck.screens[x.id] || '').split('\n').forEach(function(l, i){ if (hits.length < 40 && l.indexOf(q) > -1) hits.push(x.id + ':' + (i + 1) + '| ' + l.trim().slice(0, 220)); }); }); return Promise.resolve(hits.length ? hits.join('\n') : 'لا نتائج'); }
     if (a.tool === 'edit') {
       if (!s) return Promise.resolve('لا توجد شاشة بهذا id');
-      var js = app.ck.screens[s.id] || '', f = String(a.find || '').replace(/^\d+\| /gm, ''), rep = String(a.replace == null ? '' : a.replace), nj;
-      if (!f) return Promise.resolve('find فارغ');
-      var cnt = js.split(f).length - 1;
-      if (cnt === 1) nj = js.split(f).join(rep);
-      else if (cnt > 1) return Promise.resolve('find موجود ' + cnt + ' مرات، اجعله أطول');
-      else { var toks = f.trim().split(/\s+/).map(function(x){ return x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }), re = new RegExp(toks.join('\\s*'), 'g'), ms = js.match(re) || []; if (ms.length !== 1) return Promise.resolve('find غير موجود حرفياً، استخدم read أو search وانسخ سطراً أو سطرين فقط'); var at = js.search(re); nj = js.slice(0, at) + rep + js.slice(at + ms[0].length); }
+      var oe = ocEdit(app.ck.screens[s.id] || '', a.find, a.replace, !!a.all); if (oe.err) return Promise.resolve(oe.err);
+      var nj = oe.js;
       var h = okCode(nj, s); if (h.length) return Promise.resolve('رُفض لأنه يكسر الكود: ' + h.join(' | ').slice(0, 300));
       app.ck.screens[s.id] = nj; touched[s.id] = 'edit'; return Promise.resolve('تم التعديل');
     }
@@ -5688,6 +5721,14 @@ function chatAgent(app, key, msg, onStep, opts){
       if (['gradient','solid','soft','none'].indexOf(a.hero) > -1) { dz.heroStyle = a.hero; said.push('البانر'); }
       if (typeof a.auth === 'boolean') { if (!a.auth && (plan.roles || []).length > 1) return Promise.resolve('لا يمكن إلغاء الدخول في تطبيق متعدد الأدوار'); plan.auth = a.auth; app.auth = a.auth ? 'yes' : 'no'; said.push('تسجيل الدخول'); } if (a.name) { plan.name = String(a.name).slice(0, 40); app.name = plan.name; said.push('الاسم'); } if (said.length) touched.__meta = 1; return Promise.resolve(said.length ? 'غُيّر ' + said.join(' و') : 'لا شيء صالح'); }
     if (a.tool === 'run') return runtimeTest(app).then(function(r){ setRuntime(app, r); return 'نتيجة التشغيل:\n' + issuesText(app, r); });
+    if (a.tool === 'todo') {
+      // مثل todowrite في OpenCode: القائمة كاملة بحالاتها في كل مرة (pending | in_progress | completed | cancelled)
+      var tl = (Array.isArray(a.todos) ? a.todos : []).slice(0, 12).map(function(t){ return { content: String((t && t.content) || '').slice(0, 120), status: ['pending', 'in_progress', 'completed', 'cancelled'].indexOf(t && t.status) > -1 ? t.status : 'pending' }; }).filter(function(t){ return t.content; });
+      planItems = tl.map(function(t){ return t.content; }); checked = []; tl.forEach(function(t, i){ if (t.status === 'completed') checked.push(i + 1); }); todos = tl;
+      if (onStep) onStep(n, { tool: 'todo', todos: tl });
+      var cnt = function(st){ return tl.filter(function(t){ return t.status === st; }).length; }, cur = tl.filter(function(t){ return t.status === 'in_progress'; }).map(function(t){ return '«' + t.content + '»'; });
+      return Promise.resolve(tl.length ? 'حُدّثت المهام: ' + cnt('completed') + '/' + tl.length + ' مكتملة' + (cur.length ? '. قيد التنفيذ: ' + cur.join('، ') : '') : 'مُسحت المهام');
+    }
     if (a.tool === 'plan') { planItems = (Array.isArray(a.items) ? a.items : []).map(String).filter(Boolean).slice(0, 10); return Promise.resolve('سُجّلت الخطة (' + planItems.length + ' بنود)، نفّذها بنداً بنداً'); }
     if (a.tool === 'remember') { var nt = String(a.note || '').trim().slice(0, 160); if (!nt) return Promise.resolve('note فارغ'); app.memory = (app.memory || []).filter(function(x){ return x !== nt; }).concat([nt]).slice(-12); return Promise.resolve('حُفظ في ذاكرة التطبيق'); }
     if (a.tool === 'look') return liveLook(app, String(a.route || '/'), a.role || null).then(function(r){ lastImg = r.image; return r.text + (r.image ? '\n(صورة الشاشة مرفقة بهذه الخطوة)' : ''); });
@@ -5702,13 +5743,13 @@ function chatAgent(app, key, msg, onStep, opts){
     return ask(key, 'editor', img ? { text: ctx(), images: [img] } : ctx(), true).then(function(raw){
       var a = parseJSON(raw) || {};
       if (onStep) onStep(n, a);
-      if (a.tool === 'done' || !a.tool) { reply = String(a.reply || a.think || ''); checked = Array.isArray(a.checked) ? a.checked.map(Number) : []; return; }
+      if (a.tool === 'done' || !a.tool) { reply = String(a.reply || a.think || ''); if (Array.isArray(a.checked)) checked = a.checked.map(Number); return; }
       if (a.tool === 'ask') { asked = String(a.question || ''); return; }
       var call = a.tool + (a.screen || a.id ? ' ' + (a.screen || a.id) : '') + (a.text ? ' «' + String(a.text).slice(0, 50) + '»' : '') + (a.think ? ' — ' + String(a.think).slice(0, 180) : '');
       return act(a).then(function(obs){ hist.push({ call: call, obs: String(obs) }); return loop(); });
     });
   }
-  return loop().then(function(){ return { reply: reply, asked: asked, touched: touched, steps: n, log: hist, plan: planItems, checked: checked }; });
+  return loop().then(function(){ return { reply: reply, asked: asked, touched: touched, steps: n, log: hist, plan: planItems, checked: checked, todos: todos }; });
 }
 var ST = { id: null, file: null, tab: 'editor', dirty: false, busy: false };
 
@@ -6687,7 +6728,7 @@ function stSend(){
   var prev = { ck: deepCopy({ plan: app.ck.plan, screens: app.ck.screens, seed: app.ck.plan.seed || null }), color: app.color, name: app.name, approved: app.approved, screens: app.screens };
   var base = baseline(app).catch(function(){ return null; }), b0 = null;
   var LBL = { plan: 'يكتب خطة التنفيذ', remember: 'يحفظ تفضيلك ', read: 'يقرأ ', search: 'يبحث عن ', edit: 'يعدّل ', write: 'يعيد كتابة ', add: 'يضيف شاشة ', remove: 'يحذف ', collection: 'يضيف بيانات ', seed: 'يضيف بيانات أولية ', set: 'يغيّر الإعدادات', run: 'يشغّل التطبيق ويجرّبه', look: 'ينظر إلى الشاشة ', try: 'يجرّب بنفسه كمستخدم', ask: 'يحتاج توضيحاً', done: 'يكتب الرد' };
-  Promise.all([base, beforeShot]).then(function(xs){ b0 = xs[0]; ST.before = xs[1]; return chatAgent(app, key, agentMsg, function(k, a){ stage((LBL[a.tool] || 'يعمل') + (a.screen || a.id || (a.text ? '«' + String(a.text).slice(0, 24) + '»' : '') || '') ); }, { plan: planNow, focus: focus }); })
+  Promise.all([base, beforeShot]).then(function(xs){ b0 = xs[0]; ST.before = xs[1]; return chatAgent(app, key, agentMsg, function(k, a){ if (a.tool === 'todo') { var td = a.todos || [], dn = td.filter(function(t){ return t.status === 'completed'; }).length, cu = td.filter(function(t){ return t.status === 'in_progress'; })[0]; return stage('المهام ' + toAr(dn) + ' من ' + toAr(td.length) + (cu ? ': ' + cu.content : '')); } stage((LBL[a.tool] || 'يعمل') + (a.screen || a.id || (a.text ? '«' + String(a.text).slice(0, 24) + '»' : '') || '') ); }, { plan: planNow, focus: focus }); })
   .then(function(r){
     var ids = Object.keys(r.touched).filter(function(k){ return k.indexOf('__') !== 0; }), changed = ids.length || r.touched.__data || r.touched.__meta;
     if (!changed) { app.chat.push(planNow && !r.asked ? { role: 'ai', text: '### الخطة المقترحة\n' + (r.reply || 'لم أجد ما يحتاج تعديلاً.'), planOf: msg } : { role: 'ai', text: r.asked ? r.asked : (r.reply || 'لم أجد ما يحتاج تعديلاً. صف لي ما تريده بتفصيل أكثر.') }); return; }
@@ -6718,7 +6759,8 @@ function stSend(){
       }
       app.ver = verNo(app) + 1;
       var files = ids.map(function(id){ return { id: id, kind: r.touched[id] }; });
-      var planTxt = r.plan && r.plan.length ? '\n\n**الخطة:**\n' + r.plan.map(function(x, i){ return ((r.checked || []).indexOf(i + 1) > -1 ? '✅ ' : '⬜ ') + x; }).join('\n') : '';
+      var planTxt = r.todos && r.todos.length ? '\n\n**المهام:**\n' + r.todos.map(function(t){ return (t.status === 'completed' || (r.checked || []).indexOf(r.todos.indexOf(t) + 1) > -1 ? '✅ ' : t.status === 'cancelled' ? '✖️ ~~' : '⬜ ') + t.content + (t.status === 'cancelled' ? '~~' : ''); }).join('\n')
+        : r.plan && r.plan.length ? '\n\n**الخطة:**\n' + r.plan.map(function(x, i){ return ((r.checked || []).indexOf(i + 1) > -1 ? '✅ ' : '⬜ ') + x; }).join('\n') : '';
       var diff = {}; ids.forEach(function(id){ var b4 = prev.ck.screens[id], af = app.ck.screens[id]; if (b4 !== af && String(b4 || '').length + String(af || '').length < 120000) diff[id] = [b4 === undefined ? null : b4, af === undefined ? '' : af]; });
       app.chat.push({ role: 'ai', text: (r.reply || 'تم التعديل.') + planTxt + (r.asked ? '\n\n' + r.asked : ''), files: files, diff: Object.keys(diff).length ? diff : undefined });
       var mi = app.chat.length - 1, rt = shotRoute || (function(){ var s0 = app.ck.plan.screens.filter(function(x){ return x.id === ids[0]; })[0]; return s0 && !/:/.test(s0.route) ? s0.route : null; })();

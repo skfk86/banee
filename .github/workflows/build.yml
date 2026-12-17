@@ -75,6 +75,7 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
+          unzip -l app/build/outputs/apk/debug/app-debug.apk | grep -c . ; grep -rl FirebaseAuthentication app/src/main/assets/capacitor.plugins.json && cat app/src/main/assets/capacitor.plugins.json
 
       - name: تجهيز مفتاح التوقيع
         id: key
@@ -117,6 +118,7 @@ jobs:
             banee-*.aab
 
       - name: نشر إصدار بالتحميل المباشر
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}

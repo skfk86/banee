@@ -181,12 +181,59 @@
     .mcp-empty .i { width: 30px; height: 30px; color: var(--primary-ink); margin-bottom: 6px; animation: mcpFloat 2.4s ease-in-out infinite; }
     .mcp-empty small { color: var(--text3); font-size: 12.5px; }
     @keyframes mcpFloat { 50% { transform: translateY(-4px); } }
-    .mcp-pre { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 12px; padding: 11px 12px; border: 1px solid var(--border); border-radius: var(--r-sm); background: linear-gradient(135deg, var(--primary-soft), var(--surface)); color: var(--text); cursor: pointer; text-align: right; transition: transform .12s, border-color .2s; }
-    .mcp-pre:hover { border-color: var(--primary); }
-    .mcp-pre:active { transform: scale(.985); }
-    .mcp-pre .i { color: var(--primary-ink); }
-    .mcp-pre b { font-size: 14px; }
-    .mcp-pre small { flex: 1; color: var(--text2); font-size: 12px; }
+    .mcp-cat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 6px; }
+    .mcp-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 7px; min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--r-md);
+      background: var(--surface); color: var(--text); text-align: right; cursor: pointer; font: inherit; box-shadow: var(--shadow-sm); overflow: hidden;
+      transition: transform .14s, border-color .2s, box-shadow .2s; animation: mcpCardIn .42s cubic-bezier(.2,.8,.2,1) both; }
+    .mcp-card::before { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 80% at 100% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 62%); opacity: .9; pointer-events: none; }
+    .mcp-card > * { position: relative; }
+    .mcp-card:hover { border-color: color-mix(in srgb, var(--c) 55%, var(--border)); }
+    .mcp-card:active { transform: scale(.97); }
+    .mcp-card:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--primary-ring); }
+    .mcp-card.on { cursor: default; border-color: color-mix(in srgb, var(--success) 45%, var(--border)); }
+    .mcp-card.on:active { transform: none; }
+    .mcp-card.busy { pointer-events: none; }
+    .mcp-card b { font-size: 14px; line-height: 1.3; }
+    .mcp-card small { font-size: 11.8px; line-height: 1.55; color: var(--text2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 3.1em; }
+    @keyframes mcpCardIn { from { opacity: 0; transform: translateY(10px) scale(.97); } }
+    .mcp-logo { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; background: linear-gradient(145deg, var(--c), color-mix(in srgb, var(--c) 72%, #000));
+      color: var(--fg, #fff); font: 800 15px/1 var(--font, inherit); letter-spacing: -.3px; box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--c) 80%, transparent), inset 0 0 0 1px rgba(255,255,255,.14); }
+    .mcp-logo.lg { width: 48px; height: 48px; border-radius: 15px; font-size: 19px; }
+    .mcp-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--surface2); color: var(--text2); }
+    .mcp-tag.free { background: var(--accent-soft, var(--success-soft)); color: var(--success); }
+    .mcp-tag.key { background: var(--warning-soft); color: var(--warning); }
+    .mcp-tag.done { background: var(--success); color: #fff; }
+    .mcp-tag .i { width: 11px; height: 11px; }
+    .mcp-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+    .mcp-row .mcp-kind { margin-inline-start: auto; font-size: 10.5px; color: var(--text3); }
+    .mcp-card .mcp-spin { position: absolute; inset: 0; display: none; place-items: center; background: color-mix(in srgb, var(--surface) 70%, transparent); backdrop-filter: blur(2px); }
+    .mcp-card.busy .mcp-spin { display: grid; }
+    .mcp-cfg { display: none; border: 1px solid var(--border); border-radius: var(--r-lg); padding: 16px; margin-bottom: 6px; background: var(--surface); box-shadow: var(--shadow);
+      position: relative; overflow: hidden; }
+    .mcp-cfg.on { display: block; animation: mcpCfgIn .36s cubic-bezier(.2,.8,.2,1); }
+    .mcp-cfg::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 110px; background: radial-gradient(90% 100% at 100% 0%, color-mix(in srgb, var(--c) 20%, transparent), transparent 70%); pointer-events: none; }
+    .mcp-cfg > * { position: relative; }
+    @keyframes mcpCfgIn { from { opacity: 0; transform: translateY(14px); } }
+    .mcp-cfg-h { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+    .mcp-cfg-h b { display: block; font-size: 17px; }
+    .mcp-cfg-h small { display: block; font-size: 12.5px; color: var(--text2); line-height: 1.6; }
+    .mcp-back { display: inline-flex; align-items: center; gap: 4px; border: none; background: none; color: var(--text2); font: 600 13px var(--font, inherit); cursor: pointer; padding: 0; margin-bottom: 12px; }
+    .mcp-back .i { width: 16px; height: 16px; transform: scaleX(-1); }
+    .mcp-steps { list-style: none; counter-reset: st; margin: 0 0 14px; padding: 12px; border-radius: var(--r-sm); background: var(--surface2); display: flex; flex-direction: column; gap: 8px; }
+    .mcp-steps li { counter-increment: st; display: flex; gap: 10px; font-size: 13px; line-height: 1.6; color: var(--text); }
+    .mcp-steps li::before { content: counter(st); flex-shrink: 0; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 800; background: var(--c); color: var(--fg, #fff); margin-top: 1px; }
+    .mcp-keylink { display: inline-flex; align-items: center; gap: 4px; border: none; background: none; padding: 0; color: var(--primary-ink); font: 700 13px var(--font, inherit); cursor: pointer; }
+    .mcp-keylink .i { width: 14px; height: 14px; }
+    .mcp-ro { display: flex; align-items: center; gap: 10px; margin: -2px 0 14px; font-size: 13px; color: var(--text); }
+    .mcp-ro span.t { flex: 1; line-height: 1.5; } .mcp-ro small { display: block; color: var(--text3); font-size: 11.5px; }
+    .mcp-safe { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--text3); margin: 10px 0 0; line-height: 1.6; }
+    .mcp-safe .i { width: 15px; height: 15px; flex-shrink: 0; margin-top: 2px; color: var(--success); }
+    .mcp-more { margin-top: 10px; border-top: 1px dashed var(--border); }
+    .mcp-more summary { list-style: none; display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 14px 0 10px; font-size: 13px; font-weight: 700; color: var(--text2); }
+    .mcp-more summary::-webkit-details-marker { display: none; }
+    .mcp-more summary .i { width: 16px; height: 16px; transition: transform .2s; transform: rotate(-90deg); }
+    .mcp-more[open] summary .i { transform: rotate(90deg); }
+    @media (prefers-reduced-motion: reduce) { .mcp-card, .mcp-cfg.on { animation: none; } }
     .mcp-sec { font-size: 13px; font-weight: 700; color: var(--text2); margin: 16px 0 10px; }
     .bspin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: spin .7s linear infinite; }
 
@@ -1093,6 +1140,7 @@
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-dot" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" fill="currentColor"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2.15c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.74.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></symbol>
   <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
 </svg>
 
@@ -1672,15 +1720,29 @@
   <div class="modal-sheet">
     <div class="mhandle"></div>
     <div class="mtitle"><svg class="i"><use href="#i-plug"/></svg>خوادم MCP</div>
-    <p class="msub">اربط مساعد بانِي بخوادم <bdi dir="ltr">Model Context Protocol</bdi> ليستعين بأدواتها وهو يبني تطبيقك، مثل جلب توثيق مكتبة محدّث. الروابط والمفاتيح تُحفظ على جهازك فقط.</p>
+    <p class="msub">اربط مساعد بانِي بخوادم <bdi dir="ltr">Model Context Protocol</bdi> ليستعين بأدواتها وهو يبني تطبيقك: ينشئ جداول Supabase، يقرأ مستودعات GitHub، يجلب توثيقاً محدّثاً، وغيرها. المفاتيح تُحفظ على جهازك فقط.</p>
     <div id="mcp-list"></div>
-    <div id="mcp-presets"></div>
-    <div class="mcp-sec">إضافة خادم</div>
-    <div class="field"><label for="mcp-url">رابط الخادم (Streamable HTTP)</label><div class="input-wrap"><svg class="i"><use href="#i-link"/></svg><input id="mcp-url" type="url" placeholder="https://example.com/mcp" autocomplete="off" spellcheck="false"></div></div>
-    <div class="field"><label for="mcp-name">الاسم (اختياري)</label><div class="input-wrap"><svg class="i"><use href="#i-package"/></svg><input id="mcp-name" dir="rtl" placeholder="يُؤخذ من الخادم إن تركته" autocomplete="off"></div></div>
-    <div class="field"><label for="mcp-token">مفتاح الوصول (اختياري)</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input id="mcp-token" type="password" placeholder="يُرسل في Authorization" autocomplete="off"></div><small class="hint">فقط إن كان الخادم يطلب مفتاحاً</small></div>
-    <div class="err-box" id="mcp-err"></div>
-    <button class="btn btn-primary" id="mcp-add" onclick="mcpAdd()"><svg class="i"><use href="#i-plug"/></svg>اختبار وإضافة</button>
+    <div class="mcp-sec" id="mcp-cat-t">أضف أداة بضغطة</div>
+    <div class="mcp-cat" id="mcp-cat"></div>
+    <div class="mcp-cfg" id="mcp-cfg">
+      <button class="mcp-back" onclick="mcpCfgClose()"><svg class="i"><use href="#i-chev"/></svg>كل الأدوات</button>
+      <div class="mcp-cfg-h" id="mcp-cfg-h"></div>
+      <ol class="mcp-steps" id="mcp-cfg-steps"></ol>
+      <div class="field"><label for="mcp-cfg-key" id="mcp-cfg-kl">مفتاح الوصول</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input id="mcp-cfg-key" type="password" dir="ltr" autocomplete="off" spellcheck="false"></div><small class="hint" id="mcp-cfg-kh"></small></div>
+      <div class="field" id="mcp-cfg-xf" hidden><label for="mcp-cfg-x" id="mcp-cfg-xl"></label><div class="input-wrap"><svg class="i"><use href="#i-package"/></svg><input id="mcp-cfg-x" dir="ltr" autocomplete="off" spellcheck="false"></div><small class="hint" id="mcp-cfg-xh"></small></div>
+      <label class="mcp-ro" id="mcp-cfg-rof" hidden><span class="t">قراءة فقط<small>المساعد يقرأ ولا يغيّر شيئاً. أطفئه ليقدر ينشئ ويعدّل</small></span><span class="mcp-sw"><input type="checkbox" id="mcp-cfg-ro"><span></span></span></label>
+      <div class="err-box" id="mcp-cfg-err"></div>
+      <button class="btn btn-primary" id="mcp-cfg-go" onclick="mcpCfgGo()"><svg class="i"><use href="#i-plug"/></svg>ربط</button>
+      <p class="mcp-safe"><svg class="i"><use href="#i-shield"/></svg><span>المفتاح يُحفظ على جهازك فقط ويُرسل مباشرة لخادم الأداة، ولا يمر بخوادم بانِي.</span></p>
+    </div>
+    <details class="mcp-more" id="mcp-more">
+      <summary><svg class="i"><use href="#i-chev"/></svg>خادم آخر برابط</summary>
+      <div class="field"><label for="mcp-url">رابط الخادم (Streamable HTTP)</label><div class="input-wrap"><svg class="i"><use href="#i-link"/></svg><input id="mcp-url" type="url" placeholder="https://example.com/mcp" autocomplete="off" spellcheck="false"></div></div>
+      <div class="field"><label for="mcp-name">الاسم (اختياري)</label><div class="input-wrap"><svg class="i"><use href="#i-package"/></svg><input id="mcp-name" dir="rtl" placeholder="يُؤخذ من الخادم إن تركته" autocomplete="off"></div></div>
+      <div class="field"><label for="mcp-token">مفتاح الوصول (اختياري)</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input id="mcp-token" type="password" placeholder="يُرسل في Authorization" autocomplete="off"></div><small class="hint">فقط إن كان الخادم يطلب مفتاحاً</small></div>
+      <div class="err-box" id="mcp-err"></div>
+      <button class="btn btn-primary" id="mcp-add" onclick="mcpAdd()"><svg class="i"><use href="#i-plug"/></svg>اختبار وإضافة</button>
+    </details>
     <button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal('mcp-modal')">تم</button>
   </div>
 </div>
@@ -1831,7 +1893,35 @@ function ghInit(){
 
 // ════ MCP: ربط مساعد بانِي بخوادم Model Context Protocol (نقل Streamable HTTP) ════
 // كل خادم: { name, url, token, on, tools:[{name,d,args,ro}] } في localStorage فقط. على أندرويد الطلبات عبر CapacitorHttp (بلا قيود CORS).
-var MCP_PRESETS = [{ name: 'Context7', url: 'https://mcp.context7.com/mcp', note: 'توثيق المكتبات والأطر محدّثاً' }];
+// كتالوج خوادم MCP بعيدة (HTTPS) جاهزة. الروابط وطريقة المفتاح من توثيق كل شركة.
+// auth: none = بلا مفتاح، opt = مفتاح اختياري يفتح مزايا أكثر، req = مفتاح لازم. hdr: اسم الترويسة إن لم تكن Authorization: Bearer
+var MCP_CATALOG = [
+  { id: 'supabase', name: 'Supabase', ini: 'S', c: '#3ECF8E', fg: '#0B2E1F', kind: 'قاعدة بيانات', url: 'https://mcp.supabase.com/mcp', auth: 'req',
+    d: 'ينشئ الجداول ويشغّل SQL ويدير مشروعك', keyUrl: 'https://supabase.com/dashboard/account/tokens', keyLabel: 'رمز الوصول الشخصي (Personal Access Token)', keyPh: 'sbp_...',
+    steps: ['افتح صفحة رموز الوصول في Supabase', 'اضغط Generate new token وسمّه «بانِي»', 'انسخ الرمز والصقه هنا'],
+    x: { label: 'رقم المشروع (اختياري)', ph: 'abcdefghijklmnop', hint: 'من رابط مشروعك في لوحة Supabase. يحصر المساعد في مشروع واحد', param: 'project_ref', re: /^[a-z0-9]{10,40}$/ }, ro: { param: 'read_only=true' } },
+  { id: 'github', name: 'GitHub', ini: 'G', c: '#24292F', kind: 'الكود', url: 'https://api.githubcopilot.com/mcp/', auth: 'req',
+    d: 'المستودعات والملفات والطلبات والمشاكل', keyUrl: 'https://github.com/settings/personal-access-tokens/new', keyLabel: 'رمز الوصول الشخصي (Personal Access Token)', keyPh: 'github_pat_...',
+    steps: ['افتح صفحة إنشاء رمز في GitHub', 'اختر المستودعات والصلاحيات التي تريدها فقط', 'اضغط Generate token وانسخه هنا'] },
+  { id: 'context7', name: 'Context7', ini: 'C7', c: '#0F766E', kind: 'توثيق', url: 'https://mcp.context7.com/mcp', auth: 'opt',
+    d: 'توثيق المكتبات والأطر محدّثاً', keyUrl: 'https://context7.com/dashboard', keyLabel: 'مفتاح Context7 (اختياري)', keyPh: 'ctx7sk-...', keyHint: 'يعمل بدونه، والمفتاح يرفع حد الاستخدام' },
+  { id: 'deepwiki', name: 'DeepWiki', ini: 'DW', c: '#0284C7', kind: 'الكود', url: 'https://mcp.deepwiki.com/mcp', auth: 'none',
+    d: 'يشرح أي مستودع GitHub عام ويجيب عن أسئلتك عنه' },
+  { id: 'hf', name: 'Hugging Face', ini: 'HF', c: '#FFB000', fg: '#3A2600', kind: 'ذكاء اصطناعي', url: 'https://huggingface.co/mcp', auth: 'opt',
+    d: 'ابحث في النماذج ومجموعات البيانات والمساحات', keyUrl: 'https://huggingface.co/settings/tokens', keyLabel: 'رمز Hugging Face (اختياري)', keyPh: 'hf_...', keyHint: 'بدونه أدوات البحث فقط، والرمز يفتح أدوات أكثر حسب صلاحياته' },
+  { id: 'exa', name: 'Exa', ini: 'E', c: '#1F40ED', kind: 'بحث', url: 'https://mcp.exa.ai/mcp', auth: 'opt', hdr: 'x-api-key',
+    d: 'بحث في الويب وقراءة الصفحات', keyUrl: 'https://dashboard.exa.ai/api-keys', keyLabel: 'مفتاح Exa (اختياري)', keyHint: 'يعمل بحد مجاني بدونه، وقد يرفض الاتصال من بعض الشبكات فأضف المفتاح' },
+  { id: 'neon', name: 'Neon', ini: 'N', c: '#00E599', fg: '#002A1C', kind: 'قاعدة بيانات', url: 'https://mcp.neon.tech/mcp', auth: 'req',
+    d: 'قواعد Postgres: إنشاء وفروع واستعلامات', keyUrl: 'https://neon.com/docs/manage/api-keys', keyLabel: 'مفتاح Neon API', keyPh: 'napi_...',
+    steps: ['من لوحة Neon افتح Settings ثم API keys', 'أنشئ مفتاحاً جديداً وانسخه', 'الصقه هنا'] },
+  { id: 'linear', name: 'Linear', ini: 'L', c: '#5E6AD2', kind: 'إدارة مهام', url: 'https://mcp.linear.app/mcp', auth: 'req',
+    d: 'المهام والمشاريع وتتبع العمل', keyUrl: 'https://linear.app/docs/mcp', keyLabel: 'مفتاح Linear API', keyPh: 'lin_api_...',
+    steps: ['في Linear افتح الإعدادات ثم Security & access', 'أنشئ Personal API key وانسخه', 'الصقه هنا'], ro: { url: 'https://mcp.linear.app/mcp/readonly' } },
+  { id: 'stripe', name: 'Stripe', ini: 'S', c: '#635BFF', kind: 'مدفوعات', url: 'https://mcp.stripe.com', auth: 'req',
+    d: 'المنتجات والأسعار والاشتراكات والمدفوعات', keyUrl: 'https://docs.stripe.com/keys#agent-keys', keyLabel: 'مفتاح Agent API من Stripe', keyPh: 'rk_...',
+    steps: ['من لوحة Stripe أنشئ مفتاح Agent بالصلاحيات التي تحتاجها فقط', 'جرّب أولاً في وضع الاختبار (Sandbox)', 'الصق المفتاح هنا'] }
+];
+var MCP_CFG = null;
 var MCP_SESS = {}, MCP_ID = 0;
 function mcpList(){ try { var l = JSON.parse(localStorage.getItem('bmcp') || '[]'); return Array.isArray(l) ? l : []; } catch(e){ return []; } }
 function mcpSave(l){ try { localStorage.setItem('bmcp', JSON.stringify(l)); } catch(e){} mcpBadge(); }
@@ -1860,7 +1950,7 @@ function mcpRpc(srv, method, params, notify){
   var h = { 'Content-Type': 'application/json', 'Accept': 'application/json, text/event-stream' };
   if (st.ver) h['MCP-Protocol-Version'] = st.ver;
   if (st.sid) h['Mcp-Session-Id'] = st.sid;
-  if (srv.token) h['Authorization'] = /^(bearer|basic|token) /i.test(srv.token) ? srv.token : 'Bearer ' + srv.token;
+  if (srv.token) { if (srv.hdr && srv.hdr.toLowerCase() !== 'authorization') h[srv.hdr] = srv.token; else h['Authorization'] = /^(bearer|basic|token) /i.test(srv.token) ? srv.token : 'Bearer ' + srv.token; }
   var body = { jsonrpc: '2.0', method: method }; if (params) body.params = params; if (!notify) body.id = id;
   return netReq(srv.url, { method: 'POST', headers: h, json: body, timeout: 45000 }).then(function(r){
     if (r.headers['mcp-session-id']) st.sid = r.headers['mcp-session-id'];
@@ -1908,8 +1998,9 @@ function mcpCall(srv, name, args){
     return (r && r.isError ? 'خطأ من الأداة: ' : '') + (t || '(نتيجة فارغة)');
   });
 }
-function mcpErrText(e){
+function mcpErrText(e, p){
   var m = (e && e.message) || '';
+  if (p && /\((401|403)\)/.test(m)) return p.auth === 'req' ? 'رفض ' + p.name + ' المفتاح: تأكد أنك نسخته كاملاً وأن صلاحياته كافية' : p.name + ' يطلب مفتاحاً من شبكتك: أضف ' + (p.keyLabel || 'المفتاح').replace(/ \(.*\)/, '');
   if ((e && (e.name === 'TypeError' || e.name === 'AbortError')) || /Failed to fetch|NetworkError|Load failed|timed? ?out|UnknownHost|connect/i.test(m))
     return 'تعذّر الوصول للخادم: تأكد من الرابط والإنترنت' + (isNative() ? '' : '، وأن الخادم يسمح بالطلبات من المتصفح (CORS)');
   return m || 'تعذّر الربط';
@@ -1933,17 +2024,84 @@ function mcpRender(){
       '<div class="mcp-act"><span class="mcp-meta">' + (tl.length ? 'الأدوات: ' + toAr(tl.length) : 'لا أدوات بعد') + '</span>' +
       '<button class="link-btn" onclick="mcpRefresh(' + i + ', this)">' + ic('rotate', 'i-sm') + 'تحديث</button>' +
       '<button class="link-btn danger" onclick="mcpRemove(' + i + ')">' + ic('trash', 'i-sm') + 'حذف</button></div></div>';
-  }).join('') : '<div class="mcp-empty">' + ic('plug') + '<b>لا توجد خوادم بعد</b><small>أضف رابط خادم MCP بالأسفل، أو جرّب Context7 بضغطة</small></div>';
-  document.getElementById('mcp-presets').innerHTML = MCP_PRESETS.filter(function(p){ return !l.some(function(x){ return x.url === p.url; }); }).map(function(p, i){
-    return '<button class="mcp-pre" onclick="mcpPreset(' + i + ')">' + ic('plus', 'i-sm') + '<b>' + esc(p.name) + '</b><small>' + esc(p.note) + '</small></button>';
-  }).join('');
+  }).join('') : '<div class="mcp-empty">' + ic('plug') + '<b>لا توجد أدوات مربوطة بعد</b><small>اختر أداة من القائمة واربطها بضغطة</small></div>';
+  mcpCatRender();
   mcpBadge();
 }
-function openMcp(){ document.getElementById('mcp-err').classList.remove('on'); mcpRender(); openModal('mcp-modal'); }
-function mcpPreset(i){
-  var p = MCP_PRESETS.filter(function(q){ return !mcpList().some(function(x){ return x.url === q.url; }); })[i]; if (!p) return;
-  document.getElementById('mcp-url').value = p.url; document.getElementById('mcp-name').value = p.name; document.getElementById('mcp-token').value = '';
-  mcpAdd();
+function openMcp(){ document.getElementById('mcp-err').classList.remove('on'); MCP_CFG = null; mcpCfgShow(false); mcpRender(); openModal('mcp-modal'); }
+function mcpCatOf(x){ return MCP_CATALOG.filter(function(p){ return x.cat ? x.cat === p.id : x.url.split('?')[0].replace(/\/+$/, '') === p.url.replace(/\/+$/, '') || (p.ro && p.ro.url && x.url === p.ro.url); })[0]; }
+function mcpCatTag(p, on){
+  if (on) return '<span class="mcp-tag done">' + ic('check') + 'مربوط</span>';
+  return p.auth === 'none' ? '<span class="mcp-tag free">مجاني بلا مفتاح</span>' : p.auth === 'opt' ? '<span class="mcp-tag free">مجاني · مفتاح اختياري</span>' : '<span class="mcp-tag key">' + ic('key') + 'بمفتاحك</span>';
+}
+function mcpLogo(p, lg){ return '<span class="mcp-logo' + (lg ? ' lg' : '') + '" style="--c:' + p.c + (p.fg ? ';--fg:' + p.fg : '') + '" dir="ltr">' + esc(p.ini) + '</span>'; }
+function mcpCatRender(){
+  var l = mcpList();
+  document.getElementById('mcp-cat').innerHTML = MCP_CATALOG.map(function(p, i){
+    var on = l.some(function(x){ return mcpCatOf(x) === p; });
+    return '<button class="mcp-card' + (on ? ' on' : '') + '" id="mcpc-' + p.id + '" style="--c:' + p.c + ';animation-delay:' + (i * 45) + 'ms"' + (on ? ' aria-disabled="true"' : '') + ' onclick="mcpPick(\'' + p.id + '\')">' +
+      '<span class="mcp-row">' + mcpLogo(p) + '<span class="mcp-kind">' + esc(p.kind) + '</span></span><b>' + esc(p.name) + '</b><small>' + esc(p.d) + '</small>' + mcpCatTag(p, on) +
+      '<span class="mcp-spin"><span class="bspin" style="border-color:color-mix(in srgb,var(--c) 30%,transparent);border-top-color:var(--c)"></span></span></button>';
+  }).join('');
+}
+function mcpCfgShow(on){
+  document.getElementById('mcp-cfg').classList.toggle('on', !!on);
+  ['mcp-cat', 'mcp-cat-t', 'mcp-more', 'mcp-list'].forEach(function(id){ document.getElementById(id).hidden = !!on; });
+}
+function mcpCfgClose(){ MCP_CFG = null; mcpCfgShow(false); mcpCatRender(); }
+function mcpPick(id){
+  var p = MCP_CATALOG.filter(function(q){ return q.id === id; })[0]; if (!p) return;
+  if (mcpList().some(function(x){ return mcpCatOf(x) === p; })) { toast(p.name + ' مربوط مسبقاً', 'suc'); return; }
+  if (p.auth === 'none') { // بلا مفتاح: نربط فوراً من البطاقة نفسها
+    var card = document.getElementById('mcpc-' + id); card.classList.add('busy');
+    mcpConnect({ name: p.name, url: p.url, cat: p.id, token: '', on: true }).then(function(){ mcpRender(); }, function(e){ card.classList.remove('busy'); toast(p.name + ': ' + mcpErrText(e), 'err'); });
+    return;
+  }
+  MCP_CFG = p;
+  var cfg = document.getElementById('mcp-cfg'); cfg.style.setProperty('--c', p.c); cfg.style.setProperty('--fg', p.fg || '#fff');
+  document.getElementById('mcp-cfg-h').innerHTML = mcpLogo(p, true) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.d) + '</small></div>';
+  var st = (p.steps || []).slice(), ol = document.getElementById('mcp-cfg-steps');
+  if (p.auth === 'opt') st = [];
+  ol.innerHTML = st.map(function(t, i){ return '<li><span>' + esc(t) + (i === 0 && p.keyUrl ? '<br><button class="mcp-keylink" onclick="mcpKeyPage()">' + ic('ext') + 'افتح الصفحة</button>' : '') + '</span></li>'; }).join('');
+  ol.hidden = !st.length;
+  var k = document.getElementById('mcp-cfg-key'); k.value = ''; k.placeholder = p.keyPh || '';
+  document.getElementById('mcp-cfg-kl').textContent = p.keyLabel || 'مفتاح الوصول';
+  document.getElementById('mcp-cfg-kh').innerHTML = p.auth === 'opt' ? esc(p.keyHint || 'يعمل بدونه') + (p.keyUrl ? ' · <button class="mcp-keylink" onclick="mcpKeyPage()">' + ic('ext') + 'احصل على مفتاح</button>' : '') : esc(p.keyHint || 'أعطه أقل صلاحيات تحتاجها، وتقدر تلغيه من الموقع متى شئت');
+  var xf = document.getElementById('mcp-cfg-xf'); xf.hidden = !p.x;
+  if (p.x) { document.getElementById('mcp-cfg-xl').textContent = p.x.label; var xi = document.getElementById('mcp-cfg-x'); xi.value = ''; xi.placeholder = p.x.ph || ''; document.getElementById('mcp-cfg-xh').textContent = p.x.hint || ''; }
+  document.getElementById('mcp-cfg-rof').hidden = !p.ro; document.getElementById('mcp-cfg-ro').checked = false;
+  document.getElementById('mcp-cfg-err').classList.remove('on');
+  var go = document.getElementById('mcp-cfg-go'); go.disabled = false; go.innerHTML = ic('plug') + 'ربط ' + esc(p.name);
+  mcpCfgShow(true);
+  var sh = cfg.closest('.modal-sheet'); if (sh) sh.scrollTo({ top: cfg.offsetTop - 70, behavior: 'smooth' });
+  if (p.auth === 'req') setTimeout(function(){ try { k.focus({ preventScroll: true }); } catch(e){} }, 380);
+}
+function mcpKeyPage(){ if (MCP_CFG && MCP_CFG.keyUrl) { try { window.open(MCP_CFG.keyUrl, '_blank'); } catch(e){ location.href = MCP_CFG.keyUrl; } } }
+function mcpCfgGo(){
+  var p = MCP_CFG; if (!p) return;
+  var err = document.getElementById('mcp-cfg-err'), go = document.getElementById('mcp-cfg-go');
+  var tk = document.getElementById('mcp-cfg-key').value.trim().replace(/^bearer\s+/i, ''), url = p.url, q = [];
+  if (p.auth === 'req' && tk.length < 8) { ghMsg(err, 'الصق ' + (p.keyLabel || 'المفتاح') + ' أولاً'); return; }
+  if (/\s/.test(tk)) { ghMsg(err, 'المفتاح فيه مسافات، انسخه مرة أخرى كاملاً'); return; }
+  if (p.x) { var xv = document.getElementById('mcp-cfg-x').value.trim(); if (xv) { if (p.x.re && !p.x.re.test(xv)) { ghMsg(err, 'تحقق من ' + p.x.label.replace(/ \(.*\)/, '')); return; } q.push(p.x.param + '=' + encodeURIComponent(xv)); } }
+  var ro = p.ro && document.getElementById('mcp-cfg-ro').checked;
+  if (ro && p.ro.url) url = p.ro.url; if (ro && p.ro.param) q.push(p.ro.param);
+  if (q.length) url += (url.indexOf('?') > -1 ? '&' : '?') + q.join('&');
+  err.classList.remove('on'); go.disabled = true; go.innerHTML = '<span class="bspin"></span>يتصل بـ ' + esc(p.name) + '...';
+  mcpConnect({ name: p.name + (ro ? ' (قراءة)' : ''), url: url, cat: p.id, token: tk, hdr: p.hdr || '', on: true }).then(function(){ MCP_CFG = null; mcpCfgShow(false); mcpRender(); },
+    function(e){ ghMsg(err, mcpErrText(e, p)); go.disabled = false; go.innerHTML = ic('plug') + 'ربط ' + esc(p.name); });
+}
+// يتصل بالخادم ويجلب أدواته ثم يحفظه. يرمي الخطأ لمن ناداه
+function mcpConnect(srv){
+  if (mcpList().some(function(x){ return x.url === srv.url; })) return Promise.reject(new Error('هذا الخادم مضاف مسبقاً'));
+  return mcpFetchTools(srv).then(function(tools){
+    var info = (MCP_SESS[srv.url] && MCP_SESS[srv.url].info) || {};
+    srv.name = (srv.name || info.title || info.name || srv.url.replace(/^https:\/\/(mcp\.)?/, '').split(/[\/.]/)[0] || 'خادم').slice(0, 30);
+    srv.tools = tools; srv.at = Date.now();
+    var l = mcpList(); l.push(srv); mcpSave(l);
+    toast(tools.length ? 'تم ربط ' + srv.name + ': ' + arTools(tools.length) + ' لمساعد بانِي' : 'تم الربط، لكن الخادم لا يعرض أدوات', tools.length ? 'suc' : 'err');
+    return srv;
+  });
 }
 function mcpAdd(){
   var url = document.getElementById('mcp-url').value.trim(), nm = document.getElementById('mcp-name').value.trim(), tk = document.getElementById('mcp-token').value.trim();
@@ -1951,17 +2109,11 @@ function mcpAdd(){
   if (!/^https:\/\/[^\s\/]+\.[^\s]+$/i.test(url)) { ghMsg(err, 'أدخل رابط خادم كاملاً يبدأ بـ https://'); return; }
   if (mcpList().some(function(x){ return x.url === url; })) { ghMsg(err, 'هذا الخادم مضاف مسبقاً'); return; }
   err.classList.remove('on');
-  var srv = { name: nm, url: url, token: tk, on: true };
   btn.disabled = true; btn.innerHTML = '<span class="bspin"></span>يتصل بالخادم...';
-  mcpFetchTools(srv).then(function(tools){
-    var info = (MCP_SESS[url] && MCP_SESS[url].info) || {};
-    srv.name = (nm || info.title || info.name || url.replace(/^https:\/\/(mcp\.)?/, '').split(/[\/.]/)[0] || 'خادم').slice(0, 30);
-    srv.tools = tools; srv.at = Date.now();
-    var l = mcpList(); l.push(srv); mcpSave(l);
+  mcpConnect({ name: nm, url: url, token: tk, on: true }).then(function(){
     ['mcp-url', 'mcp-name', 'mcp-token'].forEach(function(id){ document.getElementById(id).value = ''; });
-    mcpRender();
-    toast(tools.length ? 'تم ربط ' + srv.name + ': ' + arTools(tools.length) + ' لمساعد بانِي' : 'تم الربط، لكن الخادم لا يعرض أدوات', tools.length ? 'suc' : 'err');
-  }).catch(function(e){ ghMsg(err, mcpErrText(e)); })
+    document.getElementById('mcp-more').open = false; mcpRender();
+  }, function(e){ ghMsg(err, mcpErrText(e)); })
   .then(function(){ btn.disabled = false; btn.innerHTML = ic('plug') + 'اختبار وإضافة'; });
 }
 function mcpToggle(i, on){ var l = mcpList(); if (!l[i]) return; l[i].on = !!on; mcpSave(l); mcpRender(); }

@@ -30,9 +30,26 @@ jobs:
       - name: تثبيت الحزم
         run: npm install --no-audit --no-fund
 
+      # الدخول بـ GitHub على أندرويد يحتاج ملف google-services.json لتطبيق com.alloush.banee
+      # (في جذر المستودع أو في السر GOOGLE_SERVICES_JSON). بدونه تُبنى النسخة بلا الإضافة ويختفي زر GitHub، والدخول بالبريد يعمل كالمعتاد
+      - name: الدخول بـ GitHub
+        id: gsvc
+        env:
+          GSJ: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GSJ" ]; then printf '%s' "$GSJ" > google-services.json; fi
+          if [ -s google-services.json ] && grep -q '"com.alloush.banee"' google-services.json; then
+            npm install --no-audit --no-fund --legacy-peer-deps @capacitor-firebase/authentication@^7.5.0
+            echo "on=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::لا يوجد google-services.json لتطبيق com.alloush.banee: زر GitHub مخفي في هذه النسخة"
+            echo "on=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: إنشاء مشروع أندرويد
         run: |
           npx cap add android
+          if [ "${{ steps.gsvc.outputs.on }}" = "true" ]; then cp google-services.json android/app/google-services.json; fi
           # واجهة برمجة Android 16 (API 36) كما يشترط Google Play
           sed -i 's/compileSdkVersion = [0-9]*/compileSdkVersion = 36/; s/targetSdkVersion = [0-9]*/targetSdkVersion = 36/; s/minSdkVersion = [0-9]*/minSdkVersion = 24/' android/variables.gradle
           echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties

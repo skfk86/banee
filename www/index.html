@@ -665,6 +665,21 @@
     .chat-tools { display: flex; align-items: center; gap: 6px; padding: 4px 6px 6px 8px; }
     .chat-tool { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border-radius: 10px; border: 0; background: var(--surface2); color: var(--text2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
     .chat-tool:hover { color: var(--primary-ink); background: var(--primary-soft); }
+    .chat-tool.on { background: var(--primary); color: #fff; }
+    .chat-sugg button small { font-weight: 400; }
+    .msg-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .msg-act { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+    .msg-act.pri { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .df-sheet { max-width: 900px; }
+    .df-f { border: 1px solid #1F2733; border-radius: 12px; overflow: hidden; margin-top: 10px; background: #0D1117; }
+    .df-h { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; background: #161B22; color: #E6EDF3; font: 12.5px 'JetBrains Mono', monospace; }
+    .df-h i { font-style: normal; font-weight: 700; } .df-h i.a { color: #3FB950; } .df-h i.d { color: #F85149; }
+    .df-b { max-height: 55vh; overflow: auto; direction: ltr; text-align: left; font: 12px/1.6 'EdArabic', 'JetBrains Mono', ui-monospace, monospace; }
+    .df-l { display: flex; white-space: pre; color: #C9D1D9; min-width: max-content; }
+    .df-l.a { background: rgba(46,160,67,.18); } .df-l.d { background: rgba(248,81,73,.16); }
+    .df-n { width: 42px; flex-shrink: 0; text-align: right; padding-right: 8px; color: #4B5563; user-select: none; }
+    .df-s { width: 16px; flex-shrink: 0; color: #7D8590; user-select: none; } .df-l.a .df-s { color: #3FB950; } .df-l.d .df-s { color: #F85149; }
+    .df-l code { font: inherit; padding-right: 12px; }
     .chat-tools .send { width: 38px; height: 38px; border-radius: 12px; background: linear-gradient(135deg, var(--primary), #4F46E5); box-shadow: 0 4px 12px var(--primary-ring); }
     @media (max-width: 599px) {
       .st-ico { width: 34px; height: 34px; border-radius: 11px; }
@@ -1144,10 +1159,10 @@
         <div class="api-note" id="api-note" style="display:none">
           <svg class="i"><use href="#i-key"/></svg>
           <div style="flex:1;min-width:0">
-            <h3>أضف مفتاح Claude للبدء</h3>
-            <p>مفتاح Claude من console.anthropic.com، يُحفظ على جهازك فقط.</p>
+            <h3>أضف مفتاح Gemini للبدء</h3>
+            <p>مفتاح مجاني من aistudio.google.com، يُحفظ على جهازك فقط. (أو مفتاح Claude اختيارياً)</p>
             <div class="row">
-              <input type="password" id="akey" placeholder="sk-ant-..." aria-label="مفتاح Claude">
+              <input type="password" id="akey" placeholder="AIza... أو sk-ant-..." aria-label="مفتاح Gemini أو Claude">
               <button class="btn btn-primary btn-sm" onclick="saveKey()">حفظ</button>
             </div>
           </div>
@@ -1266,7 +1281,7 @@
           </button>
           <button class="sitem" id="key-item" onclick="openKeyModal()">
             <span class="sico g"><svg class="i"><use href="#i-key"/></svg></span>
-            <span class="slbl">مفتاح Claude<small>يُحفظ على جهازك فقط</small></span>
+            <span class="slbl">مفتاح الذكاء الاصطناعي<small>Gemini مجاناً، أو Claude اختيارياً</small></span>
             <svg class="i"><use href="#i-chev"/></svg>
           </button>
           <button class="sitem" onclick="openHelp()">
@@ -1368,7 +1383,7 @@
       <div class="chat-head"><span class="msg-av"><svg class="i i-sm"><use href="#i-sparkles"/></svg></span><div><b>المساعد الذكي</b><small>اطلب أي تعديل بكلامك وأنفّذه في الكود مباشرة</small></div></div>
       <div class="chat-log" id="chat-log"></div>
       <div class="pick-chip" id="pick-chip" hidden></div>
-      <div class="chat-sugg" id="chat-sugg">
+      <div class="chat-sugg" id="chat-sugg" data-def="">
         <button onclick="stSuggest(this)">غيّر الألوان لهوية أفخم</button>
         <button onclick="stSuggest(this)">أضف شاشة إحصائيات برسوم بيانية</button>
         <button onclick="stSuggest(this)">حسّن تصميم الرئيسية</button>
@@ -1377,9 +1392,11 @@
       </div>
       <div class="chat-box">
         <div class="chat-field">
-          <textarea id="chat-in" rows="1" placeholder="اطلب تعديلاً… مثلاً: أضف زر مشاركة" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px'" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();stSend()}"></textarea>
+          <textarea id="chat-in" rows="1" placeholder="اطلب تعديلاً… مثلاً: أضف زر مشاركة" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px';stCmdHint(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();stSend()}"></textarea>
           <div class="chat-tools">
             <button class="chat-tool" onclick="stTab('preview');pickMode()" title="حدّد عنصراً من المعاينة"><svg class="i i-sm"><use href="#i-target"/></svg><span>حدّد عنصراً</span></button>
+            <button class="chat-tool" id="plan-tg" onclick="stPlanToggle(this)" title="يقترح خطة أولاً ولا يعدّل حتى توافق"><svg class="i i-sm"><use href="#i-layers"/></svg><span>خطة أولاً</span></button>
+            <button class="chat-tool" onclick="stPut('/')" title="الأوامر السريعة">/</button>
             <span class="spacer"></span>
             <button class="send" id="chat-send" onclick="stSend()" aria-label="إرسال"><svg class="i"><use href="#i-send"/></svg></button>
           </div>
@@ -1567,16 +1584,16 @@
 <div class="modal-bg" id="key-modal">
   <div class="modal-sheet">
     <div class="mhandle"></div>
-    <div class="mtitle"><svg class="i"><use href="#i-key"/></svg>مفتاح Claude</div>
-    <p class="msub">احصل على مفتاح من console.anthropic.com ← API Keys. يُحفظ على جهازك فقط، والطلبات تذهب من جهازك إلى Claude مباشرة.</p>
+    <div class="mtitle"><svg class="i"><use href="#i-key"/></svg>مفتاح الذكاء الاصطناعي</div>
+    <p class="msub">بانِي يعمل بمفتاح Gemini المجاني. ويمكنك اختيارياً وضع مفتاح Claude (مدفوع وأقوى في كتابة الكود). يُحفظ على جهازك فقط.</p>
     <p class="msub" id="kmod-note"></p>
     <div id="engine-box"></div>
     <ol class="msub" style="margin:0 0 12px;padding-inline-start:20px;line-height:1.9;font-size:13px">
-      <li>افتح <b dir="ltr">console.anthropic.com</b> وأنشئ حساباً واشحن رصيداً (الدفع حسب الاستخدام)</li>
-      <li>من <b dir="ltr">API Keys</b> اضغط <b dir="ltr">Create Key</b></li>
-      <li>انسخ المفتاح (يبدأ بـ <b dir="ltr">sk-ant-</b>) والصقه هنا</li>
+      <li><b>Gemini (مجاني):</b> افتح <bdi dir="ltr">aistudio.google.com</bdi> ← <bdi dir="ltr">Get API key</bdi> ← <bdi dir="ltr">Create API key</bdi>. يعمل في السودان وكل الدول العربية</li>
+      <li><b>Claude (اختياري، مدفوع):</b> من <bdi dir="ltr">console.anthropic.com</bdi> ← <bdi dir="ltr">API Keys</bdi>، يبدأ بـ <bdi dir="ltr">sk-ant-</bdi></li>
+      <li>انسخ المفتاح والصقه هنا، ويتعرّف بانِي على نوعه تلقائياً</li>
     </ol>
-    <div class="field"><label for="kmod">المفتاح</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input type="password" id="kmod" placeholder="sk-ant-..."></div></div>
+    <div class="field"><label for="kmod">المفتاح</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input type="password" id="kmod" placeholder="AIza... أو sk-ant-..."></div></div>
     <button class="btn btn-primary" id="kmod-btn" onclick="saveKeyModal()">حفظ المفتاح</button>
     <button class="btn btn-ghost" id="kmod-rm" hidden style="margin-top:8px;color:#C42D33" onclick="removeKey()">حذف المفتاح والرجوع للنقاط</button>
     <button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal('key-modal')">إلغاء</button>
@@ -2267,6 +2284,13 @@ function showOffline(){
   d.innerHTML = '<svg class="i" style="width:44px;height:44px"><use href="#i-info"/></svg><h2 style="margin:0">تعذّر الاتصال</h2><p style="margin:0;max-width:300px;line-height:1.8">بانِي تحتاج اتصالاً بالإنترنت لتسجيل الدخول وبناء التطبيقات. تحقق من الاتصال ثم أعد المحاولة.</p><button class="btn btn-primary" onclick="location.reload()">إعادة المحاولة</button>';
   document.body.appendChild(d);
 }
+// نوع المفتاح: Gemini هو الأساس (مجاني)، وClaude اختياري لمن يضع مفتاحه
+function isClaudeKey(k){ return /^sk-ant-/.test(String(k || '')); }
+function engName(){ return isClaudeKey(localKey && localKey()) ? 'Claude' : 'Gemini'; }
+function verifyKey(k){
+  if (isClaudeKey(k)) return fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } }).then(function(r){ if (r.status === 401 || r.status === 403) throw { bad: true }; });
+  return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=5', { headers: { 'x-goog-api-key': k } }).then(function(r){ if (r.status === 400 || r.status === 401 || r.status === 403) throw { bad: true }; });
+}
 function needKeyMsg(){ toast(PROXY_URL ? 'تحقق من اتصالك بالإنترنت وسجّل دخولك، ثم أعد المحاولة' : 'أدخل مفتاح Gemini API أولاً','err'); }
 function checkKey() {
   if (PROXY_URL) { keyItemSync(); document.getElementById('api-note').style.display = 'none'; return; }
@@ -2277,7 +2301,7 @@ function checkKey() {
 function saveKey() {
   var k = document.getElementById('akey').value.trim();
   if (!k) { toast('أدخل المفتاح أولاً','err'); return; }
-  if (!/^sk-ant-/.test(k)) { toast('هذا ليس مفتاح Claude (يبدأ بـ sk-ant-). انسخه من console.anthropic.com','err'); return; }
+  if (!/^[\w.-]{20,}$/.test(k)) { toast('المفتاح غير صحيح، انسخه كاملاً من Google AI Studio (أو console.anthropic.com لـ Claude)','err'); return; }
   localStorage.setItem('bgkey', k);
   document.getElementById('api-note').style.display = 'none';
   toast('تم حفظ المفتاح','suc');
@@ -2292,7 +2316,7 @@ function openKeyModal(){
   document.getElementById('kmod').value = '';
   var n = document.getElementById('kmod-note');
   if (n) n.innerHTML = PROXY_URL && !paidUser() ? 'هذه الميزة للمشتركين. أرخص خطة: <b>مفتاحك الخاص</b> <bdi dir="ltr">' + esc(Billing.price('key')) + '</bdi> شهرياً، بلا نقاط ولا حد يومي. <button class="link-btn" onclick="closeModal(\'key-modal\');Billing.buy(\'key\')">اشترك</button>' : 'الطلبات تذهب من جهازك إلى Google مباشرة، ولا يمر المفتاح على خوادم بانِي.';
-  if (n && PROXY_URL && paidUser() && !localKey()) n.innerHTML = '<b>خطوة أخيرة لتفعيل اشتراكك:</b> أضف مفتاح Claude الخاص بك، فتبني بلا نقاط ولا حد يومي.<br>١. افتح <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> واشحن رصيداً.<br>٢. اضغط <b>Create Key</b> وانسخه.<br>٣. الصقه هنا واضغط حفظ.';
+  if (n && PROXY_URL && paidUser() && !localKey()) n.innerHTML = '<b>خطوة أخيرة لتفعيل اشتراكك:</b> أضف مفتاح Gemini المجاني (أو Claude إن أردت)، فتبني بلا نقاط ولا حد يومي.<br>١. افتح <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> واشحن رصيداً.<br>٢. اضغط <b>Create Key</b> وانسخه.<br>٣. الصقه هنا واضغط حفظ.';
   keyItemSync(); renderEngine(); openModal('key-modal');
 }
 function renderEngine(){
@@ -2307,14 +2331,15 @@ function renderEngine(){
 function removeKey(){ try { localStorage.removeItem('bgkey'); } catch(e){} keyItemSync(); closeModal('key-modal'); toast('حُذف المفتاح، رجعت للبناء بالنقاط','suc'); }
 function saveKeyModal() {
   var k = document.getElementById('kmod').value.trim(), b = document.getElementById('kmod-btn');
-  if (!/^sk-ant-[\w-]{20,}$/.test(k)) { toast('هذا ليس مفتاح Claude. انسخه كاملاً من console.anthropic.com ← API Keys (يبدأ بـ sk-ant-)','err'); return; }
+  if (!/^[\w.-]{20,}$/.test(k)) { toast('المفتاح غير صحيح، انسخه كاملاً من Google AI Studio (أو console.anthropic.com لـ Claude)','err'); return; }
+  var nm = isClaudeKey(k) ? 'Claude' : 'Gemini';
   if (b) { b.disabled = true; b.textContent = 'جارٍ التحقق…'; }
-  fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } }).then(function(r){
-    if (r.status === 401 || r.status === 403) throw { bad: true };
+  verifyKey(k).then(function(){
     try { localStorage.setItem('bgkey', k); } catch(e){}
+    var na = document.getElementById('api-note'); if (na) na.style.display = 'none';
     keyItemSync(); closeModal('key-modal');
-    toast('تم تفعيل مفتاح Claude: ابنِ بلا حدود','suc');
-  }).catch(function(e){ toast(e && e.bad ? 'رفض Claude هذا المفتاح، تأكد منه أو أنشئ مفتاحاً جديداً' : 'تعذّر التحقق، تحقق من الاتصال','err'); })
+    toast('تم تفعيل مفتاح ' + nm + ': ابنِ بلا حدود','suc');
+  }).catch(function(e){ toast(e && e.bad ? 'رُفض مفتاح ' + nm + '، تأكد منه أو أنشئ مفتاحاً جديداً' : 'تعذّر التحقق، تحقق من الاتصال','err'); })
     .then(function(){ if (b) { b.disabled = false; b.textContent = 'حفظ المفتاح'; } });
 }
 function pick(btn, grp) {
@@ -2845,12 +2870,12 @@ function rqStart(){
 }
 
 function arErr(code, msg){
-  if (msg === 'quota-day') return 'انتهت حصة مفتاح Claude الحالية. أكمل غداً من حيث توقفت، أو فعّل الفوترة في Google AI Studio';
-  if (ownKeyOn() && (code===429 || /quota|exhausted|rate limit/i.test(msg))) return 'وصل مفتاح Claude حدّ الاستخدام حالياً. بدّل إلى «المفتاح العام» من الإعدادات ← مفتاح Gemini وأكمل فوراً، أو انتظر قليلاً ثم اضغط متابعة، أو فعّل الفوترة في Google AI Studio لحصة أكبر، أو احذف المفتاح من حسابي لتكمل بالنقاط';
-  if (code===503 || code===429 || /high demand|overloaded|quota|exhausted/i.test(msg)) return 'خوادم Claude مشغولة الآن، أكمل بعد دقيقة';
-  if (code===400 && /API key|API_KEY/i.test(msg)) return 'مفتاح Claude غير صالح، راجعه من حسابي';
+  if (msg === 'quota-day') return 'انتهت الحصة اليومية لمفتاح ' + engName() + '. أكمل غداً من حيث توقفت، أو فعّل الفوترة لمفتاحك';
+  if (ownKeyOn() && (code===429 || /quota|exhausted|rate limit/i.test(msg))) return 'وصل مفتاح ' + engName() + ' حدّ الاستخدام حالياً. بدّل إلى «المفتاح العام» من الإعدادات ← مفتاح Gemini وأكمل فوراً، أو انتظر قليلاً ثم اضغط متابعة، أو فعّل الفوترة في Google AI Studio لحصة أكبر، أو احذف المفتاح من حسابي لتكمل بالنقاط';
+  if (code===503 || code===429 || /high demand|overloaded|quota|exhausted/i.test(msg)) return 'خوادم ' + engName() + ' مشغولة الآن، أكمل بعد دقيقة';
+  if (code===400 && /API key|API_KEY/i.test(msg)) return 'مفتاح ' + engName() + ' غير صالح، راجعه من حسابي';
   if (code===403) return 'المفتاح لا يملك صلاحية، أنشئ مفتاحاً جديداً';
-  return 'تعذّر الاتصال بـ Claude، اضغط متابعة';
+  return 'تعذّر الاتصال بـ ' + engName() + '، اضغط متابعة';
 }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
@@ -2965,7 +2990,7 @@ function askProxy(role, input, json){
   function once(){
     var cfg = thinkCfg(role, MODELS[mi], { temperature: json ? 0.4 : 0.5, maxOutputTokens: 12000 });
     if (json) cfg.responseMimeType = 'application/json';
-    return proxyCall({ op: 'ask', role: role, model: MODELS[mi], systemInstruction: { parts: [{ text: CLAUDE_PREFACE + ROLES[role] }] },
+    return proxyCall({ op: 'ask', role: role, model: MODELS[mi], systemInstruction: { parts: [{ text: ROLES[role] }] },
       contents: [{ role: 'user', parts: partsOf(input) }], generationConfig: cfg })
     .then(function(r){
       if (r.credits) setCredits(r.credits);
@@ -5561,6 +5586,7 @@ ROLES.editor =
 '{"tool":"read","screen":"id"} ← كود شاشة بأرقام الأسطر\n' +
 '{"tool":"search","text":"نص"} ← الأسطر التي تحتوي النص في كل الشاشات\n' +
 '{"tool":"edit","screen":"id","find":"نص موجود حرفياً مرة واحدة","replace":"البديل"} ← تعديل جراحي (الأفضل دائماً)\n' +
+'{"tool":"multiedit","edits":[{"screen":"id","find":"...","replace":"..."},{"screen":"id2","find":"...","replace":"..."}]} ← عدة تعديلات جراحية في خطوة واحدة (حتى ٢٠، كلها أو لا شيء): استخدمه بدل edit المتكرر لتوفير الخطوات\n' +
 '{"tool":"write","screen":"id","code":"App.screen({...}) كاملة"} ← إعادة كتابة شاشة كاملة فقط عند تغيير جذري\n' +
 '{"tool":"add","id":"favorites","route":"/favorites","title":"المفضلة","icon":"heart","nav":true,"roles":["customer"],"code":"App.screen({...}) كاملة"} ← شاشة جديدة\n' +
 '{"tool":"remove","screen":"id"} ← حذف شاشة (فقط إذا طلب ذلك صراحة)\n' +
@@ -5582,8 +5608,10 @@ ROLES.editor =
 'عقد الهيكل الذي تُكتب به الشاشات:\n' + CONTRACT;
 THINK.editor = 'low';
 
-function chatAgent(app, key, msg, onStep){
-  var plan = app.ck.plan, MAX = 40, n = 0, hist = [], touched = {}, asked = null, reply = '', lastImg = null, planItems = [], checked = [];
+function chatAgent(app, key, msg, onStep, opts){
+  opts = opts || {};
+  var WRITE_TOOLS = ['edit', 'multiedit', 'write', 'add', 'remove', 'collection', 'seed', 'set'];
+  var plan = app.ck.plan, MAX = opts.plan ? 16 : 40, n = 0, hist = [], touched = {}, asked = null, reply = '', lastImg = null, planItems = [], checked = [];
   var history = (app.chat || []).slice(-9, -1).filter(function(m){ return m.role !== 'sys'; }).map(function(m){ return (m.role === 'me' ? 'المستخدم: ' : 'أنت: ') + String(m.text).slice(0, 600); }).join('\n');
   function numbered(js){ return String(js || '').split('\n').map(function(l, i){ return (i + 1) + '| ' + l; }).join('\n'); }
   function scr(id){ return plan.screens.filter(function(s){ return s.id === id; })[0]; }
@@ -5597,12 +5625,30 @@ function chatAgent(app, key, msg, onStep){
       (planItems.length ? '\n\nخطتك المعلنة للمستخدم:\n' + planItems.map(function(x, i){ return (i + 1) + '. ' + x; }).join('\n') : '') +
       (history ? '\n\nآخر المحادثة:\n' + history : '') +
       (app.ck.runtime && runtimeIssues(app.ck.runtime) ? '\n\nأخطاء من آخر تشغيل فعلي: ' + issuesText(app, app.ck.runtime).slice(0, 1500) : '') +
+      (opts.plan ? '\n\n⚑ وضع التخطيط: لا تعدّل أي شيء في هذا الطلب. افهم وافحص بـ read وsearch وlook وtry فقط، ثم أنهِ بـ done وفي reply خطة مرقمة واضحة بما ستغيّره بالضبط (الشاشات والحقول وما سيراه المستخدم)، وسيضغط المستخدم «نفّذ» إن وافق.' : '') +
+      (opts.focus && opts.focus.length ? '\n\nأشار المستخدم بـ @ إلى: ' + opts.focus.join('، ') + ' (كودها الحالي أدناه، لا تحتاج read لها):\n' + opts.focus.slice(0, 2).map(function(id){ return '### ' + id + '\n' + numbered(app.ck.screens[id]).slice(0, 9000); }).join('\n') : '') +
       '\n\nطلب المستخدم الآن: ' + msg +
       '\n\nخطواتك حتى الآن (' + n + ' من ' + MAX + '):\n' + (hist.length ? hist.map(function(h, i){ var last = i >= hist.length - 6; return '#' + (i + 1) + ' ' + h.call + '\n→ ' + (last ? h.obs : h.obs.slice(0, 300) + (h.obs.length > 300 ? ' …' : '')); }).join('\n\n') : '(لا شيء بعد)') +
       (n >= MAX - 3 ? '\n\nتبقّت خطوات قليلة: شغّل run إن عدّلت ولم تجرّب، ثم أنهِ بـ done.' : '') + '\n\nما الخطوة التالية؟';
   }
   function okCode(js, s){ if (/^\s*Spec\.screen\(/.test(js) && !specOf(js)) return ['JSON غير صالح في Spec.screen']; var hard = checkScreen(js, s, plan).filter(function(e){ return /صياغ|نحوي|SyntaxError|Unexpected|App\.screen/.test(e); }); return hard; }
   function act(a){
+    if (opts.plan && WRITE_TOOLS.indexOf(a.tool) > -1) return Promise.resolve('وضع التخطيط: التعديل ممنوع الآن. أكمل الفحص ثم أنهِ بـ done وخطة مرقمة في reply.');
+    if (a.tool === 'multiedit') {
+      // عدة تعديلات في خطوة واحدة، كلها أو لا شيء (مثل multiedit في OpenCode): أسرع وأرخص من edit متكرر
+      var eds = Array.isArray(a.edits) ? a.edits.slice(0, 20) : [];
+      if (!eds.length) return Promise.resolve('edits فارغة');
+      var backup = deepCopy(app.ck.screens), tb = deepCopy(touched), i = 0, out = [];
+      var step = function(){
+        if (i >= eds.length) return Promise.resolve('تمت ' + eds.length + ' تعديلات: ' + out.join(' | '));
+        var e = eds[i++] || {};
+        return act({ tool: 'edit', screen: e.screen || a.screen, find: e.find, replace: e.replace }).then(function(r){
+          if (r !== 'تم التعديل') { app.ck.screens = backup; touched = tb; return 'أُلغيت كل تعديلات multiedit لأن التعديل رقم ' + i + ' فشل: ' + r; }
+          out.push((e.screen || a.screen) + '#' + i); return step();
+        });
+      };
+      return step();
+    }
     var s = scr(a.screen);
     if (a.tool === 'read') return Promise.resolve(s ? numbered(app.ck.screens[s.id]).slice(0, 45000) : 'لا توجد شاشة بهذا id');
     if (a.tool === 'search') { var q = String(a.text || ''), hits = []; if (!q) return Promise.resolve('النص فارغ'); plan.screens.forEach(function(x){ String(app.ck.screens[x.id] || '').split('\n').forEach(function(l, i){ if (hits.length < 40 && l.indexOf(q) > -1) hits.push(x.id + ':' + (i + 1) + '| ' + l.trim().slice(0, 220)); }); }); return Promise.resolve(hits.length ? hits.join('\n') : 'لا نتائج'); }
@@ -6471,9 +6517,10 @@ function stChat(){
   var app = stApp(), log = document.getElementById('chat-log');
   log.innerHTML = app.chat.map(function(m, mi){
     if (m.role === 'sys') return '<div class="msg sys">'+ic('rotate','i-sm')+esc(m.text)+'</div>';
+    var acts = (m.planOf && !m.planDone ? '<button class="msg-act pri" onclick="stRunPlan(' + mi + ')">' + ic('check','i-sm') + 'نفّذ هذه الخطة</button>' : '') + (m.diff ? '<button class="msg-act" onclick="stDiff(' + mi + ')">' + ic('code','i-sm') + 'عرض التغييرات</button>' : '');
     var files = (m.files||[]).map(function(f){ return '<button class="fchip" onclick="stOpenFile(\''+f.id+'\')">'+ic(f.kind==='add'?'plus':f.kind==='remove'?'x-circle':'code','i-sm')+esc(f.id)+'.js</button>'; }).join('');
     return '<div class="msg '+m.role+'">'+(m.role==='ai'?'<span class="msg-av">'+ic('sparkles','i-sm')+'</span>':'')+
-      '<div class="msg-b">'+(m.role==='ai' ? '<div class="md">'+md(m.text)+'</div>' : '<p>'+esc(m.text).replace(/\n/g,'<br>')+'</p>')+(files?'<div class="fchips">'+files+'</div>':'')+baHTML(app, mi)+(m.role==='ai' ? '<button class="msg-rep" onclick="reportAi('+mi+')"'+(m.reported?' disabled':'')+'>'+(m.reported?'أُبلغ عنه':'إبلاغ')+'</button>' : '')+'</div></div>';
+      '<div class="msg-b">'+(m.role==='ai' ? '<div class="md">'+md(m.text)+'</div>' : '<p>'+esc(m.text).replace(/\n/g,'<br>')+'</p>')+(files?'<div class="fchips">'+files+'</div>':'')+(acts?'<div class="msg-acts">'+acts+'</div>':'')+baHTML(app, mi)+(m.role==='ai' ? '<button class="msg-rep" onclick="reportAi('+mi+')"'+(m.reported?' disabled':'')+'>'+(m.reported?'أُبلغ عنه':'إبلاغ')+'</button>' : '')+'</div></div>';
   }).join('') + (ST.busy ? '<div class="msg ai"><span class="msg-av">'+ic('sparkles','i-sm')+'</span><div class="msg-b typing"><i></i><i></i><i></i><span id="chat-stage">'+esc(ST.stage||'يقرأ ملفات التطبيق')+'</span></div></div>' : '');
   log.scrollTop = log.scrollHeight;
   document.getElementById('chat-send').disabled = ST.busy;
@@ -6549,9 +6596,67 @@ function smallTalk(msg){
   if (/^(ماذا تستطيع|ايش تقدر تسوي|شنو تقدر تعمل|ماذا يمكنك|ساعدني)$/.test(t)) return 'أستطيع:\n- إضافة شاشات وميزات جديدة\n- تغيير التصميم والألوان وشكل القائمة\n- إصلاح أي زر أو شاشة لا تعمل (حدّدها بزر 🎯 في المعاينة)\n- تجربة التطبيق بنفسي والتأكد قبل أن أقول «تم»\n\nقل لي ماذا تريد بكلامك العادي.';
   return null;
 }
+// ── أوامر سريعة (مثل OpenCode): /تراجع /فحص /خطة /ذاكرة /نسيان /مساعدة ──
+var ST_CMDS = [['/خطة', 'يفحص ويقترح خطة دون أن يعدّل، ثم تضغط «نفّذ»'], ['/تراجع', 'يعيد النسخة السابقة من التطبيق'], ['/فحص', 'يشغّل التطبيق ويجرّب كل الشاشات'], ['/ذاكرة', 'يعرض قراراتك التي يحفظها المساعد'], ['/نسيان', 'يمسح ذاكرة المساعد لهذا التطبيق'], ['/مساعدة', 'قائمة الأوامر وطريقة @']];
+function stCmd(app, msg){
+  var m = /^\/(\S+)\s*([\s\S]*)$/.exec(msg); if (!m) return false;
+  var c = m[1], rest = m[2].trim(), sys = function(t){ app.chat.push({ role: 'me', text: msg }); app.chat.push({ role: 'ai', text: t }); saveApps(); stChat(); };
+  if (/^(تراجع|undo)$/.test(c)) { app.chat.push({ role: 'me', text: msg }); stUndo(); return true; }
+  if (/^(فحص|test)$/.test(c)) { app.chat.push({ role: 'me', text: msg }); saveApps(); stChat(); stTest(); return true; }
+  if (/^(ذاكرة|memory)$/.test(c)) { sys((app.memory || []).length ? '**قراراتك المحفوظة** (أحترمها في كل تعديل):\n- ' + app.memory.join('\n- ') + '\n\nلمسحها اكتب `/نسيان`.' : 'لا توجد قرارات محفوظة بعد. عندما تقول لي تفضيلاً ثابتاً (مثل «الأسعار بالجنيه دائماً») أحفظه هنا.'); return true; }
+  if (/^(نسيان|forget)$/.test(c)) { app.memory = []; sys('مسحت ذاكرة المساعد لهذا التطبيق.'); return true; }
+  if (/^(مساعدة|help)$/.test(c)) { sys('**الأوامر:**\n' + ST_CMDS.map(function(x){ return '- `' + x[0] + '` ' + x[1]; }).join('\n') + '\n\n**الإشارة لشاشة:** اكتب `@` ثم اسم ملفها، مثل `@home`، فأركّز عليها مباشرة.'); return true; }
+  if (/^(خطة|plan)$/.test(c)) { if (!rest) { toast('اكتب الطلب بعد /خطة','err'); return true; } ST.planOnce = true; document.getElementById('chat-in').value = rest; return false; }
+  toast('أمر غير معروف. اكتب /مساعدة','err'); return true;
+}
+function stCmdHint(inp){
+  var box = document.getElementById('chat-sugg'); if (!box) return;
+  if (!box.dataset.def) box.dataset.def = box.innerHTML;
+  var v = inp.value, app = stApp();
+  if (v.charAt(0) === '/') box.innerHTML = ST_CMDS.filter(function(x){ return x[0].indexOf(v.split(/\s/)[0]) === 0; }).map(function(x){ return '<button onclick="stPut(\'' + x[0] + ' \')">' + x[0] + ' <small style="opacity:.7">' + esc(x[1]) + '</small></button>'; }).join('');
+  else if (/@[\w-]*$/.test(v) && app) { var q = v.match(/@([\w-]*)$/)[1]; box.innerHTML = app.ck.plan.screens.filter(function(x){ return x.id.indexOf(q) === 0; }).map(function(x){ return '<button onclick="stPut(document.getElementById(\'chat-in\').value.replace(/@[\\w-]*$/, \'@' + x.id + ' \'), true)">@' + esc(x.id) + ' <small style="opacity:.7">' + esc(x.title) + '</small></button>'; }).join(''); }
+  else if (box.dataset.def) box.innerHTML = box.dataset.def;
+}
+function stPut(t, full){ var inp = document.getElementById('chat-in'); inp.value = full ? t : t; inp.focus(); stCmdHint(inp); }
+function stPlanToggle(b){ ST.planMode = !ST.planMode; b.classList.toggle('on', ST.planMode); toast(ST.planMode ? 'وضع التخطيط: يقترح خطة أولاً ولا يعدّل حتى توافق' : 'وضع التنفيذ: يعدّل مباشرة', 'suc'); }
+function stRunPlan(mi){
+  var app = stApp(), m = app && app.chat[mi]; if (!m || ST.busy) return;
+  m.planDone = true; document.getElementById('chat-in').value = 'نفّذ هذه الخطة كما هي:\n' + m.text.replace(/^###[^\n]*\n/, ''); ST.planOnce = false; ST.forceBuild = true; stSend();
+}
+// ── عرض التغييرات (diff) لكل تعديل من المساعد ──
+function lineDiff(a, b){
+  a = String(a || '').split('\n'); b = String(b || '').split('\n');
+  var p = 0; while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  var ea = a.length, eb = b.length; while (ea > p && eb > p && a[ea - 1] === b[eb - 1]) { ea--; eb--; }
+  var A = a.slice(p, ea), B = b.slice(p, eb), out = [];
+  if (A.length * B.length > 400000) { A.forEach(function(l){ out.push(['-', l]); }); B.forEach(function(l){ out.push(['+', l]); }); }
+  else {
+    var L = []; for (var i = 0; i <= A.length; i++) { L.push(new Uint16Array(B.length + 1)); }
+    for (i = A.length - 1; i >= 0; i--) for (var j = B.length - 1; j >= 0; j--) L[i][j] = A[i] === B[j] ? L[i + 1][j + 1] + 1 : Math.max(L[i + 1][j], L[i][j + 1]);
+    i = 0; j = 0; while (i < A.length && j < B.length) { if (A[i] === B[j]) { out.push([' ', A[i]]); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) out.push(['-', A[i++]]); else out.push(['+', B[j++]]); }
+    while (i < A.length) out.push(['-', A[i++]]); while (j < B.length) out.push(['+', B[j++]]);
+  }
+  var ctx = a.slice(Math.max(0, p - 2), p).map(function(l){ return [' ', l]; });
+  return { start: Math.max(0, p - 2) + 1, lines: ctx.concat(out).concat(a.slice(ea, ea + 2).map(function(l){ return [' ', l]; })) };
+}
+function stDiff(mi){
+  var app = stApp(), m = app && app.chat[mi]; if (!m || !m.diff) return;
+  var html = Object.keys(m.diff).map(function(id){
+    var d = lineDiff(m.diff[id][0], m.diff[id][1]), add = 0, del = 0, ln = d.start;
+    var rows = d.lines.map(function(x){ if (x[0] === '+') add++; if (x[0] === '-') del++; var n = x[0] === '+' ? '' : ln++; return '<div class="df-l ' + (x[0] === '+' ? 'a' : x[0] === '-' ? 'd' : '') + '"><span class="df-n">' + n + '</span><span class="df-s">' + (x[0] === ' ' ? '' : x[0]) + '</span><code>' + esc(x[1]) + '</code></div>'; }).join('');
+    return '<div class="df-f"><div class="df-h"><b dir="ltr">' + esc(id) + (m.diff[id][0] == null ? '.js (جديد)' : '.js') + '</b><span><i class="a">+' + add + '</i> <i class="d">−' + del + '</i></span></div><div class="df-b">' + rows + '</div></div>';
+  }).join('');
+  var sh = document.getElementById('diff-modal');
+  if (!sh) { sh = document.createElement('div'); sh.className = 'modal-bg'; sh.id = 'diff-modal'; sh.style.zIndex = 460; sh.innerHTML = '<div class="modal-sheet df-sheet"><div class="mhandle"></div><div class="mtitle">' + ic('code') + 'التغييرات في الكود</div><div id="diff-body"></div><button class="btn btn-ghost" style="width:100%;margin-top:12px" onclick="closeModal(\'diff-modal\')">إغلاق</button></div>'; sh.addEventListener('click', function(e){ if (e.target === sh) closeModal('diff-modal'); }); document.body.appendChild(sh); }
+  document.getElementById('diff-body').innerHTML = html || '<p class="msub">لا توجد تغييرات في الكود (تغيّرت الإعدادات أو البيانات فقط).</p>';
+  openModal('diff-modal');
+}
 function stSend(){
   var app = stApp(), inp = document.getElementById('chat-in'), msg = inp.value.trim();
   if (!msg || ST.busy) return;
+  if (msg.charAt(0) === '/') { if (stCmd(app, msg)) { inp.value = ''; stCmdHint(inp); return; } msg = inp.value.trim(); }
+  var planNow = !ST.forceBuild && (ST.planOnce || ST.planMode); ST.planOnce = false; ST.forceBuild = false;
+  var focus = (msg.match(/@([\w-]+)/g) || []).map(function(x){ return x.slice(1); }).filter(function(id){ return app.ck.plan.screens.some(function(s){ return s.id === id; }); });
   var st0 = !(ST.picks && ST.picks.length) && smallTalk(msg);
   if (st0) { inp.value = ''; app.chat.push({ role: 'me', text: msg }); app.chat.push({ role: 'ai', text: st0 }); saveApps(); stChat(); return; }
   var key = getKey(); if (!key) { needKeyMsg(); return; }
@@ -6582,11 +6687,14 @@ function stSend(){
   var prev = { ck: deepCopy({ plan: app.ck.plan, screens: app.ck.screens, seed: app.ck.plan.seed || null }), color: app.color, name: app.name, approved: app.approved, screens: app.screens };
   var base = baseline(app).catch(function(){ return null; }), b0 = null;
   var LBL = { plan: 'يكتب خطة التنفيذ', remember: 'يحفظ تفضيلك ', read: 'يقرأ ', search: 'يبحث عن ', edit: 'يعدّل ', write: 'يعيد كتابة ', add: 'يضيف شاشة ', remove: 'يحذف ', collection: 'يضيف بيانات ', seed: 'يضيف بيانات أولية ', set: 'يغيّر الإعدادات', run: 'يشغّل التطبيق ويجرّبه', look: 'ينظر إلى الشاشة ', try: 'يجرّب بنفسه كمستخدم', ask: 'يحتاج توضيحاً', done: 'يكتب الرد' };
-  Promise.all([base, beforeShot]).then(function(xs){ b0 = xs[0]; ST.before = xs[1]; return chatAgent(app, key, agentMsg, function(k, a){ stage((LBL[a.tool] || 'يعمل') + (a.screen || a.id || (a.text ? '«' + String(a.text).slice(0, 24) + '»' : '') || '') ); }); })
+  Promise.all([base, beforeShot]).then(function(xs){ b0 = xs[0]; ST.before = xs[1]; return chatAgent(app, key, agentMsg, function(k, a){ stage((LBL[a.tool] || 'يعمل') + (a.screen || a.id || (a.text ? '«' + String(a.text).slice(0, 24) + '»' : '') || '') ); }, { plan: planNow, focus: focus }); })
   .then(function(r){
     var ids = Object.keys(r.touched).filter(function(k){ return k.indexOf('__') !== 0; }), changed = ids.length || r.touched.__data || r.touched.__meta;
-    if (!changed) { app.chat.push({ role: 'ai', text: r.asked ? r.asked : (r.reply || 'لم أجد ما يحتاج تعديلاً. صف لي ما تريده بتفصيل أكثر.') }); return; }
-    snapshot(app, msg.slice(0, 60)); unapprove(app);
+    if (!changed) { app.chat.push(planNow && !r.asked ? { role: 'ai', text: '### الخطة المقترحة\n' + (r.reply || 'لم أجد ما يحتاج تعديلاً.'), planOf: msg } : { role: 'ai', text: r.asked ? r.asked : (r.reply || 'لم أجد ما يحتاج تعديلاً. صف لي ما تريده بتفصيل أكثر.') }); return; }
+    // النسخة المحفوظة للتراجع هي حالة ما قبل التعديل (كانت تُحفظ بعده فلا يتراجع شيء)
+    app.versions = app.versions || []; app.versions.push({ t: Date.now(), label: msg.slice(0, 60), ck: deepCopy({ plan: prev.ck.plan, screens: prev.ck.screens, design: app.ck.design || null }), color: prev.color });
+    while (app.versions.length > 4) app.versions.shift();
+    unapprove(app);
     app.screens = app.ck.plan.screens.map(function(x){ return x.title; });
     function worse(res){
       var out = [], p = app.ck.plan;
@@ -6611,7 +6719,8 @@ function stSend(){
       app.ver = verNo(app) + 1;
       var files = ids.map(function(id){ return { id: id, kind: r.touched[id] }; });
       var planTxt = r.plan && r.plan.length ? '\n\n**الخطة:**\n' + r.plan.map(function(x, i){ return ((r.checked || []).indexOf(i + 1) > -1 ? '✅ ' : '⬜ ') + x; }).join('\n') : '';
-      app.chat.push({ role: 'ai', text: (r.reply || 'تم التعديل.') + planTxt + (r.asked ? '\n\n' + r.asked : ''), files: files });
+      var diff = {}; ids.forEach(function(id){ var b4 = prev.ck.screens[id], af = app.ck.screens[id]; if (b4 !== af && String(b4 || '').length + String(af || '').length < 120000) diff[id] = [b4 === undefined ? null : b4, af === undefined ? '' : af]; });
+      app.chat.push({ role: 'ai', text: (r.reply || 'تم التعديل.') + planTxt + (r.asked ? '\n\n' + r.asked : ''), files: files, diff: Object.keys(diff).length ? diff : undefined });
       var mi = app.chat.length - 1, rt = shotRoute || (function(){ var s0 = app.ck.plan.screens.filter(function(x){ return x.id === ids[0]; })[0]; return s0 && !/:/.test(s0.route) ? s0.route : null; })();
       if (rt) liveLook(app, rt, null).then(function(a){ if (!a.image) return; ST.shots = ST.shots || {}; ST.shots[app.id + ':' + mi] = { before: ST.before, after: a.image }; if (ST.id === app.id) stChat(); }, function(){});
       if (ST.id === app.id && files[0] && files[0].kind !== 'remove') ST.file = files[0].id;

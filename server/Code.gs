@@ -18,10 +18,10 @@ var CFG = {
   CLAUDE: {
     MODEL: 'claude-sonnet-5-5',
     PRICE: { in: 2.00, out: 10.00, cacheWrite: 2.50, cacheRead: 0.20 }, // دولار لكل مليون رمز
-    ONLY: true,                                            // كل أدوار المشتركين على Claude، ولا رجوع إلى Gemini
+    ONLY: false,                                           // Gemini هو الأساس. true = كل أدوار المشتركين على Claude بلا رجوع إلى Gemini
     FREE_ON_GEMINI: true,                                  // المجاني والتجربة على Gemini المجاني من Google (لا تكلفة عليك)، والمدفوع على Claude
     ROLES: ['screen', 'fixer', 'agent', 'reviewer'],      // (عند ONLY: false) أدوار كتابة الكود ومراجعته فقط
-    PLANS: ['starter', 'pro', 'business'],                 // (عند ONLY: false) الخطط التي تستخدم Claude
+    PLANS: [],                                             // Claude اختياري: أضف هنا الخطط التي تريدها عليه (مثل 'pro', 'business') بعد وضع CLAUDE_KEY
     TESTERS: [],                                           // بريد حسابات تجرّب Claude دائماً؛ الأفضل وضعها في Script Property باسم CLAUDE_TESTERS (المستودع عام)
     DAILY_USD: 5,                                          // سقف إنفاق Claude اليومي للخادم كله
     // عمق التفكير لكل دور: كتابة الشاشات والوكلاء أعلى، والمهام القصيرة (تحليل، محتوى، حكم) أقل

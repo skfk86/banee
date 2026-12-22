@@ -23,6 +23,7 @@ const saveCfg = (c) => { fs.mkdirSync(path.dirname(CFG_FILE), { recursive: true 
 let KEY = flags.key || process.env.GEMINI_API_KEY || process.env.GEMINI_KEY || readCfg().key;
 const VERSION = require('../package.json').version;
 const MODEL = flags.model || process.env.BANEE_MODEL || readCfg().model || 'gemini-2.5-pro';
+const WEAK_MODEL = flags['weak-model'] || process.env.BANEE_WEAK_MODEL || readCfg().weakModel || '';
 const log = (s) => console.log(s);
 const ask = (q) => new Promise((r) => { const rl = readline.createInterface({ input: process.stdin, output: process.stdout }); rl.question(q, (a) => { rl.close(); r(a.trim()); }); });
 // أول تشغيل: يطلب المفتاح مرة واحدة ويتحقق منه ثم يحفظه في ~/.banee/config.json
@@ -49,15 +50,15 @@ const HELP = `🧱 بانِي من الـ terminal
 
   banee
       محادثة مباشرة داخل المشروع الحالي: اطلب، اسأل، عدّل، وهو يتذكر المحادثة.
-      أوامر داخل المحادثة: /init · /new فكرة · /check ملف · /clear · /help · /exit
+      أوامر داخل المحادثة: /init · /skills · /plugins · /status · /new فكرة · /check ملف · /clear · /help · /exit
 
   banee new "وصف التطبيق" [--out مجلد] [--name الاسم] [--id com.x.app] [--admob ca-app-pub-..~..] [--yes]
   banee new --kit delivery|store|booking|edu
       يبني تطبيقاً كاملاً بمحرك بانِي (محلل ← مخطط ← شاشات ← فحص ← وكيل إصلاح)
       ويخرج مشروع أندرويد Capacitor جاهزاً للرفع على GitHub وبناء APK.
 
-  banee edit "المهمة" [--steps 40]
-      وكيل يعمل داخل المشروع الحالي: يقرأ، يعدّل، يفحص، ويصلح أخطاءه.
+  banee edit "المهمة" [--steps 40] [--weak-model gemini-2.5-flash]
+      وكيل يعمل داخل المشروع الحالي: يقرأ، يعدّل (OpenCode ocEdit)، يستدعي مهارات SKILL.md ووكلاء فرعيين، يفحص، ويصلح أخطاءه.
 
   banee check [www/index.html]
       فحص أخطاء الصياغة في سكربتات HTML/JS (بلا ذكاء اصطناعي).
@@ -70,10 +71,14 @@ const HELP = `🧱 بانِي من الـ terminal
 const CHAT_HELP = `أوامر المحادثة:
   /new وصف التطبيق   بناء تطبيق كامل جديد بمحرك بانِي
   /check [ملف]       فحص أخطاء الصياغة (الافتراضي www/index.html)
+  /skills            عرض المهارات المكتشفة (SKILL.md)
+  /plugins           عرض الإضافات التصريحية المفعّلة
+  /status            عرض حالة النماذج والمهارات والحارس
   /init              يدرس المشروع ويكتب له BANEE.md (تعليمات خاصة به)
   /clear             محادثة جديدة (ينسى ما سبق)
   /key               تغيير مفتاح Gemini
-  /model [اسم]        عرض النموذج الحالي أو تغييره
+  /model [اسم]       عرض النموذج الرئيسي أو تغييره
+  /weak-model [اسم]  عرض أو تعيين نموذج سريع للوكلاء الفرعيين (explorer/reviewer)
   /exit              خروج
 وأي شيء آخر تكتبه يذهب للوكيل مباشرة.`;
 
@@ -92,10 +97,12 @@ async function chat() {
   };
   await setupKey(ask);
   const root = process.cwd();
-  log('🧱 بانِي ' + VERSION + ' — ' + path.basename(root) + '  (' + MODEL + ')');
-  log('اكتب طلبك بالعربي، أو /help للأوامر، أو /exit للخروج.');
   const { createSession, checkJs, colors: col } = require('../lib/agent');
-  const s = createSession({ key: KEY, model: MODEL, root, ask, log, maxSteps: +flags.steps || 40 });
+  const s = createSession({ key: KEY, model: MODEL, weakModel: WEAK_MODEL, root, ask, log, maxSteps: +flags.steps || 40 });
+  const sk = s.skills(), pl = s.plugins();
+  log('🧱 بانِي ' + VERSION + ' — ' + path.basename(root) + '  (' + MODEL + (WEAK_MODEL ? ' · فرعي: ' + WEAK_MODEL : '') + ')');
+  log(col.dim('🧠 ' + sk.length + ' مهارات SKILL.md · ' + pl.length + ' إضافات · حارس النماذج مفعّل'));
+  log('اكتب طلبك بالعربي، أو /help للأوامر، أو /exit للخروج.');
   let t2 = null;
   if (fs.existsSync(path.join(root, 'BANEE.md'))) log('📘 يقرأ تعليمات المشروع من BANEE.md');
   for (;;) {
@@ -103,10 +110,30 @@ async function chat() {
     if (!t) continue;
     if (t === '/exit' || t === 'خروج') return bye();
     if (t === '/help') { log(CHAT_HELP); continue; }
+    if (t === '/skills') {
+      const list = s.skills();
+      if (!list.length) log('لا توجد مهارات SKILL.md بعد. ضعها في .banee/skills/<اسم>/SKILL.md أو ~/.banee/skills/');
+      else list.forEach((x) => log('  • ' + col.bold(x.name) + ' — ' + x.description + col.dim('  (' + x.source + ')')));
+      continue;
+    }
+    if (t === '/plugins') {
+      s.plugins().forEach((p) => log('  • ' + col.bold(p.name) + (p.builtin ? col.dim(' [مدمج]') : '') + ' — ' + p.description + col.dim(` (${(p.rules || []).length} قواعد، ${(p.checks || []).length} فحوصات)`)));
+      continue;
+    }
+    if (t === '/status') {
+      log(`  النموذج الرئيسي: ${s.model()}\n  النموذج الفرعي: ${s.weakModel() || s.model() + ' (نفس الرئيسي)'}\n  المهارات: ${s.skills().length}  |  الإضافات: ${s.plugins().length}  |  رسائل الجلسة: ${s.size()}`);
+      continue;
+    }
     if (t === '/key') { await setupKey(ask, true); log('أعد تشغيل banee لاستخدام المفتاح الجديد.'); continue; }
     if (t === '/init') {
       if (fs.existsSync(path.join(root, 'BANEE.md')) && (await ask('BANEE.md موجود. أحدّثه؟ (y/n) ')).toLowerCase() !== 'y') continue;
       t2 = 'ادرس هذا المشروع (البنية، الملفات الرئيسية، الستاك، الإعدادات، أسلوب الكود، الأوامر المهمة) ثم أنشئ أو حدّث ملف BANEE.md في جذره: تعليمات مختصرة بالعربية (أقل من ٨٠ سطراً) لوكيل يعمل على المشروع لاحقاً: ما هو التطبيق، أين كل شيء، الأنماط المتبعة، أوامر البناء والفحص، وما يجب تجنبه. لا تخترع ما لم تره في الملفات.';
+    }
+    if (t.startsWith('/weak-model')) {
+      const m = t.slice(11).trim();
+      if (!m) { log('النموذج الفرعي: ' + (s.weakModel() || '(نفس الرئيسي)') + '\nللتعيين: /weak-model gemini-2.5-flash  أو للإلغاء: /weak-model off'); continue; }
+      const val = m === 'off' ? '' : m;
+      s.setWeakModel(val); saveCfg({ ...readCfg(), weakModel: val }); log('✓ النموذج الفرعي: ' + (val || 'نفس الرئيسي')); continue;
     }
     if (t.startsWith('/model')) {
       const m = t.slice(6).trim();
@@ -127,6 +154,7 @@ async function chat() {
     try {
       const r = await s.send(t2 || t); t2 = null;
       if (r.summary) log('\n' + col.green('✓') + ' ' + r.summary);
+      if (r.verdict && r.verdict.code !== 'none') log(col.dim('  الحالة: ' + r.verdict.label));
     } catch (e) { log('❌ ' + e.message); }
   }
 }
@@ -154,8 +182,8 @@ async function chat() {
     await needKey();
     if (!text) { console.error('اكتب المهمة: banee edit "أضف وضعاً ليلياً"'); process.exit(1); }
     log('🧱 بانِي يعمل على: ' + text + '\n');
-    const r = await require('../lib/agent').run({ task: text, key: KEY, model: MODEL, root: process.cwd(), ask, log, maxSteps: +flags.steps || 40 });
-    log('\n✅ ' + (r.summary || 'انتهى'));
+    const r = await require('../lib/agent').run({ task: text, key: KEY, model: MODEL, weakModel: WEAK_MODEL, root: process.cwd(), ask, log, maxSteps: +flags.steps || 40 });
+    log('\n✅ ' + (r.summary || 'انتهى') + (r.verdict && r.verdict.code !== 'none' ? '  [' + r.verdict.label + ']' : ''));
   } else if (cmd === 'check') {
     const f = path.resolve(text || 'www/index.html');
     log(require('../lib/agent').checkJs(f));

@@ -2,6 +2,7 @@
 import { PLANS } from './config.js';
 import { userPlan } from './play.js';
 import { utcDay, nowIso } from './util.js';
+import { legacyPlan } from './legacy.js';
 
 // نافذة تجديد نقاط المجاني: كل ٤ ساعات بتوقيت UTC+3 (مطابقة لـ freeWindow في Code.gs)
 export function freeWindow(cfg, d = new Date()) {
@@ -18,12 +19,25 @@ export function planPoints(cfg, s) {
 
 export async function loadState(env, cfg, user) {
   let s = await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(user.uid).first();
-  if (!s) {
-    s = await env.DB.prepare("INSERT INTO users (uid, email, no, joined) VALUES (?, ?, (SELECT COALESCE(MAX(no), 0) + 1 FROM users), ?) ON CONFLICT(uid) DO UPDATE SET email = excluded.email RETURNING *")
-      .bind(user.uid, user.email, nowIso()).first();
+  let plan = null, seed = null;
+  // بلا حساب خدمة لـ Google Play: الخطة من Apps Script (وأول مرة نأخذ منه رصيد المستخدم أيضاً)
+  if (!env.PLAY_SA_JSON && env.LEGACY_URL && user.idToken) {
+    const lp = await legacyPlan(env, user, user.uid, user.refresh || !s);
+    if (lp) {
+      plan = { name: PLANS[lp.plan] ? lp.plan : 'free', why: 'legacy:' + (lp.why || 'ok') };
+      if (!s && lp.credits) seed = lp.credits;
+    }
   }
-  let plan = await userPlan(env, user);
+  if (!plan) plan = await userPlan(env, user);
   if (plan.name === 'free' || plan.name === 'key') plan = { name: plan.name, period: freeWindow(cfg), why: plan.why };
+  else if (!plan.period) plan.period = 'p:' + plan.name + ':' + new Date().toISOString().slice(0, 7);
+  if (!s) {
+    s = await env.DB.prepare(`INSERT INTO users (uid, email, no, joined, plan, period, used, bonus, blocked, block_reason)
+        VALUES (?1, ?2, COALESCE(?3, (SELECT COALESCE(MAX(no), 0) + 1 FROM users)), ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        ON CONFLICT(uid) DO UPDATE SET email = excluded.email RETURNING *`)
+      .bind(user.uid, user.email, seed && seed.no ? seed.no : null, nowIso(), plan.name, plan.period,
+        seed ? Number(seed.used) || 0 : 0, seed ? Number(seed.bonus) || 0 : 0, seed && seed.blocked ? 1 : 0, seed && seed.blocked ? 'legacy' : '').first();
+  }
   if (s.period !== plan.period || s.plan !== plan.name) {
     // تجديد الفترة = رصيد جديد (الشرط على الفترة القديمة يمنع تصفير مزدوج من طلبين متزامنين)
     const r = await env.DB.prepare('UPDATE users SET used = CASE WHEN period = ? THEN used ELSE 0 END, period = ?, plan = ? WHERE uid = ? RETURNING *')
@@ -33,6 +47,13 @@ export async function loadState(env, cfg, user) {
   s.plan = plan.name; s.planWhy = plan.why || '';
   s.founder = s.no <= cfg.FOUNDERS;
   return s;
+}
+
+// نقاط أضافها Apps Script (شراء أو إعلان) تُضاف هنا، مع مسح أي تجاوز بسيط كما في clearDebt
+export async function addBonus(env, cfg, user, s, pts) {
+  const cap = planPoints(cfg, s) + (s.bonus || 0);
+  const r = await env.DB.prepare('UPDATE users SET used = min(used, ?), bonus = bonus + ? WHERE uid = ? RETURNING *').bind(cap, pts, user.uid).first();
+  return { ...s, ...r, plan: s.plan, planWhy: s.planWhy, founder: s.founder };
 }
 
 export function creditsView(cfg, s) {

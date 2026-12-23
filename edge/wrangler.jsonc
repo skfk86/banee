@@ -19,7 +19,9 @@
     "IDT_BASE": "https://identitytoolkit.googleapis.com",
     "GEMINI_BASE": "https://generativelanguage.googleapis.com",
     "PLAY_BASE": "https://androidpublisher.googleapis.com",
-    "OAUTH_TOKEN_URL": "https://oauth2.googleapis.com/token"
+    "OAUTH_TOKEN_URL": "https://oauth2.googleapis.com/token",
+    // خادم Apps Script القديم (نفس الرابط الموجود في التطبيق): يُستعمل أثناء الانتقال لنقل الأرصدة ومعرفة الاشتراك والشراء
+    "LEGACY_URL": "https://script.google.com/macros/s/AKfycbzfkGenieSi64wGJCrczWqmaeKw5Ye59DlZmJDU24DPXz-CLwSnZJb2E3S1_coYUlyKsQ/exec"
   }
   // الأسرار (لا تُكتب هنا): GEMINI_KEY، و PLAY_SA_JSON اختياري للتحقق من اشتراكات Google Play
 }

@@ -23,7 +23,7 @@ before(async () => {
   writeFileSync('.dev.vars', 'GEMINI_KEY=test-key\n');
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'banee-edge', '--local', '--persist-to', persist], { stdio: 'ignore', env: ENV });
   wr = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', persist,
-    '--var', 'IDT_BASE:http://127.0.0.1:' + MOCK, '--var', 'GEMINI_BASE:http://127.0.0.1:' + MOCK, '--var', 'PLAY_BASE:http://127.0.0.1:' + MOCK], { stdio: ['ignore', openSync(join(persist, 'wrangler.log'), 'w'), openSync(join(persist, 'wrangler.log'), 'a')], env: ENV, detached: true });
+    '--var', 'IDT_BASE:http://127.0.0.1:' + MOCK, '--var', 'GEMINI_BASE:http://127.0.0.1:' + MOCK, '--var', 'PLAY_BASE:http://127.0.0.1:' + MOCK, '--var', 'LEGACY_URL:http://127.0.0.1:' + MOCK + '/legacy'], { stdio: ['ignore', openSync(join(persist, 'wrangler.log'), 'w'), openSync(join(persist, 'wrangler.log'), 'a')], env: ENV, detached: true });
   for (let i = 0; i < 120; i++) {
     try { if ((await fetch(BASE + '/health')).ok) return; } catch (e) {}
     await new Promise(r => setTimeout(r, 500));
@@ -132,4 +132,29 @@ test('deleteAccount removes the user row', async () => {
   const raw = d1("SELECT COUNT(*) AS n FROM users WHERE uid = 'dave'");
   const out = JSON.parse(raw.slice(raw.indexOf('[')));
   assert.equal(out[0].results[0].n, 0);
+});
+
+test('legacy: existing free user keeps used, bonus and number from Apps Script', async () => {
+  const r = await post({ op: 'balance', idToken: tok('oldfree') });
+  assert.equal(r.credits.no, 7); assert.equal(r.credits.used, 100); assert.equal(r.credits.bonus, 50);
+  assert.equal(r.credits.remaining, 200);
+  const again = await post({ op: 'balance', idToken: tok('oldfree') });
+  assert.equal(again.credits.used, 100, 'not seeded twice');
+});
+
+test('legacy: subscriber plan comes from Apps Script', async () => {
+  const r = await post({ op: 'balance', idToken: tok('oldpro') });
+  assert.equal(r.credits.plan, 'pro'); assert.equal(r.credits.allowance, 8500); assert.equal(r.credits.used, 100);
+});
+
+test('legacy: topup verified by Apps Script adds points once', async () => {
+  const r = await post({ op: 'topup', idToken: tok('oldfree'), productId: 'banee_credits_small', purchaseToken: 'p1' });
+  assert.equal(r.ok, true); assert.equal(r.credits.bonus, 50 + 1360);
+  const r2 = await post({ op: 'topup', idToken: tok('oldfree'), productId: 'banee_credits_small', purchaseToken: 'p1' });
+  assert.equal(r2.already, true); assert.equal(r2.credits.bonus, 50 + 1360);
+});
+
+test('legacy: ad reward adds points and counts the ad', async () => {
+  const r = await post({ op: 'adReward', idToken: tok('oldfree') });
+  assert.equal(r.ok, true); assert.equal(r.credits.bonus, 50 + 1360 + 15); assert.equal(r.credits.adsLeft, 9);
 });

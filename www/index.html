@@ -1897,6 +1897,10 @@ var FB_CONFIG = {
 var FB_VERSION = '13.0.0';
 // رابط خادم Gemini على Google Apps Script (من Deploy ← Web app). إذا تُرك فارغاً يعمل بانِي بمفتاح المستخدم.
 var PROXY_URL = 'https://script.google.com/macros/s/AKfycbzfkGenieSi64wGJCrczWqmaeKw5Ye59DlZmJDU24DPXz-CLwSnZJb2E3S1_coYUlyKsQ/exec';
+// خادم بانِي على Cloudflare: الرصيد وطلبات الذكاء والشراء والإعلانات تذهب له، وباقي العمليات تبقى على Apps Script.
+// إذا تُرك فارغاً يعود كل شيء لـ Apps Script كما كان
+var EDGE_URL = 'https://banee-edge.ly2666257.workers.dev';
+var EDGE_OPS = { balance: 1, ask: 1, topup: 1, adReward: 1, deleteAccount: 1 };
 var PACKS = { banee_credits_small: { points: 1360, fallbackPrice: '$3' }, banee_credits_large: { points: 4000, fallbackPrice: '$8' } };
 // معرّفات الاشتراكات كما تنشئها في Play Console ← Monetize ← Subscriptions
 var PLANS = {
@@ -5281,9 +5285,20 @@ function proxyCall(body){
     body.idToken = tok;
     body.planToken = (S.profile && S.profile.planToken) || '';
     body.planClaim = (S.profile && S.profile.planSource === 'google_play' && S.profile.planProduct) || '';
-    var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 330000); // أقصى مدة Apps Script ٦ دقائق: لا نعيد الطلب والخادم ما زال يعمل عليه فيُخصم مرتين
-    return fetch(PROXY_URL, { method: 'POST', body: JSON.stringify(body), signal: ctrl.signal, redirect: 'follow' })
-      .then(function(r){ clearTimeout(timer); return r.json(); }, function(e){ clearTimeout(timer); throw e; });
+    var edge = EDGE_URL && EDGE_OPS[body.op], payload = JSON.stringify(body); // بلا content-type: طلب بسيط بلا preflight، مثل Apps Script
+    var send = function(url){
+      var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 330000); // أقصى مدة Apps Script ٦ دقائق: لا نعيد الطلب والخادم ما زال يعمل عليه فيُخصم مرتين
+      return fetch(url, { method: 'POST', body: payload, signal: ctrl.signal, redirect: 'follow' })
+        .then(function(r){ clearTimeout(timer); return r.json(); }, function(e){ clearTimeout(timer); throw e; });
+    };
+    if (!edge) return send(PROXY_URL);
+    // لو تعذّر الوصول لخادم Cloudflare (شبكة) يرجع الرصيد وطلبات الذكاء لـ Apps Script حتى لا يتوقف المستخدم.
+    // الشراء والإعلانات لا تُعاد هناك، حتى لا تُسجّل النقاط في مكان لا يقرأ منه الخادم الجديد
+    return send(EDGE_URL).catch(function(e){
+      if (e && e.name === 'AbortError') throw e;
+      if (body.op === 'balance' || body.op === 'ask') return send(PROXY_URL);
+      throw e;
+    });
   });
 }
 // موعد تجديد نقاط المجاني القادم بصيغة مفهومة: «بعد ساعتين و١٠ دقائق»

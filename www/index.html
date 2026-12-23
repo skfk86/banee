@@ -3251,7 +3251,50 @@ function openHelp(){
 })();
 window.addEventListener('online', function(){ if (S.OFFLINE && !(S.apps || []).some(function(a){ return a.status === 'building'; })) location.reload(); });
 function fixInterrupted(){
-  S.apps.forEach(function(a){ if (a.status==='building') { a.status='failed'; a.error='توقف البناء لأن التطبيق أُغلق، اضغط متابعة لإكماله من حيث توقف'; (a.steps||[]).forEach(function(s){ if(s.state==='cur') s.state='err'; }); } });
+  var any = false;
+  S.apps.forEach(function(a){ if (a.status==='building') { a.status='failed'; a.error='توقف البناء لأن التطبيق أُغلق، اضغط متابعة لإكماله من حيث توقف'; (a.steps||[]).forEach(function(s){ if(s.state==='cur') s.state='err'; }); a._resume = true; any = true; } });
+  if (any) { clearTimeout(fixInterrupted.t); fixInterrupted.t = setTimeout(autoResume, 2500); }
+}
+// يكمل البناء الذي قطعه إغلاق النظام للتطبيق من حيث توقف، بلا ضغطة (مرتين متتاليتين كحد أقصى لكل تطبيق)
+function autoResume(){
+  if (navigator.onLine === false || !getKey()) return;
+  (S.apps || []).forEach(function(a){
+    if (!a._resume) return; delete a._resume;
+    if (a.status !== 'failed' || !a.ck) return;
+    a.resumes = (a.resumes || 0) + 1; if (a.resumes > 2) return;
+    toast('أكمل بناء «' + (a.name && a.name !== 'تطبيق جديد' ? a.name : 'تطبيقك') + '» من حيث توقف');
+    retryApp(a.id);
+  });
+}
+// ══ إبقاء البناء شغالاً لما المستخدم يطلع من التطبيق ══
+// أندرويد يجمّد التطبيق في الخلفية بعد ثوانٍ؛ خدمة أمامية بإشعار ظاهر تبقيه شغالاً حتى ينتهي البناء
+var BGK = { on: false, last: '', ready: null };
+function bgPlugin(){ var P = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins; return (P && P.ForegroundService) || null; }
+function bgReady(F){
+  if (BGK.ready) return BGK.ready;
+  BGK.ready = Promise.resolve()
+    .then(function(){ return F.createNotificationChannel ? F.createNotificationChannel({ id: 'banee-build', name: 'بناء التطبيقات', description: 'يظهر أثناء بناء تطبيقك حتى لا يتوقف البناء في الخلفية', importance: 2 }) : null; })
+    .catch(function(){})
+    .then(function(){ return F.checkPermissions ? F.checkPermissions() : { display: 'granted' }; })
+    .then(function(p){ if (p && p.display !== 'granted' && F.requestPermissions) return F.requestPermissions(); })
+    .catch(function(){});
+  return BGK.ready;
+}
+function bgKeepSync(){
+  var F = bgPlugin(); if (!F) return;
+  var b = (S.apps || []).filter(function(a){ return a.status === 'building'; });
+  if (!b.length) {
+    if (BGK.on) { BGK.on = false; BGK.last = ''; try { F.stopForegroundService().catch(function(){}); } catch(e){} }
+    return;
+  }
+  var a = b[0], nm = a.name && a.name !== 'تطبيق جديد' ? a.name : 'تطبيقك';
+  var title = b.length > 1 ? 'بانِي يبني ' + toAr(b.length) + ' تطبيقات' : 'بانِي يبني «' + nm + '»';
+  var body = (a.now || 'جارٍ البناء') + ' · ' + toAr(Math.round(a.progress || 0)) + '٪';
+  var sig = title + '|' + body; if (sig === BGK.last) return; BGK.last = sig;
+  var opts = { id: 7301, title: title, body: body, smallIcon: 'ic_stat_banee', notificationChannelId: 'banee-build', silent: true, serviceType: 1 }; // 1 = dataSync
+  var first = !BGK.on; BGK.on = true;
+  bgReady(F).then(function(){ return first ? F.startForegroundService(opts) : F.updateForegroundService(opts); })
+    .catch(function(e){ console.warn('foreground service', e); BGK.on = false; BGK.last = ''; });
 }
 
 // تحميل الحساب والمشاريع من Firestore
@@ -4386,7 +4429,7 @@ var PROVIDERS = [
   { id: 'deepseek', name: 'DeepSeek', by: 'رخيص وقوي', c: '#4D6BFE', base: 'https://api.deepseek.com/v1', keyUrl: 'platform.deepseek.com', pref: [/deepseek-chat/, /deepseek/] },
   { id: 'mistral', name: 'Mistral', by: 'أوروبي', c: '#FA520F', base: 'https://api.mistral.ai/v1', keyUrl: 'console.mistral.ai', pref: [/mistral-large-latest/, /codestral-latest/, /mistral-medium/] },
   { id: 'xai', name: 'Grok', by: 'xAI', c: '#111111', base: 'https://api.x.ai/v1', keyUrl: 'console.x.ai', re: /^xai-/, pref: [/grok-4/, /grok-code/, /grok-3/] },
-  { id: 'cerebras', name: 'Cerebras', by: 'سريع ومجاني', c: '#F05A28', tag: 'مجاني', base: 'https://api.cerebras.ai/v1', keyUrl: 'cloud.cerebras.ai', re: /^csk-/, pref: [/qwen-3-coder/, /gpt-oss/, /llama/] },
+  { id: 'cerebras', name: 'Cerebras', by: 'سريع، رصيد تجريبي ٥$ ثم مدفوع', c: '#F05A28', base: 'https://api.cerebras.ai/v1', keyUrl: 'cloud.cerebras.ai', re: /^csk-/, pref: [/qwen-3-coder/, /gpt-oss/, /llama/] },
   { id: 'custom', name: 'مخصّص', by: 'أي خادم متوافق مع OpenAI', c: '#64748B', base: '', keyUrl: '' }
 ];
 function provById(id){ return PROVIDERS.filter(function(p){ return p.id === id; })[0] || null; }
@@ -5162,7 +5205,7 @@ function runBuild(app, key){
     else if (app.ck.reviewed) app.steps[4].label += ' · المراجعة الشاملة: لا مشاكل';
     if (app.ck.agentRan) app.steps[4].label += ' · وكيل الإصلاح: ' + (app.ck.agentFixed > 0 ? 'أصلح ' + toAr(app.ck.agentFixed) + ' في ' + toAr(app.ck.agentSteps || 0) + ' خطوة' : 'لم يجد تحسيناً آمناً');
     jstep(app,5,'cur');
-    app.status = 'ready'; app.progress = 100; app.live = '';
+    app.status = 'ready'; app.progress = 100; app.live = ''; delete app.resumes;
     if (credit0 != null && S.credits && S.credits.remaining <= credit0) app.spent = (app.spent || 0) + (credit0 - S.credits.remaining);
     jstep(app,5,'done','جاهز للمعاينة والتحميل' + (app.spent ? ' · استهلك ' + toAr(app.spent) + ' نقطة' : ''));
     if (openJob === app.id) { closeJob(); openStudio(app.id); }
@@ -5219,6 +5262,7 @@ var openJob = null;
 
 function findApp(id){ for (var i=0;i<S.apps.length;i++) if (S.apps[i].id===id) return S.apps[i]; return null; }
 function jstep(app, i, state, text){
+  setTimeout(bgKeepSync, 0);
   var s = app.steps[i]; s.state = state; if (text) s.label = text;
   if (state === 'cur') app.now = s.label;
   var plan = app.ck && app.ck.plan;
@@ -5582,8 +5626,7 @@ function getKey(){ if (ownKeyOn()) return localKey(); if (proxyMode()) return 'P
 // القائمة وحالتها الحيّة من الخادم (GET /providers)، ونسخة محفوظة للعرض الفوري وعند انقطاع الشبكة
 var ENG_STATIC = [
   { id: 'gemini', name: 'Gemini', by: 'Google', color: '#4285F4', tags: ['best'], vision: true, limits: { day: 'حوالي ٥٠٠ طلب يومياً' } },
-  { id: 'cerebras', name: 'Cerebras', by: 'الأسرع استجابة', color: '#F05A28', tags: ['fast', 'big'], limits: { day: 'بلا حد يومي للنموذج الأساسي' } },
-  { id: 'nvidia', name: 'NVIDIA', by: 'نماذج مفتوحة قوية', color: '#76B900', tags: ['big'], limits: { day: 'بلا حد يومي معلن' } },
+  { id: 'nvidia', name: 'NVIDIA', by: 'نماذج مفتوحة قوية', color: '#76B900', tags: ['big'], limits: { day: 'بلا حد يومي معلن، وشروطه للتجربة والتطوير' } },
   { id: 'groq', name: 'Groq', by: 'سرعة عالية', color: '#F55036', tags: ['fast'], limits: { day: 'حوالي ١٠٠ طلب يومياً لكل نموذج' } },
   { id: 'openrouter', name: 'OpenRouter', by: 'نماذج مجانية متعددة', color: '#6467F2', tags: [], limits: { day: '٥٠ طلباً يومياً' } },
   { id: 'gemma', name: 'Gemma', by: 'نموذج Google المفتوح', color: '#1A73E8', tags: ['big'], vision: true, limits: { day: 'حوالي ١٤٬٤٠٠ طلب يومياً' } },
@@ -5593,7 +5636,7 @@ var ENG_TAG = { best: ['الأذكى في الكود', 't-best'], fast: ['سري
 var ENG = { list: null, at: 0, auto: '', loading: null, warned: {} };
 try { ENG.pick = localStorage.getItem('beng') || 'auto'; } catch(e){ ENG.pick = 'auto'; }
 try { var _ec = JSON.parse(localStorage.getItem('beng_list') || 'null'); if (_ec && _ec.providers) { ENG.list = _ec.providers.map(function(p){ return Object.assign({}, p, { state: 'unknown' }); }); } } catch(e){}
-function freeEngine(){ return ENG.pick || 'auto'; }
+function freeEngine(){ var p = ENG.pick || 'auto'; if (p !== 'auto' && !ENG_STATIC.some(function(e){ return e.id === p; })) { p = ENG.pick = 'auto'; try { localStorage.setItem('beng', 'auto'); } catch(e){} } return p; }
 function engById(id){ return (ENG.list || ENG_STATIC).filter(function(p){ return p.id === id; })[0] || null; }
 function engVisible(){ return !!(EDGE_URL && CLOUD && FB && FB.auth && FB.auth.currentUser && !ownKeyOn()); }
 function engLoad(force){
@@ -8717,6 +8760,7 @@ function pickIcon(a){
   return APP_ICONS[5];
 }
 function renderApps() {
+  setTimeout(bgKeepSync, 0);
   var el = document.getElementById('apps-list');
   if (!S.apps.length) {
     try { hhRender(); } catch (e) {}

@@ -60,6 +60,17 @@ jobs:
           sed -i "s|</application>|<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"${ADMOB_APP_ID}\"/></application>|" android/app/src/main/AndroidManifest.xml
           # صلاحية الإنترنت
           grep -q "android.permission.INTERNET" android/app/src/main/AndroidManifest.xml || sed -i "s|<application|<uses-permission android:name=\"android.permission.INTERNET\" />\n    <application|" android/app/src/main/AndroidManifest.xml
+          # خدمة أمامية أثناء البناء: أندرويد يجمّد التطبيق في الخلفية، والإشعار الظاهر يبقيه شغالاً حتى ينتهي البناء
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i "s|<application|<uses-permission android:name=\"android.permission.FOREGROUND_SERVICE\" />\n    <uses-permission android:name=\"android.permission.FOREGROUND_SERVICE_DATA_SYNC\" />\n    <uses-permission android:name=\"android.permission.POST_NOTIFICATIONS\" />\n    <application|" $M
+          sed -i "s|</application>|<service android:name=\"io.capawesome.capacitorjs.plugins.foregroundservice.AndroidForegroundService\" android:exported=\"false\" android:foregroundServiceType=\"dataSync\" /></application>|" $M
+          mkdir -p android/app/src/main/res/drawable
+          cat > android/app/src/main/res/drawable/ic_stat_banee.xml <<'XML'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+            <path android:fillColor="#FFFFFFFF" android:pathData="M4,20h16v-2H4v2zM6,16h3V9H6v7zM10.5,16h3V4h-3v12zM15,16h3v-5h-3v5z"/>
+          </vector>
+          XML
+          grep -n "FOREGROUND_SERVICE\|AndroidForegroundService" $M
 
       - name: الأيقونة وشاشة البداية
         run: npx @capacitor/assets generate --android --iconBackgroundColor "#011849" --splashBackgroundColor "#011849" --splashBackgroundColorDark "#011849"
@@ -119,6 +130,7 @@ jobs:
             banee-*.aab
 
       - name: نشر إصدار بالتحميل المباشر
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}

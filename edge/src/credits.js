@@ -21,11 +21,13 @@ export function planPoints(cfg, s) {
 export async function loadState(env, cfg, user) {
   let s = await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(user.uid).first();
   let plan = null, seed = null;
-  // بلا حساب خدمة لـ Google Play: الخطة من Apps Script (وأول مرة نأخذ منه رصيد المستخدم أيضاً)
-  if (!serverSA(env) && env.LEGACY_URL && user.idToken) {
+  // أول مرة يظهر المستخدم هنا نأخذ رصيده من Apps Script (المستخدم، الإضافي ومنه النقاط المشتراة، رقمه، الحظر)، حتى مع وجود حساب الخدمة.
+  // الخطة من Apps Script فقط بلا حساب خدمة؛ معه نتحقق من Google Play هنا مباشرة.
+  const sa = serverSA(env);
+  if (env.LEGACY_URL && user.idToken && (!sa || !s)) {
     const lp = await legacyPlan(env, user, user.uid, user.refresh || !s);
     if (lp) {
-      plan = { name: PLANS[lp.plan] ? lp.plan : 'free', why: 'legacy:' + (lp.why || 'ok') };
+      if (!sa) plan = { name: PLANS[lp.plan] ? lp.plan : 'free', why: 'legacy:' + (lp.why || 'ok') };
       if (!s && lp.credits) seed = lp.credits;
     }
   }

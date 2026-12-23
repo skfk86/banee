@@ -13,6 +13,7 @@ export function startMock(port) {
         const m = /^tok-([a-z0-9]+)-/.exec(t);
         return m ? send(200, { users: [{ localId: m[1], email: m[1] + '@test.dev' }] }) : send(400, { error: { message: 'INVALID_ID_TOKEN' } });
       }
+      if (req.url.startsWith('/token')) return send(200, { access_token: 'sa-test-token', expires_in: 3600 });
       if (req.url.startsWith('/legacy')) {
         const b = JSON.parse(body || '{}');
         const uid = (/^tok-([a-z0-9]+)-/.exec(b.idToken || '') || [])[1] || '';

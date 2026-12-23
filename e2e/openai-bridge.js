@@ -31,6 +31,9 @@ module.exports = async (ctx) => {
             body: JSON.stringify({ model: p.model, messages, max_tokens: MAX, ...(json && !process.env.ALT_NO_JSON ? { response_format: { type: 'json_object' } } : {}) }) });
           d = await r.json();
           if (r.ok && (d.choices || []).length) { used = p; break outer; }
+          const k = p.model + ' ' + r.status; usage.errs = usage.errs || {};
+          if (!usage.errs[k]) { usage.errs[k] = 0; console.log('[bridge] ' + k + ' ' + JSON.stringify(d).slice(0, 400)); }
+          usage.errs[k]++;
           if (r.status === 429) { usage.r429++; if (t >= 1) break; } // حد مجاني: انتقل للبديل بعد محاولتين
         } catch (e) { d = { error: { message: String(e) } }; }
         await new Promise(s => setTimeout(s, 5000 * (t + 1)));

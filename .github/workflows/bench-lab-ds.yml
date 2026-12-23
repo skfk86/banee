@@ -29,6 +29,16 @@ jobs:
         env: { K: '${{ secrets.OPENROUTER_KEY }}' }
         run: |
           if [ -z "$K" ]; then echo "ok=0" >> $GITHUB_OUTPUT; echo "## لم يُشغَّل: سر OPENROUTER_KEY غير موجود في المستودع" >> $GITHUB_STEP_SUMMARY; else echo "ok=1" >> $GITHUB_OUTPUT; fi
+          if [ -n "$K" ]; then
+            any=0
+            for M in deepseek/deepseek-v4.1-flash-1214:free deepseek/deepseek-v4-flash:free; do
+              c=$(curl -s -o /tmp/o.json -w '%{http_code}' https://openrouter.ai/api/v1/chat/completions -H "Authorization: Bearer $K" -H 'Content-Type: application/json' -d "{\"model\":\"$M\",\"messages\":[{\"role\":\"user\",\"content\":\"say ok\"}],\"max_tokens\":5}")
+              echo "probe $M → $c $(head -c 400 /tmp/o.json)"; echo "- $M: $c $(head -c 300 /tmp/o.json | tr -d '\n')" >> $GITHUB_STEP_SUMMARY
+              [ "$c" = "200" ] && any=1
+            done
+            echo "ok=$any" >> $GITHUB_OUTPUT
+            curl -s https://openrouter.ai/api/v1/key -H "Authorization: Bearer $K" | python3 -c "import json,sys;d=json.load(sys.stdin).get('data',{});print('key info',{k:d.get(k) for k in ('is_free_tier','limit','usage','rate_limit','limit_remaining')})" || true
+          fi
           echo "m=$(node -e "const s=require('./e2e/bench-ideas.json').lab20;console.log(JSON.stringify(process.env.DS_IDEAS.split(',').map(Number).map(i=>({t:'ds',i,kind:s[i].kind,auth:s[i].auth}))))")" >> $GITHUB_OUTPUT
   build:
     needs: plan

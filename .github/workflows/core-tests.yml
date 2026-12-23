@@ -2,9 +2,9 @@ name: اختبارات نواة الوكيل
 # يعمل على كل دفع وطلب دمج يمس النواة أو اختباراتها. لا ينشر شيئاً ولا يحتاج أسراراً.
 on:
   push:
-    paths: ['www/core/**', 'www/vendor/mcp-sdk.js', 'tests/core/**', '.github/workflows/core-tests.yml']
+    paths: ['www/core/**', 'www/vendor/mcp-sdk.js', 'server/Code.gs', 'tests/core/**', '.github/workflows/core-tests.yml']
   pull_request:
-    paths: ['www/core/**', 'tests/core/**']
+    paths: ['www/core/**', 'server/Code.gs', 'tests/core/**']
 permissions:
   contents: read
 jobs:

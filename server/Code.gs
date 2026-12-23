@@ -602,15 +602,37 @@ function appMeta(appId) {
 }
 
 // ١) بيانات حية من الإنترنت عبر الخادم (يتجاوز قيود CORS في الجوال)
+// حماية SSRF: https فقط، منفذ قياسي، ومنع العناوين الداخلية والصيغ الرقمية الملتوية (نفس قواعد www/core/research.js)
+function safeNetUrl(raw) {
+  var m = /^https:\/\/([^\/?#@\s]+)(?::(\d+))?(?:[\/?#][^\s]*)?$/i.exec(String(raw || ''));
+  if (!m || /@/.test(String(raw).split(/[\/?#]/)[2] || '')) return null;
+  var h = m[1].toLowerCase().replace(/:\d+$/, ''), port = (/:(\d+)$/.exec(m[1]) || [])[1] || m[2];
+  if (port && port !== '443' && port !== '8443') return null;
+  if (h.indexOf('.') < 0 || /^\[|^\d+$|^0x/i.test(h) || /(^|\.)(localhost|local|internal|intranet|lan|home|corp|arpa)$/.test(h) || /metadata/.test(h)) return null;
+  var ip = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
+  if (ip) { var a = +ip[1], b = +ip[2]; if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return null; }
+  else if (/^[\d.]+$/.test(h)) return null;
+  return raw;
+}
 function netFetch(user, req) {
-  var url = String(req.url || '');
-  if (!/^https:\/\/[^\s/$.?#].[^\s]*$/i.test(url) || /(localhost|127\.|10\.|192\.168\.|169\.254\.|metadata\.google)/i.test(url)) return { ok: false, error: { code: 'bad_url', message: 'رابط غير مسموح' } };
+  var url = safeNetUrl(req.url);
+  if (!url) return { ok: false, error: { code: 'bad_url', message: 'رابط غير مسموح: https لعنوان عام فقط' } };
   if (!hit('net:' + user.uid + ':' + Utilities.formatDate(new Date(), 'UTC', 'yyyyMMddHH'), CFG.NET_PER_HOUR, 3700)) return { ok: false, error: { code: 'rate', message: 'طلبات كثيرة، حاول بعد قليل' } };
   var c = CacheService.getScriptCache(), ck = 'net:' + hash(url), cached = c.get(ck);
   if (cached) return JSON.parse(cached);
   if (!hit('netall:' + Utilities.formatDate(new Date(), 'UTC', 'yyyyMMdd'), CFG.NET_PER_DAY_ALL, 90000)) return { ok: false, error: { code: 'rate', message: 'الخدمة تواجه ضغطاً الآن، حاول بعد قليل' } };
-  var r;
-  try { r = UrlFetchApp.fetch(url, { muteHttpExceptions: true, followRedirects: true, headers: { 'User-Agent': 'Banee/1.0', Accept: 'application/json, text/plain, */*' } }); }
+  // التحويلات تُتبع يدوياً (حتى ٣) ويُفحص كل رابط، حتى لا يقود تحويل إلى عنوان داخلي
+  var r, hop = url;
+  try {
+    for (var n = 0; n < 4; n++) {
+      r = UrlFetchApp.fetch(hop, { muteHttpExceptions: true, followRedirects: false, headers: { 'User-Agent': 'Banee/1.0', Accept: 'text/html, application/json, text/plain, */*' } });
+      var code = r.getResponseCode(); if (code < 300 || code >= 400) break;
+      var hd = r.getHeaders() || {}, loc = hd.Location || hd.location; if (!loc) break;
+      if (!/^https?:/i.test(loc)) loc = hop.replace(/^(https:\/\/[^\/]+).*$/, '$1') + (loc.charAt(0) === '/' ? loc : '/' + loc);
+      hop = safeNetUrl(loc); if (!hop) return { ok: false, error: { code: 'bad_url', message: 'تحويل إلى رابط غير مسموح' } };
+      if (n === 3) return { ok: false, error: { code: 'net', message: 'تحويلات كثيرة' } };
+    }
+  }
   catch (e) { return { ok: false, error: { code: 'net', message: 'تعذّر الوصول للمصدر' } }; }
   var body = r.getContentText(), type = String((r.getHeaders() || {})['Content-Type'] || (r.getHeaders() || {})['content-type'] || '');
   if (body.length > 300000) body = body.slice(0, 300000);

@@ -1083,6 +1083,85 @@
     .po-feats { margin-top: 10px; display: flex; flex-direction: column; gap: 5px; list-style: none; }
     .po-feats li { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text2); }
     .po-feats li .i { width: 15px; height: 15px; color: var(--success); stroke-width: 2.4; }
+    /* ── الدورة: شهري / سنوي ── */
+    .cyc { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface2); border: 1px solid var(--border); border-radius: 14px; padding: 4px; margin: 6px 0 2px; }
+    .cyc button { position: relative; z-index: 1; height: 40px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--text2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: color .25s; }
+    .cyc button.on { color: var(--text); }
+    .cyc button em { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 100px; background: var(--accent-soft); color: var(--success); }
+    .cyc i { position: absolute; top: 4px; bottom: 4px; right: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-md); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+    .cyc[data-c="year"] i { transform: translateX(-100%); }
+    .pk-yr { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .pk-yr span { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 100px; background: rgba(255,255,255,.16); animation: v3In .4s cubic-bezier(.2,.8,.2,1) both; }
+    .pk-yr span:nth-child(2) { animation-delay: .06s; } .pk-yr span:nth-child(3) { animation-delay: .12s; }
+    .pk-yr .i { width: 12px; height: 12px; }
+    .po-price s { font-size: 13px; font-weight: 500; opacity: .7; margin-inline-end: 6px; }
+    .ref-ask { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 10px; padding: 12px 14px; border: 1px dashed var(--border-strong); border-radius: var(--r-md); background: none; font: inherit; color: var(--text); text-align: right; cursor: pointer; }
+    .ref-ask .i { width: 18px; height: 18px; color: var(--primary-ink); flex-shrink: 0; }
+    .ref-ask span { flex: 1; font-size: 13px; color: var(--text2); line-height: 1.6; } .ref-ask b { color: var(--text); }
+
+    /* ── الدعوات ── */
+    .sico.gift { background: linear-gradient(135deg, #FFE7C2, #FFD0E0); color: #B4235A; }
+    .rf-hero { position: relative; overflow: hidden; border-radius: 20px; padding: 22px 18px 18px; text-align: center; color: #fff; isolation: isolate;
+      background: radial-gradient(90% 120% at 100% 0%, rgba(255,255,255,.22), transparent 55%), linear-gradient(140deg, #2C64DD 0%, #6D4AE8 55%, #C2418B 100%); }
+    .rf-hero::before { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .16; background-image: radial-gradient(rgba(255,255,255,.95) 1px, transparent 1.3px); background-size: 14px 14px; -webkit-mask-image: linear-gradient(200deg, #000, transparent 70%); mask-image: linear-gradient(200deg, #000, transparent 70%); }
+    .rf-orb { position: relative; width: 74px; height: 74px; margin: 0 auto 12px; border-radius: 24px; display: grid; place-items: center; background: rgba(255,255,255,.18); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 12px 30px -10px rgba(0,0,0,.45); animation: rfFloat 3.2s ease-in-out infinite; }
+    .rf-orb .i { width: 36px; height: 36px; stroke-width: 1.8; }
+    .rf-orb b { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #FFE08A; box-shadow: 0 0 10px #FFE08A; animation: rfTwinkle 2.4s ease-in-out infinite; }
+    .rf-orb b:nth-child(2) { top: -6px; left: 6px; } .rf-orb b:nth-child(3) { bottom: 2px; right: -8px; animation-delay: .8s; width: 5px; height: 5px; } .rf-orb b:nth-child(4) { top: 14px; right: -12px; animation-delay: 1.5s; width: 4px; height: 4px; }
+    .rf-hero h3 { font-size: 20px; font-weight: 800; letter-spacing: -.2px; }
+    .rf-hero p { font-size: 13.5px; line-height: 1.75; opacity: .95; margin-top: 6px; }
+    .rf-hero p b { font-weight: 800; color: #FFE08A; }
+    .rf-code { margin-top: -14px; position: relative; z-index: 2; background: var(--surface); border-radius: 18px; padding: 16px; box-shadow: var(--shadow-md); border: 1px solid var(--border); margin-inline: 10px; }
+    .rf-lbl { display: block; text-align: center; font-size: 12px; font-weight: 700; color: var(--text3); }
+    .rf-chars { display: flex; justify-content: center; gap: 6px; direction: ltr; margin: 8px 0 14px; }
+    .rf-chars span { width: 38px; height: 46px; border-radius: 12px; display: grid; place-items: center; font: 800 22px ui-monospace, 'SF Mono', Menlo, monospace; color: var(--primary-ink); background: var(--primary-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent); animation: rfChar .5s cubic-bezier(.2,.9,.3,1.3) both; }
+    .rf-chars span:nth-child(2) { animation-delay: .05s; } .rf-chars span:nth-child(3) { animation-delay: .1s; } .rf-chars span:nth-child(4) { animation-delay: .15s; } .rf-chars span:nth-child(5) { animation-delay: .2s; } .rf-chars span:nth-child(6) { animation-delay: .25s; }
+    .rf-chars.sk span { color: transparent; background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%); background-size: 200% 100%; animation: engSh 1.3s infinite; box-shadow: none; }
+    .rf-acts { display: grid; grid-template-columns: 1.6fr 1fr; gap: 8px; }
+    .rf-acts .btn { height: 46px; }
+    .rf-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 0; }
+    .rf-stat { background: var(--surface2); border-radius: 14px; padding: 12px 8px; text-align: center; animation: v3In .45s cubic-bezier(.2,.8,.2,1) both; }
+    .rf-stat:nth-child(2) { animation-delay: .07s; } .rf-stat:nth-child(3) { animation-delay: .14s; }
+    .rf-stat b { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+    .rf-stat.hl b { color: var(--success); }
+    .rf-stat span { font-size: 11.5px; font-weight: 600; color: var(--text2); }
+    .rf-month { margin-top: 10px; font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 10px; }
+    .rf-month div { flex: 1; height: 6px; border-radius: 6px; background: var(--surface2); overflow: hidden; }
+    .rf-month div i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--accent), var(--primary)); transform-origin: right; animation: rfGrow .9s .2s cubic-bezier(.2,.8,.2,1) both; }
+    .rf-h { font-size: 14px; font-weight: 800; margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
+    .rf-h small { font-weight: 600; font-size: 12px; color: var(--text3); }
+    .rf-steps { list-style: none; display: flex; flex-direction: column; gap: 0; position: relative; }
+    .rf-steps li { display: flex; gap: 12px; align-items: flex-start; padding-bottom: 14px; position: relative; font-size: 13.5px; color: var(--text2); line-height: 1.65; }
+    .rf-steps li:not(:last-child)::after { content: ''; position: absolute; right: 14px; top: 30px; bottom: 2px; width: 2px; background: linear-gradient(var(--border-strong), transparent); }
+    .rf-steps li > i { width: 30px; height: 30px; border-radius: 10px; flex-shrink: 0; display: grid; place-items: center; font: 800 13px inherit; font-style: normal; color: var(--primary-ink); background: var(--primary-soft); }
+    .rf-steps b { color: var(--text); display: block; font-size: 14px; }
+    .rf-list { border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+    .rf-row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid var(--border); animation: v3In .4s cubic-bezier(.2,.8,.2,1) both; }
+    .rf-row:last-child { border-bottom: 0; }
+    .rf-av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: #fff; flex-shrink: 0; background: linear-gradient(140deg, var(--primary), #6D4AE8); text-transform: uppercase; }
+    .rf-who { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; direction: ltr; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rf-tag { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 100px; white-space: nowrap; background: var(--surface2); color: var(--text2); }
+    .rf-tag.ok { background: var(--success-soft); color: var(--success); }
+    .rf-tag.wait { background: var(--warning-soft); color: var(--warning); }
+    .rf-tag.no { background: var(--error-soft); color: var(--error); }
+    .rf-empty { text-align: center; padding: 22px 16px; border: 1px dashed var(--border-strong); border-radius: 16px; color: var(--text2); font-size: 13.5px; line-height: 1.7; }
+    .rf-empty .i { width: 28px; height: 28px; color: var(--text3); margin-bottom: 6px; }
+    .rf-claim { margin-top: 18px; padding: 14px; border-radius: 16px; background: var(--surface2); }
+    .rf-claim p { font-size: 13px; color: var(--text2); margin-bottom: 10px; line-height: 1.7; } .rf-claim p b { color: var(--text); }
+    .rf-in { display: flex; gap: 8px; }
+    .rf-in input { flex: 1; min-width: 0; height: 46px; border-radius: 12px; border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text); font: 800 18px ui-monospace, Menlo, monospace; letter-spacing: 4px; text-align: center; direction: ltr; text-transform: uppercase; }
+    .rf-in input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-ring); }
+    .rf-in .btn { width: auto; height: 46px; padding: 0 18px; }
+    .rf-done { display: flex; gap: 10px; align-items: center; font-size: 13.5px; line-height: 1.7; color: var(--text2); } .rf-done .i { width: 22px; height: 22px; color: var(--success); flex-shrink: 0; } .rf-done b { color: var(--text); }
+    .rf-fine { font-size: 11.5px; color: var(--text3); line-height: 1.75; margin-top: 14px; text-align: center; }
+    .rf-conf { position: fixed; inset: 0; pointer-events: none; z-index: 9998; overflow: hidden; }
+    .rf-conf i { position: absolute; top: 40%; left: 50%; width: 8px; height: 12px; border-radius: 2px; animation: rfBurst 1.1s cubic-bezier(.15,.7,.3,1) forwards; }
+    @keyframes rfFloat { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
+    @keyframes rfTwinkle { 0%, 100% { opacity: .2; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+    @keyframes rfChar { from { opacity: 0; transform: translateY(10px) scale(.7); } to { opacity: 1; transform: none; } }
+    @keyframes rfGrow { from { transform: scaleX(0); } }
+    @keyframes rfBurst { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .rf-orb, .rf-orb b, .rf-chars span, .rf-stat, .rf-row, .rf-month div i, .pk-yr span { animation: none !important; } .cyc i { transition: none; } }
 
     /* ── TOAST ── */
     .toast { position: fixed; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%) translateY(16px); display: flex; align-items: center; gap: 8px; max-width: calc(100% - 32px);
@@ -1422,6 +1501,7 @@
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
   <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></symbol>
   <symbol id="i-key" viewBox="0 0 24 24"><path d="m15.5 7.5 2.3 2.3a1 1 0 0 0 1.4 0l2.1-2.1a1 1 0 0 0 0-1.4L19 4M21 2l-9.6 9.6"/><circle cx="7.5" cy="15.5" r="5.5"/></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/></symbol>
   <symbol id="i-crown" viewBox="0 0 24 24"><path d="M11.56 3.27a.5.5 0 0 1 .88 0l2.95 5.6a1 1 0 0 0 1.52.29l4.27-3.66a.5.5 0 0 1 .81.52l-2.83 10.25a1 1 0 0 1-.96.73H5.81a1 1 0 0 1-.96-.73L2.02 6.02a.5.5 0 0 1 .81-.52l4.27 3.66a1 1 0 0 0 1.52-.3z"/><path d="M5 21h14"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
   <symbol id="i-chev" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
@@ -1728,6 +1808,11 @@
             <span class="slbl">الخطط والأسعار<small>تطبيقات أكثر، وحزمة Google Play</small></span>
             <svg class="i"><use href="#i-chev"/></svg>
           </button>
+          <button class="sitem" onclick="openRef()">
+            <span class="sico gift"><svg class="i"><use href="#i-gift"/></svg></span>
+            <span class="slbl">ادعُ أصدقاءك واكسب نقاط<small id="ref-sub">٢٬٠٠٠ نقطة لكل صديق يشترك</small></span>
+            <svg class="i"><use href="#i-chev"/></svg>
+          </button>
           <button class="sitem" onclick="window.open(SHARE_BASE.replace(/\/a\/#$/, '/d/'), '_blank')">
             <span class="sico b"><svg class="i"><use href="#i-database"/></svg></span>
             <span class="slbl">لوحة تطبيقاتي على الويب<small>بيانات تطبيقاتك المنشورة ومستخدموها وإشعاراتها</small></span>
@@ -1959,6 +2044,15 @@
     <div class="plans" id="plans-box"></div>
     <p class="msub" id="plans-note" style="margin:12px 0 0;font-size:13px"></p>
     <button class="btn btn-ghost" style="margin-top:16px" onclick="closeModal('upg-modal')">إغلاق</button>
+  </div>
+</div>
+
+<!-- REFERRAL MODAL -->
+<div class="modal-bg" id="ref-modal" onclick="if(event.target===this)closeModal('ref-modal')">
+  <div class="modal-sheet">
+    <div class="mhandle"></div>
+    <div id="ref-body"></div>
+    <button class="btn btn-ghost" style="margin-top:16px" onclick="closeModal('ref-modal')">إغلاق</button>
   </div>
 </div>
 
@@ -2202,10 +2296,10 @@ var PACKS = { banee_credits_small: { points: 1360, fallbackPrice: '$3' }, banee_
 // معرّفات الاشتراكات كما تنشئها في Play Console ← Monetize ← Subscriptions
 var PLANS = {
   free:     { name: 'تجربة مجانية', limit: 1,        perMonth: false, product: null,              fallbackPrice: '$0' },
-  key:      { name: 'مفتاحك الخاص', limit: Infinity, perMonth: true,  product: 'banee_key',       fallbackPrice: '$4' },
-  starter:  { name: 'مبتدئ',  limit: 1,        perMonth: true,  product: 'banee_starter',   fallbackPrice: '$9' },
-  pro:      { name: 'محترف',  limit: 3,        perMonth: true,  product: 'banee_pro',       fallbackPrice: '$19' },
-  business: { name: 'أعمال',  limit: Infinity, perMonth: true,  product: 'banee_business',  fallbackPrice: '$49' }
+  key:      { name: 'مفتاحك الخاص', limit: Infinity, perMonth: true,  product: 'banee_key',       fallbackPrice: '$4', fallbackYear: '$40' },
+  starter:  { name: 'مبتدئ',  limit: 1,        perMonth: true,  product: 'banee_starter',   fallbackPrice: '$9', fallbackYear: '$90' },
+  pro:      { name: 'محترف',  limit: 3,        perMonth: true,  product: 'banee_pro',       fallbackPrice: '$19', fallbackYear: '$190' },
+  business: { name: 'أعمال',  limit: Infinity, perMonth: true,  product: 'banee_business',  fallbackPrice: '$49', fallbackYear: '$490' }
 };
 
 // ════ STATE ════
@@ -3578,10 +3672,30 @@ var Billing = {
     store.error(function(e){ if (e && e.code !== CP.ErrorCode.PAYMENT_CANCELLED) toast('Google Play: ' + (e.message || 'خطأ'), 'err'); });
     store.initialize([CP.Platform.GOOGLE_PLAY]).then(function(){ self.ready = true; self.sync(); });
   },
-  price: function(plan){
-    if (!this.ready || !PLANS[plan].product) return PLANS[plan].fallbackPrice;
+  // عرض الخطة حسب الدورة: الخطة الأساسية الشهرية (P1M) أو السنوية (P1Y) داخل نفس الاشتراك في Play Console
+  offer: function(plan, cycle){
+    if (!this.ready || !PLANS[plan].product) return null;
+    var p = this.store.get(PLANS[plan].product, window.CdvPurchase.Platform.GOOGLE_PLAY); if (!p) return null;
+    var want = cycle === 'year' ? /^P(1Y|12M)$/ : /^P(1M|4W|30D)$/, hit = null;
+    (p.offers || []).forEach(function(o){ var ph = o.pricingPhases || [], last = ph[ph.length - 1]; if (!hit && last && want.test(last.billingPeriod || '')) hit = o; });
+    return hit || (cycle === 'year' ? null : p.getOffer());
+  },
+  phase: function(o){ var ph = (o && o.pricingPhases) || []; return ph[ph.length - 1] || null; },
+  hasYear: function(plan){ return this.native() ? !!this.offer(plan, 'year') : !!PLANS[plan].fallbackYear; },
+  price: function(plan, cycle){
+    if (!this.ready || !PLANS[plan].product) return cycle === 'year' ? PLANS[plan].fallbackYear : PLANS[plan].fallbackPrice;
+    var ph = this.phase(this.offer(plan, cycle));
+    if (ph && ph.price) return ph.price;
     var p = this.store.get(PLANS[plan].product, window.CdvPurchase.Platform.GOOGLE_PLAY);
-    var ph = p && p.pricing; return ph ? ph.price : PLANS[plan].fallbackPrice;
+    return cycle === 'year' ? PLANS[plan].fallbackYear : ((p && p.pricing && p.pricing.price) || PLANS[plan].fallbackPrice);
+  },
+  // السنوي: كم يعادل شهرياً، وكم يوفّر مقارنة بالشهري (من أسعار Google Play الفعلية بعملة المستخدم)
+  yearInfo: function(plan){
+    var m = this.phase(this.offer(plan, 'month')), y = this.phase(this.offer(plan, 'year'));
+    if (!m || !y || !m.priceMicros || !y.priceMicros) return { per: '$' + (parseFloat(String(PLANS[plan].fallbackYear).replace(/[^\d.]/g, '')) / 12).toFixed(2), save: 17 };
+    var per = y.priceMicros / 12e6, cur = y.currency || 'USD', txt;
+    try { txt = new Intl.NumberFormat('en', { style: 'currency', currency: cur, maximumFractionDigits: per < 10 ? 2 : 0 }).format(per); } catch(e){ txt = per.toFixed(2) + ' ' + cur; }
+    return { per: txt, save: Math.max(0, Math.round((1 - y.priceMicros / (12 * m.priceMicros)) * 100)) };
   },
   buyPack: function(id){
     if (!this.native()) { toast('شراء الرصيد متاح داخل تطبيق بانِي على أندرويد', 'err'); return; }
@@ -3594,13 +3708,19 @@ var Billing = {
     if (!this.ready) return PACKS[id].fallbackPrice;
     var p = this.store.get(id, window.CdvPurchase.Platform.GOOGLE_PLAY); return (p && p.pricing && p.pricing.price) || PACKS[id].fallbackPrice;
   },
-  buy: function(plan){
+  buy: function(plan, cycle){
     if (!this.native()) { toast('الاشتراك متاح داخل تطبيق بانِي على أندرويد', 'err'); return; }
     if (!this.ready) { toast('جارٍ الاتصال بـ Google Play، حاول بعد لحظات', 'err'); return; }
+    cycle = cycle === 'year' ? 'year' : 'month';
     var p = this.store.get(PLANS[plan].product, window.CdvPurchase.Platform.GOOGLE_PLAY);
-    var offer = p && p.getOffer();
-    if (!offer) { try { this.store.update(); } catch(e){} toast(p ? 'هذه الخطة غير مفعّلة في Google Play بعد، جرّب بعد قليل' : 'لم يجد Google Play هذه الخطة. ثبّت بانِي من متجر Google Play بنفس حسابك ثم جرّب', 'err'); reportErr('billing', new Error('no offer ' + PLANS[plan].product + ' product=' + !!p)); return; }
-    this.store.order(offer, { applicationUsername: S.user && S.user.uid }).then(function(err){ if (err && err.code !== window.CdvPurchase.ErrorCode.PAYMENT_CANCELLED) toast('لم يكتمل الاشتراك: ' + (err.message || ''), 'err'); });
+    var offer = this.offer(plan, cycle);
+    if (!offer) { try { this.store.update(); } catch(e){} toast(cycle === 'year' && p ? 'الخطة السنوية غير مفعّلة في Google Play بعد، جرّب الشهري أو حاول لاحقاً' : p ? 'هذه الخطة غير مفعّلة في Google Play بعد، جرّب بعد قليل' : 'لم يجد Google Play هذه الخطة. ثبّت بانِي من متجر Google Play بنفس حسابك ثم جرّب', 'err'); reportErr('billing', new Error('no offer ' + PLANS[plan].product + ' ' + cycle + ' product=' + !!p)); return; }
+    var extra = { applicationUsername: S.user && S.user.uid }, CP = window.CdvPurchase;
+    // التحويل بين الشهري والسنوي في نفس الاشتراك: Google يستبدل الاشتراك القديم ويحسب الأيام المتبقية منه
+    var curCycle = S.credits && S.credits.cycle;
+    if (curPlan() === plan && curCycle && curCycle !== cycle && S.profile && S.profile.planToken)
+      extra.googlePlay = { oldPurchaseToken: S.profile.planToken, replacementMode: (CP.GooglePlay && CP.GooglePlay.ReplacementMode && CP.GooglePlay.ReplacementMode.WITH_TIME_PRORATION) || 'IMMEDIATE_WITH_TIME_PRORATION' };
+    this.store.order(offer, extra).then(function(err){ if (err && err.code !== window.CdvPurchase.ErrorCode.PAYMENT_CANCELLED) toast('لم يكتمل الاشتراك: ' + (err.message || ''), 'err'); });
   },
   // أعلى خطة نشطة يملكها المستخدم الآن على هذا الجهاز ← تُحفظ في Firestore
   onVerified: function(){ this.sync(); },
@@ -3638,10 +3758,133 @@ var Billing = {
   }
 };
 
+// ════ الدعوات بالنقاط ════
+// النقاط لصاحب الدعوة فقط لما صديقه يشترك اشتراكاً مدفوعاً (لا مقابل تنزيل أو تقييم)، والخادم يتأكد من Google Play بعد مدة التأكيد
+var REF = { data: null, busy: false };
+function fmtN(n){ return toAr(Number(n || 0).toLocaleString('en')).replace(/,/g, '٬'); }
+function devId(){ try { var d = localStorage.getItem('bdev'); if (!d) { d = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem('bdev', d); } return d; } catch(e){ return ''; } }
+// الحسابات اللي دخلت من هذا الجوال: الخادم يرفض دعوة حساب لحساب آخر على نفس الجهاز
+function devSeen(uid){ try { var a = JSON.parse(localStorage.getItem('bseen') || '[]'); if (uid && a.indexOf(uid) < 0) { a.unshift(uid); a = a.slice(0, 10); localStorage.setItem('bseen', JSON.stringify(a)); } return a; } catch(e){ return []; } }
+function openRef(){
+  openModal('ref-modal');
+  if (REF.data) renderRef(REF.data); else renderRef(null);
+  if (!proxyMode() || !CLOUD || !FB || !FB.auth.currentUser) { document.getElementById('ref-body').insertAdjacentHTML('beforeend', '<p class="rf-fine">سجّل الدخول وافتح بانِي على أندرويد لتظهر دعواتك.</p>'); return; }
+  proxyCall({ op: 'refInfo', device: devId() }).then(function(r){
+    if (!r.ok) { toast(r.error ? r.error.message : 'تعذّر تحميل الدعوات', 'err'); return; }
+    REF.data = r; if (r.credits) setCredits(r.credits); renderRef(r);
+  }).catch(function(){ toast('تعذّر الاتصال، أعد المحاولة', 'err'); });
+}
+function refTag(x, rules){
+  if (x.state === 'rewarded') return '<span class="rf-tag ok">+' + fmtN(x.points) + ' نقطة</span>';
+  if (x.state === 'qualified') { var d = Math.max(1, Math.ceil((x.readyAt - Date.now()) / 864e5)); return '<span class="rf-tag wait">اشترك · نقاطك بعد ' + (d === 1 ? 'يوم' : d === 2 ? 'يومين' : toAr(d) + ' أيام') + '</span>'; }
+  if (x.state === 'capped') return '<span class="rf-tag">اشترك · فوق حد الشهر</span>';
+  if (x.state === 'rejected') return '<span class="rf-tag no">' + ({ not_paid: 'ألغى أو استرجع المبلغ', test_purchase: 'اشتراك تجريبي', account_mismatch: 'حساب مختلف', play_api: 'تعذّر التأكيد' }[x.why] || 'لم تُحتسب') + '</span>';
+  return '<span class="rf-tag">انضم · لم يشترك بعد</span>';
+}
+function renderRef(d){
+  var R = (d && d.rules) || { points: 2000, yearlyPoints: 6000, inviteePoints: 500, holdDays: 3, claimDays: 14, monthCap: 20 };
+  var st = (d && d.stats) || { joined: 0, subscribed: 0, points: 0, month: 0 }, code = (d && d.code) || '••••••';
+  var h = '<div class="rf-hero"><div class="rf-orb"><svg class="i"><use href="#i-gift"/></svg><b></b><b></b><b></b></div>' +
+    '<h3>ادعُ أصدقاءك واكسبوا نقاط سوا</h3>' +
+    '<p>لكل صديق يشترك في بانِي: <b>' + fmtN(R.points) + ' نقطة</b> لك، و<b>' + fmtN(R.yearlyPoints) + '</b> لو اشترك سنوياً. وصديقك ياخد <b>' + fmtN(R.inviteePoints) + ' نقطة</b> هدية.</p></div>' +
+    '<div class="rf-code"><span class="rf-lbl">كود دعوتك</span><div class="rf-chars' + (d ? '' : ' sk') + '">' + code.split('').map(function(c){ return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
+    '<div class="rf-acts"><button class="btn btn-primary" onclick="refShare()"' + (d ? '' : ' disabled') + '><svg class="i i-sm"><use href="#i-share"/></svg>شارك الدعوة</button>' +
+    '<button class="btn btn-ghost" onclick="refCopy()"' + (d ? '' : ' disabled') + '><svg class="i i-sm"><use href="#i-copy"/></svg>نسخ الكود</button></div></div>' +
+    '<div class="rf-stats"><div class="rf-stat"><b data-n="' + st.joined + '">' + fmtN(st.joined) + '</b><span>انضموا بكودك</span></div>' +
+    '<div class="rf-stat"><b data-n="' + st.subscribed + '">' + fmtN(st.subscribed) + '</b><span>اشتركوا</span></div>' +
+    '<div class="rf-stat hl"><b data-n="' + st.points + '">' + fmtN(st.points) + '</b><span>نقاطك من الدعوات</span></div></div>' +
+    '<div class="rf-month"><span>مكافآت هذا الشهر: ' + fmtN(st.month) + ' من ' + fmtN(R.monthCap) + '</span><div><i style="width:' + Math.min(100, st.month / Math.max(1, R.monthCap) * 100) + '%"></i></div></div>' +
+    '<div class="rf-h">كيف تعمل</div><ol class="rf-steps">' +
+    '<li><i>١</i><span><b>شارك كودك</b>في واتساب أو مجموعتك أو صفحتك.</span></li>' +
+    '<li><i>٢</i><span><b>صديقك يدخل الكود ويشترك</b>من حسابي ← ادعُ أصدقاءك، خلال ' + toAr(R.claimDays) + ' يوماً من إنشاء حسابه.</span></li>' +
+    '<li><i>٣</i><span><b>النقاط تنزل لكم الاتنين</b>بعد ' + toAr(R.holdDays) + ' أيام من اشتراكه، لما يتأكد Google Play إن الاشتراك مستمر.</span></li></ol>';
+  var list = (d && d.list) || [];
+  h += '<div class="rf-h">أصدقاؤك' + (list.length ? ' <small>آخر ' + toAr(list.length) + '</small>' : '') + '</div>';
+  h += list.length ? '<div class="rf-list">' + list.map(function(x, i){ return '<div class="rf-row" style="animation-delay:' + (i * 0.04) + 's"><span class="rf-av">' + esc((x.who || '?').charAt(0)) + '</span><span class="rf-who">' + esc(x.who) + '</span>' + refTag(x, R) + '</div>'; }).join('') + '</div>'
+    : '<div class="rf-empty"><svg class="i"><use href="#i-users"/></svg><div>' + (d ? 'لسه ما في أحد دخل بكودك. أول صديق يشترك ينزّل لك ' + fmtN(R.points) + ' نقطة.' : 'جارٍ التحميل…') + '</div></div>';
+  var c = (d && d.claim) || { state: 'closed' };
+  if (c.state === 'open') h += '<div class="rf-claim"><p><b>عندك كود من صديق؟</b> أدخله الآن، ولما تشترك تاخد ' + fmtN(R.inviteePoints) + ' نقطة هدية.</p><div class="rf-in"><input id="ref-in" maxlength="9" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key===\'Enter\')refClaim()"><button class="btn btn-primary" id="ref-go" onclick="refClaim()">تفعيل</button></div></div>';
+  else if (c.state === 'joined') h += '<div class="rf-claim"><div class="rf-done"><svg class="i"><use href="#i-gift"/></svg><span>دخلت بدعوة صديق. <b>اشترك وتاخد ' + fmtN(R.inviteePoints) + ' نقطة هدية.</b></span></div><button class="btn btn-primary btn-sm" style="width:100%;margin-top:10px" onclick="closeModal(\'ref-modal\');openUpgrade()">اعرض الخطط</button></div>';
+  else if (c.state === 'qualified') h += '<div class="rf-claim"><div class="rf-done"><svg class="i"><use href="#i-clock"/></svg><span>اشتراكك وصل. <b>هديتك ' + fmtN(R.inviteePoints) + ' نقطة</b> تنزل خلال ' + toAr(R.holdDays) + ' أيام.</span></div></div>';
+  else if (c.state === 'rewarded' || c.state === 'capped') h += '<div class="rf-claim"><div class="rf-done"><svg class="i"><use href="#i-check-circle"/></svg><span>وصلتك <b>' + fmtN(c.points || R.inviteePoints) + ' نقطة</b> هدية دعوة صديقك.</span></div></div>';
+  h += '<p class="rf-fine">النقاط تُمنح فقط عند اشتراك مدفوع حقيقي، لا مقابل تنزيل التطبيق أو تقييمه. الحسابات على نفس الجوال لا تُحتسب، والاشتراك الملغى أو المسترد لا يُحتسب.</p>';
+  document.getElementById('ref-body').innerHTML = h;
+  if (d) countUp(document.querySelectorAll('#ref-body .rf-stat b'));
+  var sub = document.getElementById('ref-sub'); if (sub && d) sub.textContent = st.points ? 'كسبت ' + fmtN(st.points) + ' نقطة من ' + fmtN(st.subscribed) + ' أصدقاء' : fmtN(R.points) + ' نقطة لكل صديق يشترك';
+}
+function countUp(els){
+  [].forEach.call(els, function(el){
+    var n = +el.getAttribute('data-n') || 0; if (!n || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    var t0 = performance.now(), dur = 800;
+    (function step(t){ var k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmtN(Math.round(n * e)); if (k < 1) requestAnimationFrame(step); })(t0);
+  });
+}
+function refText(){
+  var d = REF.data || {}, R = d.rules || { inviteePoints: 500 };
+  return 'جرّب بانِي: صف تطبيقك بالعربي ويبنيه لك كامل.\nبعد ما تنزّله أدخل كود الدعوة ' + d.code + ' من «حسابي ← ادعُ أصدقاءك»، ولما تشترك تاخد ' + fmtN(R.inviteePoints) + ' نقطة هدية.\n' + (d.link || '');
+}
+function refCopy(){
+  var c = REF.data && REF.data.code; if (!c) return;
+  var ok = function(){ toast('نُسخ الكود ' + c, 'suc'); };
+  try { navigator.clipboard.writeText(c).then(ok, function(){ fallbackCopy(c); ok(); }); } catch(e){ fallbackCopy(c); ok(); }
+}
+function refShare(){
+  var d = REF.data; if (!d) return;
+  var txt = refText(), P = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  if (P && P.share) return P.share({ title: 'بانِي', text: txt, dialogTitle: 'شارك دعوتك' }).catch(function(){});
+  if (navigator.share) return navigator.share({ title: 'بانِي', text: txt }).catch(function(){});
+  try { navigator.clipboard.writeText(txt).then(function(){ toast('نُسخت رسالة الدعوة، الصقها لأصدقائك', 'suc'); }, function(){ fallbackCopy(txt); }); } catch(e){ fallbackCopy(txt); }
+}
+function refClaim(){
+  var inp = document.getElementById('ref-in'), btn = document.getElementById('ref-go'); if (!inp || REF.busy) return;
+  var code = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length !== 6) { toast('الكود ٦ حروف وأرقام، تأكد منه', 'err'); inp.focus(); return; }
+  REF.busy = true; btn.disabled = true; btn.textContent = 'جارٍ…';
+  proxyCall({ op: 'refClaim', code: code, device: devId(), seen: devSeen() }).then(function(r){
+    REF.busy = false;
+    if (!r.ok) { btn.disabled = false; btn.textContent = 'تفعيل'; toast(r.error ? r.error.message : 'تعذّر تفعيل الكود', 'err'); return; }
+    confetti(); toast(r.message, 'suc');
+    if (REF.data) { REF.data.claim = { state: 'joined' }; renderRef(REF.data); }
+  }).catch(function(){ REF.busy = false; btn.disabled = false; btn.textContent = 'تفعيل'; toast('تعذّر الاتصال، أعد المحاولة', 'err'); });
+}
+function confetti(){
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var w = document.createElement('div'), C = ['#2C64DD', '#0BBF8A', '#FFB020', '#E2457A', '#6D4AE8'];
+  w.className = 'rf-conf';
+  for (var i = 0; i < 36; i++) { var p = document.createElement('i'), a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 180;
+    p.style.cssText = 'background:' + C[i % C.length] + ';--x:' + Math.cos(a) * r + 'px;--y:' + (Math.sin(a) * r + 160) + 'px;--r:' + (Math.random() * 720 - 360) + 'deg;animation-delay:' + (Math.random() * 0.12) + 's';
+    w.appendChild(p); }
+  document.body.appendChild(w); setTimeout(function(){ w.remove(); }, 1500);
+}
+
 var SHOW_PACKS = false; // باقات النقاط مخفية: المجاني على حصة Google المجانية، والمشترك بمفتاحه
-function renderPlans(){
+var PLAN_CYC = '';
+function setCycle(c){
+  PLAN_CYC = c === 'year' ? 'year' : 'month';
+  var box = document.querySelector('.cyc');
+  if (box) { box.setAttribute('data-c', PLAN_CYC); [].forEach.call(box.querySelectorAll('button'), function(b){ b.classList.toggle('on', b.getAttribute('data-c') === PLAN_CYC); b.setAttribute('aria-selected', b.getAttribute('data-c') === PLAN_CYC); }); }
+  clearTimeout(setCycle.t); setCycle.t = setTimeout(function(){ renderPlans(true); }, 260); // بعد حركة المؤشر
+}
+function renderPlans(keepCyc){
   var cur = curPlan(), C = '<svg class="i"><use href="#i-check"/></svg>';
   var px = proxyMode();
+  var showK = px ? ['key'] : ['starter', 'pro', 'business'], hasYear = Billing.hasYear(showK[0]);
+  var subCyc = (S.credits && S.credits.cycle) || '';
+  if (!PLAN_CYC) PLAN_CYC = cur !== 'free' && subCyc ? subCyc : (hasYear ? 'year' : 'month');
+  if (!hasYear) PLAN_CYC = 'month';
+  var cyc = PLAN_CYC, yr = cyc === 'year', yi = hasYear ? Billing.yearInfo(showK[0]) : null;
+  var cycEl = document.querySelector('.cyc'); if (cycEl && cycEl.parentNode) cycEl.parentNode.removeChild(cycEl);
+  if (!keepCyc || !cycEl) { var tmp = document.createElement('div'); tmp.innerHTML = hasYear ? '<div class="cyc" role="tablist" data-c="' + cyc + '"><i></i>' +
+    '<button role="tab" data-c="month" aria-selected="' + !yr + '" class="' + (yr ? '' : 'on') + '" onclick="setCycle(\'month\')">شهري</button>' +
+    '<button role="tab" data-c="year" aria-selected="' + yr + '" class="' + (yr ? 'on' : '') + '" onclick="setCycle(\'year\')">سنوي' + (yi && yi.save ? ' <em>وفّر ' + toAr(yi.save) + '٪</em>' : '') + '</button></div>' : ''; cycEl = tmp.firstChild; }
+  var per = yr ? ' / سنة' : ' / شهر';
+  var btnFor = function(k, label){
+    var on = cur === k;
+    if (on && (!subCyc || subCyc === cyc)) return '<button class="btn btn-ghost btn-sm po-btn" onclick="Billing.manage()">خطتك الحالية · إدارة الاشتراك</button>';
+    if (on) return '<button class="btn btn-primary btn-sm po-btn" onclick="Billing.buy(\'' + k + '\',\'' + cyc + '\')">' + (yr ? 'حوّل إلى السنوي ووفّر' : 'حوّل إلى الشهري') + '</button>';
+    return '<button class="btn btn-primary btn-sm po-btn" onclick="Billing.buy(\'' + k + '\',\'' + cyc + '\')">' + (yr ? 'اشترك سنوياً' : label) + '</button>';
+  };
+  var yrChips = yr && yi ? '<div class="pk-yr"><span>يعادل <bdi dir="ltr">' + esc(yi.per) + '</bdi> شهرياً</span>' + (yi.save ? '<span>وفّر ' + toAr(yi.save) + '٪</span>' : '') + '<span><svg class="i"><use href="#i-gift"/></svg>هدية ٣٬٠٠٠ نقطة</span></div>' : '';
   var feats = {
     starter: [px ? '٤٬٠٠٠ نقطة شهرياً (٤–١٥ تطبيقاً)' : 'تطبيق واحد كل شهر', 'محتوى كامل وهوية خاصة', 'فحص حي وإصلاح تلقائي', 'مشروع أندرويد جاهز للبناء'],
     key: [],
@@ -3653,28 +3896,29 @@ function renderPlans(){
     ['جودة أعلى', ['<b>مدير تصميم أشد صرامة:</b> يحسّن حتى ٦ شاشات بمعيار ٧٫٥ من ١٠ (المجاني ٣ شاشات بمعيار ٧)', '<b>وكيل إصلاح أعمق:</b> ٣٢ خطوة لإكمال رحلات المستخدم (المجاني ٢٠)', '<b>مساعد استوديو أقوى:</b> ٢٤ خطوة لكل طلب، يرى الشاشة ويجرّبها بنفسه']],
     ['راحة', ['<b>بلا أي إعلانات</b>', '<b>مزامنة سحابية</b> لمشاريعك بين أجهزتك ونسخة احتياطية دائمة', 'ذكاء اصطناعي داخل تطبيقاتك المنشورة']]
   ];
-  document.getElementById('plans-box').innerHTML = (px ? ['key'] : ['starter', 'pro', 'business']).map(function(k){
+  document.getElementById('plans-box').innerHTML = showK.map(function(k){
     var P = PLANS[k], on = cur === k;
     if (k === 'key') return '<div class="plan-opt key"><div class="pk-hero"><div class="pk-badge"><svg class="i"><use href="#i-sparkles"/></svg>للمحترفين والمطورين</div>' +
-      '<div class="po-row"><div class="po-name">' + P.name + '</div><div class="po-price"><bdi dir="ltr">' + esc(Billing.price(k)) + '</bdi><span> / شهر</span></div></div>' +
-      '<p>ابنِ بلا حدود، بجودة أعلى، وبدّل بين مفتاحك والمفتاح العام متى شئت.</p></div><div class="pk-body">' +
+      '<div class="po-row"><div class="po-name">' + P.name + '</div><div class="po-price"><bdi dir="ltr">' + esc(Billing.price(k, cyc)) + '</bdi><span>' + per + '</span></div></div>' +
+      '<p>ابنِ بلا حدود، بجودة أعلى، وبدّل بين مفتاحك والمفتاح العام متى شئت.</p>' + yrChips + '</div><div class="pk-body">' +
       KEYG.map(function(g){ return '<div class="pk-grp">' + g[0] + '</div><ul class="po-feats">' + g[1].map(function(f){ return '<li>' + C + '<span>' + f + '</span></li>'; }).join('') + '</ul>'; }).join('') +
-      (on ? '<button class="btn btn-ghost btn-sm po-btn" onclick="Billing.manage()">خطتك الحالية · إدارة الاشتراك</button>' + (localKey() ? '' : '<button class="btn btn-primary btn-sm po-btn" style="margin-top:8px" onclick="closeModal(\'upg-modal\');openKeyModal()">أضف مفتاحك لتفعيل البناء بلا نقاط</button>')
-          : '<button class="btn btn-primary btn-sm po-btn" onclick="Billing.buy(\'' + k + '\')">اشترك الآن</button>') + '</div></div>';
+      btnFor(k, 'اشترك الآن') + (on && !localKey() ? '<button class="btn ' + (subCyc && subCyc !== cyc ? 'btn-ghost' : 'btn-primary') + ' btn-sm po-btn" style="margin-top:8px" onclick="closeModal(\'upg-modal\');openKeyModal()">أضف مفتاحك لتفعيل البناء بلا نقاط</button>' : '') + '</div></div>';
     return '<div class="plan-opt' + (k === 'pro' ? ' pop' : '') + '">' + (k === 'pro' ? '<div class="pop-tag"><svg class="i"><use href="#i-sparkles"/></svg>الأكثر اختياراً</div>' : '') +
-      '<div class="po-row"><div class="po-name">' + P.name + '</div><div class="po-price"><bdi dir="ltr">' + esc(Billing.price(k)) + '</bdi><span> / شهر</span></div></div>' +
+      '<div class="po-row"><div class="po-name">' + P.name + '</div><div class="po-price"><bdi dir="ltr">' + esc(Billing.price(k, cyc)) + '</bdi><span>' + per + '</span></div></div>' +
       '<ul class="po-feats">' + feats[k].map(function(f){ return '<li>' + C + f + '</li>'; }).join('') + '</ul>' +
-      (on ? '<button class="btn btn-ghost btn-sm po-btn" onclick="Billing.manage()">خطتك الحالية · إدارة الاشتراك</button>'
-          : '<button class="btn btn-primary btn-sm po-btn" onclick="Billing.buy(\'' + k + '\')">اشترك</button>') + '</div>';
+      btnFor(k, 'اشترك') + '</div>';
   }).join('');
   if (px && cur !== 'key') document.getElementById('plans-box').insertAdjacentHTML('afterbegin', '<table class="cmp"><thead><tr><th></th><th>مجاني</th><th class="hl">مفتاحك الخاص</th></tr></thead><tbody>' +
     [['التطبيقات', 'واحد يومياً', 'بلا حد'], ['النقاط', '٢٥٠ كل ٤ ساعات', 'بلا نقاط بمفتاحك · ٧٥٠ بالعام'], ['تحسين التصميم', '٣ شاشات', '٦ شاشات بمعيار أعلى'], ['وكيل الإصلاح', '٢٠ خطوة', '٣٢ خطوة'], ['الإعلانات', 'نعم', 'لا'], ['عند ازدحام الخدمة', 'قد يتوقف', 'لا يتأثر بمفتاحك'], ['مزامنة بين أجهزتك', '—', '✓']]
       .map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td class="hl">' + r[2] + '</td></tr>'; }).join('') + '</tbody></table>');
   if (px && Ads.eligible()) document.getElementById('plans-box').insertAdjacentHTML('afterbegin', '<div class="ad-earn"><div><b>نقاط مجانية</b><span>شاهد إعلاناً قصيراً واحصل على ' + toAr(S.credits.adPoints || 15) + ' نقطة · ' + (S.credits.adsLeft ? 'متبقي ' + toAr(S.credits.adsLeft) + ' اليوم' : 'انتهت إعلانات اليوم') + '</span></div><button class="btn btn-accent btn-sm" onclick="Ads.reward(this)"' + (S.credits.adsLeft ? '' : ' disabled') + '><svg class="i i-sm"><use href="#i-play"/></svg>شاهد</button></div>');
+  if (px && cur === 'free' && !(REF.data && REF.data.claim && REF.data.claim.state !== 'open')) document.getElementById('plans-box').insertAdjacentHTML('beforeend', '<button class="ref-ask" onclick="closeModal(\'upg-modal\');openRef()"><svg class="i"><use href="#i-gift"/></svg><span><b>عندك كود دعوة من صديق؟</b> أدخله وتاخد ٥٠٠ نقطة هدية لما تشترك</span><svg class="i" style="color:var(--text3)"><use href="#i-chev"/></svg></button>');
   document.getElementById('plans-box').insertAdjacentHTML('beforeend', px && SHOW_PACKS ? '<div class="packs"><div class="packs-h">رصيد إضافي (لا ينتهي)</div>' +
     Object.keys(PACKS).map(function(id){ return '<button class="pack" onclick="Billing.buyPack(\'' + id + '\')"><b>' + toAr(PACKS[id].points.toLocaleString('en')) + '</b><span>نقطة</span><em>' + esc(Billing.packPrice(id)) + '</em></button>'; }).join('') + '</div>' : '');
-  document.getElementById('plans-note').innerHTML = (px && S.credits ? 'الخطة المجانية: <b>' + toAr(S.credits.remaining) + '</b> من ٢٥٠ نقطة، تتجدد كل ٤ ساعات، وتطبيق جديد واحد يومياً. وقد تتوقف مؤقتاً عند ازدحام الخدمة المجانية. ' : '') + (Billing.native()
-    ? 'الدفع عبر Google Play، ويتجدد شهرياً. تقدر تلغي في أي وقت من إعدادات Google Play. <button class="link-btn" onclick="Billing.restore()">استعادة اشتراكي</button>'
+  var firstCard = document.querySelector('#plans-box .plan-opt');
+  if (cycEl && hasYear && firstCard) firstCard.parentNode.insertBefore(cycEl, firstCard);
+  document.getElementById('plans-note').innerHTML = (px && S.credits && S.credits.plan === 'free' ? 'الخطة المجانية: <b>' + toAr(S.credits.remaining) + '</b> من ٢٥٠ نقطة، تتجدد كل ٤ ساعات، وتطبيق جديد واحد يومياً. وقد تتوقف مؤقتاً عند ازدحام الخدمة المجانية. ' : '') + (Billing.native()
+    ? 'الدفع عبر Google Play، ويتجدد ' + (yr ? 'سنوياً، ونقاطك الشهرية تتجدد كل شهر' : 'شهرياً') + '. تقدر تلغي في أي وقت من إعدادات Google Play. <button class="link-btn" onclick="Billing.restore()">استعادة اشتراكي</button>'
     : 'الاشتراك يتم داخل تطبيق بانِي على أندرويد عبر Google Play.');
 }
 function openUpgrade(reason){
@@ -5691,6 +5935,7 @@ function engNote(r){
 function proxyCall(body){
   return FB.auth.currentUser.getIdToken().then(function(tok){
     body.idToken = tok;
+    devSeen(FB.auth.currentUser.uid);
     body.planToken = (S.profile && S.profile.planToken) || '';
     body.planClaim = (S.profile && S.profile.planSource === 'google_play' && S.profile.planProduct) || '';
     var edge = !!EDGE_URL, payload = JSON.stringify(body); // بلا content-type: طلب بسيط بلا preflight، مثل Apps Script

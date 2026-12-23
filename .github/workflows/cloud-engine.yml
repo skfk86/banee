@@ -1,0 +1,43 @@
+name: محرك البناء في السحابة (تجربة)
+
+# يشغّل محرك البناء بلا شاشة زي ما حيشتغل في خادم Cloudflare: بناء حقيقي بـ Gemini، ثم إعادة بلا شبكة لقياس زمن المعالجة لكل خطوة
+on:
+  workflow_dispatch:
+    inputs:
+      idea:
+        description: 'فكرة التطبيق (فاضي = متجر حلويات تجريبي)'
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: edge
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: استخراج المحرك من index.html والتأكد إنو مطابق للمحفوظ
+        run: |
+          node tools/extract-core.mjs
+          git diff --exit-code src/core/engine.gen.js || { echo "::error::engine.gen.js قديم: شغّل node edge/tools/extract-core.mjs"; exit 1; }
+      - name: بناء حقيقي بلا شاشة
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY3 || secrets.GEMINI_KEY2 || secrets.GEMINI_KEY }}
+          IDEA: ${{ inputs.idea }}
+        run: node tools/run-engine.mjs record out
+      - name: إعادة بلا شبكة لقياس المعالجة
+        run: node tools/run-engine.mjs replay out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloud-engine-run
+          path: edge/out/

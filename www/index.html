@@ -5019,7 +5019,7 @@ function runBuild(app, key){
         saveApps(); })
       .catch(function(e){ if (e && /رصيد|حصة|__stale/.test(e.message || '')) throw e; d.styled = true; });
   });
-  Promise.all([planStep, designStep, styleStep]).then(function(){
+  return Promise.all([planStep, designStep, styleStep]).then(function(){
     alive();
     if (!app.ck.plan.approved) {
       app.status = 'review'; app.progress = 8;
@@ -5215,7 +5215,7 @@ function runBuild(app, key){
     if (firstWin) FIRST_WIN = true; else if (!askReview()) setTimeout(function(){ Ads.inter(); }, 1500); // لا إعلان بعد أول نجاح: لحظة احتفال
     updatePlan();
   }).catch(function(e){
-    if (e && (e.message === '__stale' || e.message === '__review')) return;
+    if (e && /^__(stale|review|yield|pause)$/.test(e.message || '')) return; // yield/pause: الخادم يوقف الجولة ويكمل في الجولة الجاية
     if (app.run !== run) return;
     app.status = 'failed'; app.error = e.message || 'توقف البناء، اضغط متابعة';
     app.steps.forEach(function(s){ if (s.state==='cur') s.state = 'err'; });

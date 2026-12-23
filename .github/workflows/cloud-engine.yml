@@ -2,6 +2,9 @@ name: محرك البناء في السحابة (تجربة)
 
 # يشغّل محرك البناء بلا شاشة زي ما حيشتغل في خادم Cloudflare: بناء حقيقي بـ Gemini، ثم إعادة بلا شبكة لقياس زمن المعالجة لكل خطوة
 on:
+  push:
+    branches: [claude/cloud-build]
+    paths: ['edge/tools/**', 'edge/src/core/**', '.github/workflows/cloud-engine.yml']
   workflow_dispatch:
     inputs:
       idea:

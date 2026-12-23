@@ -56,6 +56,8 @@ export async function userPlan(env, user) {
     const g = await env.DB.prepare('SELECT value FROM counters WHERE key = ?').bind(gk).first();
     if (g && Date.now() - g.value < 3 * 864e5) plan = { name: planByProduct(user.planClaim), period: 'grace', why: 'grace' };
   }
+  // اشتراك أرسله الجهاز ولم يُفعَّل: نسجّل السبب (مرة لكل فحص فعلي، الفحوص محفوظة مؤقتاً) لنعرف لماذا يراه الخادم مجانياً
+  if (token && plan.why !== 'ok') await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'PLAN_CHECK', String(plan.why).slice(0, 40)).run().catch(() => {});
   memPut(ck, plan, /^play_api|unchecked|grace/.test(plan.why) ? 60 : 21600);
   return plan;
 }

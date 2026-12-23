@@ -190,3 +190,11 @@ test('deleting the invitee account removes an unrewarded referral', async () => 
   assert.equal((await post({ op: 'deleteAccount', idToken: tok('ned') })).ok, true);
   assert.equal(d1("SELECT COUNT(*) AS n FROM referrals WHERE invitee = 'ned'")[0].n, 0);
 });
+
+test('a subscription the server cannot activate is logged with its reason', async () => {
+  const t = subscribe('olga', { state: 'SUBSCRIPTION_STATE_EXPIRED' });
+  const r = await bal('olga', t);
+  assert.equal(r.credits.plan, 'free');
+  const log = d1("SELECT role FROM usage_log WHERE uid = 'olga' AND model = 'PLAN_CHECK'");
+  assert.equal(log[0].role, 'state:SUBSCRIPTION_STATE_EXPIRED');
+});

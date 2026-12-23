@@ -1087,6 +1087,7 @@
     .cyc { position: relative; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface2); border: 1px solid var(--border); border-radius: 14px; padding: 4px; margin: 6px 0 2px; }
     .cyc button { position: relative; z-index: 1; height: 40px; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 700; color: var(--text2); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: color .25s; }
     .cyc button.on { color: var(--text); }
+    .cyc button .cyc-cur { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 100px; background: var(--primary-soft); color: var(--primary-ink); }
     .cyc button em { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 100px; background: var(--accent-soft); color: var(--success); }
     .cyc i { position: absolute; top: 4px; bottom: 4px; right: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-md); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
     .cyc[data-c="year"] i { transform: translateX(-100%); }
@@ -3717,7 +3718,7 @@ var Billing = {
     if (!offer) { try { this.store.update(); } catch(e){} toast(cycle === 'year' && p ? 'الخطة السنوية غير مفعّلة في Google Play بعد، جرّب الشهري أو حاول لاحقاً' : p ? 'هذه الخطة غير مفعّلة في Google Play بعد، جرّب بعد قليل' : 'لم يجد Google Play هذه الخطة. ثبّت بانِي من متجر Google Play بنفس حسابك ثم جرّب', 'err'); reportErr('billing', new Error('no offer ' + PLANS[plan].product + ' ' + cycle + ' product=' + !!p)); return; }
     var extra = { applicationUsername: S.user && S.user.uid }, CP = window.CdvPurchase;
     // التحويل بين الشهري والسنوي في نفس الاشتراك: Google يستبدل الاشتراك القديم ويحسب الأيام المتبقية منه
-    var curCycle = S.credits && S.credits.cycle;
+    var curCycle = subCycle();
     if (curPlan() === plan && curCycle && curCycle !== cycle && S.profile && S.profile.planToken)
       extra.googlePlay = { oldPurchaseToken: S.profile.planToken, replacementMode: (CP.GooglePlay && CP.GooglePlay.ReplacementMode && CP.GooglePlay.ReplacementMode.WITH_TIME_PRORATION) || 'IMMEDIATE_WITH_TIME_PRORATION' };
     this.store.order(offer, extra).then(function(err){ if (err && err.code !== window.CdvPurchase.ErrorCode.PAYMENT_CANCELLED) toast('لم يكتمل الاشتراك: ' + (err.message || ''), 'err'); });
@@ -3859,6 +3860,14 @@ function confetti(){
 
 var SHOW_PACKS = false; // باقات النقاط مخفية: المجاني على حصة Google المجانية، والمشترك بمفتاحه
 var PLAN_CYC = '';
+// دورة اشتراك المستخدم الحالية: من الخادم (بعد تحقق Google Play)، وإلا من الجهاز (موعد التجديد بعيد = سنوي)، والافتراض شهري
+function subCycle(){
+  if (curPlan() === 'free') return '';
+  var c = S.credits && S.credits.plan !== 'free' && S.credits.cycle;
+  if (c) return c;
+  var u = S.profile && S.profile.planUntil;
+  return u && u - Date.now() > 45 * 864e5 ? 'year' : 'month';
+}
 function setCycle(c){
   PLAN_CYC = c === 'year' ? 'year' : 'month';
   var box = document.querySelector('.cyc');
@@ -3869,18 +3878,18 @@ function renderPlans(keepCyc){
   var cur = curPlan(), C = '<svg class="i"><use href="#i-check"/></svg>';
   var px = proxyMode();
   var showK = px ? ['key'] : ['starter', 'pro', 'business'], hasYear = Billing.hasYear(showK[0]);
-  var subCyc = (S.credits && S.credits.cycle) || '';
+  var subCyc = subCycle();
   if (!PLAN_CYC) PLAN_CYC = cur !== 'free' && subCyc ? subCyc : (hasYear ? 'year' : 'month');
   if (!hasYear) PLAN_CYC = 'month';
   var cyc = PLAN_CYC, yr = cyc === 'year', yi = hasYear ? Billing.yearInfo(showK[0]) : null;
   var cycEl = document.querySelector('.cyc'); if (cycEl && cycEl.parentNode) cycEl.parentNode.removeChild(cycEl);
   if (!keepCyc || !cycEl) { var tmp = document.createElement('div'); tmp.innerHTML = hasYear ? '<div class="cyc" role="tablist" data-c="' + cyc + '"><i></i>' +
-    '<button role="tab" data-c="month" aria-selected="' + !yr + '" class="' + (yr ? '' : 'on') + '" onclick="setCycle(\'month\')">شهري</button>' +
-    '<button role="tab" data-c="year" aria-selected="' + yr + '" class="' + (yr ? 'on' : '') + '" onclick="setCycle(\'year\')">سنوي' + (yi && yi.save ? ' <em>وفّر ' + toAr(yi.save) + '٪</em>' : '') + '</button></div>' : ''; cycEl = tmp.firstChild; }
+    '<button role="tab" data-c="month" aria-selected="' + !yr + '" class="' + (yr ? '' : 'on') + '" onclick="setCycle(\'month\')">شهري' + (subCyc === 'month' ? ' <small class="cyc-cur">خطتك</small>' : '') + '</button>' +
+    '<button role="tab" data-c="year" aria-selected="' + yr + '" class="' + (yr ? 'on' : '') + '" onclick="setCycle(\'year\')">سنوي' + (subCyc === 'year' ? ' <small class="cyc-cur">خطتك</small>' : '') + (yi && yi.save ? ' <em>وفّر ' + toAr(yi.save) + '٪</em>' : '') + '</button></div>' : ''; cycEl = tmp.firstChild; }
   var per = yr ? ' / سنة' : ' / شهر';
   var btnFor = function(k, label){
     var on = cur === k;
-    if (on && (!subCyc || subCyc === cyc)) return '<button class="btn btn-ghost btn-sm po-btn" onclick="Billing.manage()">خطتك الحالية · إدارة الاشتراك</button>';
+    if (on && subCyc === cyc) return '<button class="btn btn-ghost btn-sm po-btn" onclick="Billing.manage()">خطتك الحالية (' + (yr ? 'سنوي' : 'شهري') + ') · إدارة الاشتراك</button>';
     if (on) return '<button class="btn btn-primary btn-sm po-btn" onclick="Billing.buy(\'' + k + '\',\'' + cyc + '\')">' + (yr ? 'حوّل إلى السنوي ووفّر' : 'حوّل إلى الشهري') + '</button>';
     return '<button class="btn btn-primary btn-sm po-btn" onclick="Billing.buy(\'' + k + '\',\'' + cyc + '\')">' + (yr ? 'اشترك سنوياً' : label) + '</button>';
   };

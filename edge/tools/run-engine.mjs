@@ -9,7 +9,8 @@ const [mode = 'record', dir = 'engine-out'] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 const tapePath = dir + '/tape.json';
 const tape = mode === 'replay' ? JSON.parse(readFileSync(tapePath, 'utf8')) : {};
-const KEY = process.env.GEMINI_KEY || '';
+const KEYS = (process.env.GEMINI_KEYS || process.env.GEMINI_KEY || '').split(',').map(x => x.trim()).filter(Boolean);
+const DEAD = new Set(); // مفتاح:موديل انتهت حصتو اليوم
 const IDEA = process.env.IDEA || 'تطبيق متجر حلويات صغير: قائمة منتجات بالصور والأسعار، سلة، طلب توصيل، ومتابعة حالة الطلب، ولوحة لصاحب المتجر لإضافة المنتجات واستقبال الطلبات';
 const log = (...a) => console.log('[' + new Date().toISOString().slice(11, 19) + ']', ...a);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -25,23 +26,25 @@ const seen = {};
 async function gemini(role, input, json, level) {
   const body = (model) => ({ systemInstruction: { parts: [{ text: E.ROLES[role] }] }, contents: [{ role: 'user', parts: E.partsOf(input) }], generationConfig: Object.assign(E.thinkCfg(role, model, { temperature: json ? 0.4 : 0.5, maxOutputTokens: 32768 }, level), json ? { responseMimeType: 'application/json' } : {}) });
   const models = (process.env.MODELS || 'gemini-3.5-flash-lite,gemini-flash-lite-latest,gemini-3.5-flash').split(',');
-  let mi = 0;
-  for (let attempt = 0; attempt < 24; attempt++) {
-    const model = models[mi % models.length];
+  const combos = []; KEYS.forEach((k, ki) => models.forEach(m => combos.push({ k, ki, m })));
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const live = combos.filter(c => !DEAD.has(c.ki + ':' + c.m));
+    if (!live.length) throw new Error('كل المفاتيح خلصت حصتها اليوم');
+    const { k, ki, m: model } = live[attempt % live.length];
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(KEY)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body(model)) });
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(k)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body(model)) });
       const d = await r.json().catch(() => ({}));
       if (r.ok) {
         const c = d.candidates && d.candidates[0];
         const t = ((c && c.content && c.content.parts) || []).map(p => (p.thought ? '' : p.text || '')).join('');
         if (t && !(c.finishReason === 'MAX_TOKENS' && !json)) return t;
       } else {
-        const m = JSON.stringify(d).slice(0, 200); log('Gemini', r.status, model, m);
-        if (r.status === 429 && /PerDay|per ?day/i.test(m)) mi++;
-        else if (r.status !== 429) mi++;
+        const msg = JSON.stringify(d).slice(0, 300); log('Gemini', r.status, 'key' + (ki + 1), model, msg.slice(0, 140));
+        if (r.status === 429 && !/per ?minute|PerMinute|retryDelay/i.test(msg)) DEAD.add(ki + ':' + model);
+        if (r.status === 404 || r.status === 400) DEAD.add(ki + ':' + model);
       }
     } catch (e) { log('net', String(e).slice(0, 120)); }
-    await sleep(Math.min(45000, 2000 * (attempt + 1)));
+    await sleep(Math.min(30000, 1500 * (attempt + 1)));
   }
   throw new Error('Gemini لم يرد');
 }

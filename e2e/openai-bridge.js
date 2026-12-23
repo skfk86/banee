@@ -36,7 +36,7 @@ module.exports = async (ctx) => {
         await new Promise(s => setTimeout(s, 5000 * (t + 1)));
       }
     }
-    if (!used) return route.fulfill({ status: 503, json: { error: { code: 503, message: (d && d.error && d.error.message) || 'alt provider error' } } });
+    if (!used) return route.fulfill({ status: 503, json: { error: { code: 503, message: 'alt provider error ' + (r ? r.status : '') + ' ' + JSON.stringify(d).slice(0, 300) } } });
     if (used.fb) usage.fallback++;
     usage.byModel[used.model] = (usage.byModel[used.model] || 0) + 1;
     const ch = (d.choices || [])[0] || {}, u = d.usage || {};

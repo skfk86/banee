@@ -5,7 +5,7 @@ import { loadConfig, MSG } from './config.js';
 import { verifyUser } from './auth.js';
 import { loadState, creditsView } from './credits.js';
 import * as O from './ops.js';
-import { serverSA } from './google.js';
+import { serverSA, googleToken, SCOPE } from './google.js';
 import { WorkflowEntrypoint } from 'cloudflare:workers';
 import { legacyCall } from './legacy.js';
 import { ask } from './ask.js';
@@ -57,6 +57,32 @@ export default {
             memPut('gemini-check', v, 600);
           }
           out.gemini = v.status === 200 ? 'valid' : 'error_' + v.status;
+        }
+        out.sa = serverSA(env) ? 'set' : 'missing';
+        out.gh = env.GH_TOKEN ? 'set' : 'missing';
+        // ?check=1 يجرّب حساب الخدمة (قراءة تطبيقات أندرويد في Firebase) ورمز GitHub (قراءة سير العمل)، قراءة فقط، والنتيجة محفوظة 10 دقائق
+        if (url.searchParams.get('check') === '1') {
+          let c = memGet('keys-check');
+          if (!c) {
+            c = {};
+            const sa = serverSA(env);
+            if (sa) {
+              const tok = await googleToken(env, sa, SCOPE.firebase);
+              if (!tok) c.sa = 'error_token';
+              else {
+                const r = await fetch(env.FB_MGMT_BASE + '/v1beta1/projects/' + env.PROJECT_ID + '/androidApps?pageSize=1', { headers: { Authorization: 'Bearer ' + tok } }).catch(() => null);
+                c.sa = r && r.ok ? 'valid' : 'error_' + (r ? r.status : 0);
+              }
+              c.play = (await googleToken(env, sa, SCOPE.play)) ? 'token_ok' : 'error_token';
+            }
+            if (env.GH_TOKEN) {
+              const cfg = await loadConfig(env);
+              const r = await fetch(env.GH_API + '/repos/' + cfg.BUILD_REPO + '/actions/workflows?per_page=1', { headers: { Authorization: 'Bearer ' + env.GH_TOKEN, 'User-Agent': 'banee-edge', Accept: 'application/vnd.github+json' } }).catch(() => null);
+              c.gh = r && r.ok ? 'valid' : 'error_' + (r ? r.status : 0);
+            }
+            memPut('keys-check', c, 600);
+          }
+          Object.assign(out, c);
         }
         out.providers = providerList(await loadConfig(env)).filter(p => configured(env, p)).map(p => p.id);
         return json(out);

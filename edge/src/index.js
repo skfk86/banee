@@ -1,6 +1,7 @@
 // خادم بانِي على Cloudflare Workers — المرحلة الأولى.
 // نفس عقد الطلبات في server/Code.gs (POST بجسم JSON فيه op و idToken)، فيمكن للتطبيق نقل العمليات واحدة واحدة.
 // بلا حالة: لا شيء يُحفظ في ذاكرة العملية إلا كتحسين سرعة؛ كل البيانات في D1.
+import { opCloudBuild, opCloudBuildGet, opCloudBuildCancel } from './cloudbuild.js';
 import { loadConfig, MSG } from './config.js';
 import { verifyUser } from './auth.js';
 import { loadState, creditsView } from './credits.js';
@@ -17,6 +18,7 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, 
 const MAX_BODY = 2_000_000;
 
 // إرسال الإشعارات لأجهزة كثيرة على دفعات (كل دفعة خطوة لها حدودها الخاصة)
+export { BuildJob } from './cloudbuild.js';
 export class PushJob extends WorkflowEntrypoint {
   async run(event, step) {
     const { tokens, msg } = event.payload;
@@ -126,6 +128,9 @@ export default {
       if (req.op === 'appAsk') return json(await O.appAsk(env, cfg, user, req));
       if (req.op === 'clientErr') return json(await O.clientErr(env, user, req));
       if (req.op === 'report') return json(await O.report(env, user, req));
+      if (req.op === 'cloudBuild') return json(await opCloudBuild(env, cfg, user, req));
+      if (req.op === 'cloudBuildGet') return json(await opCloudBuildGet(env, user, req));
+      if (req.op === 'cloudBuildCancel') return json(await opCloudBuildCancel(env, user, req));
       // ما يحتاج سراً لم يُضف بعد يرجع لـ Apps Script مؤقتاً (نفس الطلب كما هو)
       const fwd = async () => {
         const { idToken, planToken, planClaim, ...body } = req;

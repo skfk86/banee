@@ -6,7 +6,11 @@
   "workers_dev": true,
   "observability": { "enabled": true },
   "triggers": { "crons": ["17 3 * * *"] },
-  "workflows": [{ "name": "banee-push", "binding": "PUSH", "class_name": "PushJob" }],
+  "workflows": [
+    { "name": "banee-push", "binding": "PUSH", "class_name": "PushJob" },
+    // البناء في السحابة: يكمل والتطبيق مقفول (src/cloudbuild.js)
+    { "name": "banee-build", "binding": "BUILD", "class_name": "BuildJob" }
+  ],
   "d1_databases": [
     { "binding": "DB", "database_name": "banee-edge", "database_id": "c140189d-d61d-4b70-91e7-24a617656c0d", "migrations_dir": "migrations" }
   ],

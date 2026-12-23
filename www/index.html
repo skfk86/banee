@@ -3252,7 +3252,7 @@ function openHelp(){
 window.addEventListener('online', function(){ if (S.OFFLINE && !(S.apps || []).some(function(a){ return a.status === 'building'; })) location.reload(); });
 function fixInterrupted(){
   var any = false;
-  S.apps.forEach(function(a){ if (a.status==='building') { a.status='failed'; a.error='توقف البناء لأن التطبيق أُغلق، اضغط متابعة لإكماله من حيث توقف'; (a.steps||[]).forEach(function(s){ if(s.state==='cur') s.state='err'; }); a._resume = true; any = true; } });
+  S.apps.forEach(function(a){ if (a.status==='building' && a.cloud) { cloudWatch(); return; } if (a.status==='building') { a.status='failed'; a.error='توقف البناء لأن التطبيق أُغلق، اضغط متابعة لإكماله من حيث توقف'; (a.steps||[]).forEach(function(s){ if(s.state==='cur') s.state='err'; }); a._resume = true; any = true; } });
   if (any) { clearTimeout(fixInterrupted.t); fixInterrupted.t = setTimeout(autoResume, 2500); }
 }
 // يكمل البناء الذي قطعه إغلاق النظام للتطبيق من حيث توقف، بلا ضغطة (مرتين متتاليتين كحد أقصى لكل تطبيق)
@@ -3266,6 +3266,53 @@ function autoResume(){
     retryApp(a.id);
   });
 }
+// ══ البناء في السحابة: بعد الموافقة على المخطط، خادم بانِي (Cloudflare) يكمل البناء حتى لو التطبيق اتقفل ══
+// نفس محرك البناء يشتغل هناك. الخادم يقيف عند التشغيل الحي للشاشات (محتاج متصفح)، والتلفون يكمّل الجزء ده في دقايق لما يتفتح.
+var CLOUD_BUILD = { t: null, busy: false };
+function cloudOn(app){
+  try { if (localStorage.getItem('bcloudb') === '0') return false; } catch(e){}
+  if (!EDGE_URL || !proxyMode() || ownKeyOn() || navigator.onLine === false) return false;
+  return !!(app && app.ck && app.ck.plan && app.ck.plan.approved && app.ck.cloudStage !== 'runtime');
+}
+function cloudSlim(app){ var c = {}; for (var k in app) if (k !== '_t' && k !== 'cloud') c[k] = app[k]; c.cloudProvider = freeEngine(); return c; }
+function cloudStart(app, key){
+  app.status = 'building'; app.error = ''; app.cloud = { at: Date.now(), since: '' };
+  jstep(app, 3, app.steps[3] && app.steps[3].state === 'done' ? 'done' : 'cur', 'البناء شغال في السحابة، تقدر تقفل التطبيق');
+  saveApps(); renderApps(); refreshJob(app);
+  proxyCall({ op: 'cloudBuild', app: cloudSlim(app) }).then(function(r){
+    if (!r || !r.ok) throw new Error((r && r.error && r.error.message) || 'تعذّر بدء البناء في السحابة');
+    toast('البناء شغال في السحابة، تقدر تقفل التطبيق وتجي بعدين', 'suc');
+    cloudWatch();
+  }).catch(function(e){
+    // الخادم ما قبل؟ نكمل في التلفون زي قبل
+    console.warn('cloudBuild', e); delete app.cloud; saveApps(); runBuild(app, key || getKey());
+  });
+}
+function cloudWatch(){ clearTimeout(CLOUD_BUILD.t); CLOUD_BUILD.t = setTimeout(cloudPoll, 6000); }
+function cloudPoll(){
+  var list = (S.apps || []).filter(function(a){ return a.cloud && a.status === 'building'; });
+  if (!list.length || !proxyMode()) return;
+  if (document.hidden || CLOUD_BUILD.busy) return cloudWatch();
+  CLOUD_BUILD.busy = true;
+  Promise.all(list.map(function(app){
+    return proxyCall({ op: 'cloudBuildGet', appId: app.id, since: app.cloud.since || '' }).then(function(r){
+      if (!r || !r.ok) return;
+      app.cloud.since = r.updated || app.cloud.since;
+      if (r.app) {
+        var keep = { cloud: app.cloud, _t: app._t };
+        Object.keys(app).forEach(function(k){ delete app[k]; }); Object.assign(app, r.app, keep);
+      } else { app.progress = r.progress || app.progress; if (r.now) app.now = r.now; }
+      if (r.status === 'runtime') {
+        // الخادم خلّص كل الشاشات: نكمّل التشغيل الحي والإصلاح هنا
+        delete app.cloud; app.status = 'building'; saveApps(); refreshJob(app); renderApps();
+        runBuild(app, getKey()); return;
+      }
+      if (r.status === 'ready' || r.status === 'failed' || r.status === 'cancelled') { delete app.cloud; app.status = r.status === 'ready' ? 'ready' : 'failed'; if (r.error) app.error = r.error; }
+      saveApps(); refreshJob(app); renderApps();
+    }).catch(function(e){ console.warn('cloudBuildGet', e); });
+  })).then(function(){ CLOUD_BUILD.busy = false; cloudWatch(); });
+}
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) cloudPoll(); });
 // ══ إبقاء البناء شغالاً لما المستخدم يطلع من التطبيق ══
 // أندرويد يجمّد التطبيق في الخلفية بعد ثوانٍ؛ خدمة أمامية بإشعار ظاهر تبقيه شغالاً حتى ينتهي البناء
 var BGK = { on: false, last: '', ready: null };
@@ -3282,7 +3329,7 @@ function bgReady(F){
 }
 function bgKeepSync(){
   var F = bgPlugin(); if (!F) return;
-  var b = (S.apps || []).filter(function(a){ return a.status === 'building'; });
+  var b = (S.apps || []).filter(function(a){ return a.status === 'building' && !a.cloud; });
   if (!b.length) {
     if (BGK.on) { BGK.on = false; BGK.last = ''; try { F.stopForegroundService().catch(function(){}); } catch(e){} }
     return;
@@ -4656,7 +4703,7 @@ function specCode(sp, s){ var o = Object.assign({}, sp, { id: s.id, route: s.rou
 function fixSpec(app, key, s, errs){
   var plan = app.ck.plan, cur = specOf(app.ck.screens[s.id]) || {};
   return ask(key, 'specwriter', specCtx(plan, s, app) + '\n\nهذه مواصفات الشاشة الحالية:\n' + JSON.stringify(cur).slice(0, 6000) + '\n\nوظهرت فيها هذه المشاكل عند الفحص أو التشغيل الفعلي، أعد المواصفات كاملة بعد إصلاحها دون حذف ما يعمل:\n- ' + errs.join('\n- '), true)
-    .then(function(raw){ var sp = parseJSON(raw); return sp && !validateSpec(sp, s, plan).length ? specCode(sp, s) : null; }, function(e){ if (e && /رصيد|حصة/.test(e.message || '')) throw e; return null; });
+    .then(function(raw){ var sp = parseJSON(raw); return sp && !validateSpec(sp, s, plan).length ? specCode(sp, s) : null; }, function(e){ if (e && /رصيد|حصة|__yield|__pause/.test(e.message || '')) throw e; return null; });
 }
 // فحص المواصفات آلياً مقابل المخطط والعقد: مجموعات وحقول وإجراءات وحالات ومسارات موجودة فعلاً
 function validateSpec(sp, s, plan){
@@ -4991,7 +5038,7 @@ function runBuild(app, key){
   var designStep = app.ck.design ? Promise.resolve() : ask(key, 'designer', userReq + '\nاللون المفضل: ' + (COLORS[app.color] ? COLORS[app.color].name + ' ' + COLORS[app.color].p : 'اختر أنت الأنسب') +
       (pre ? '\nنقطة انطلاق مقترحة لهذا المجال (طوّرها ولا تنسخها حرفياً إن وجدت أفضل): ' + JSON.stringify(pre) : ''), true)
     .then(function(raw){ alive(); var got = parseJSON(raw) || {}; if (!hexOk(got.primary) && pre) got = Object.assign({}, pre, got, { primary: pre.primary }); app.ck.design = normalizeDesign(Object.assign({}, pre || {}, got), app.color); saveApps(); })
-    .catch(function(e){ if (e && e.message === '__stale') throw e; app.ck.design = normalizeDesign(pre || {}, app.color); });
+    .catch(function(e){ if (e && /^__(stale|yield|pause)$/.test(e.message || '')) throw e; app.ck.design = normalizeDesign(pre || {}, app.color); });
 
   // ١) الخطة
   var planStep = app.ck.plan ? Promise.resolve() : (function(){
@@ -5017,7 +5064,7 @@ function runBuild(app, key){
         d.styled = true;
         if (css.length > 200) { d.css = css; d.comps = (Array.isArray(j.components) ? j.components : []).filter(function(c){ return c && /^x-[\w-]+$/.test(c['class'] || '') && c.use && css.indexOf('.' + c['class']) > -1; }).slice(0, 6); d.home = String(j.home || '').slice(0, 300); }
         saveApps(); })
-      .catch(function(e){ if (e && /رصيد|حصة|__stale/.test(e.message || '')) throw e; d.styled = true; });
+      .catch(function(e){ if (e && /رصيد|حصة|__stale|__yield|__pause/.test(e.message || '')) throw e; d.styled = true; });
   });
   return Promise.all([planStep, designStep, styleStep]).then(function(){
     alive();
@@ -5583,7 +5630,8 @@ function approvePlan(id){
 function approveGo(app){
   app.ck.plan.approved = true; app.status = 'building'; app.error = '';
   var key = getKey(); if (!key) { needKeyMsg(); return; }
-  refreshJob(app); runBuild(app, key);
+  refreshJob(app);
+  if (cloudOn(app)) cloudStart(app, key); else runBuild(app, key);
 }
 function revisePlan(id){
   var app = findApp(id); if (!app || !app.ck || !app.ck.plan) return;
@@ -5812,7 +5860,7 @@ function retryApp(id){
   app.status = 'building'; app.error = '';
   app.steps.forEach(function(s){ if (s.state !== 'done') s.state = ''; });
   refreshJob(app);
-  runBuild(app, key);
+  if (cloudOn(app)) cloudStart(app, key); else runBuild(app, key);
 }
 function restartApp(id){
   var app = findApp(id); if (!app) return;
@@ -6009,7 +6057,7 @@ function writeFlowTests(app, key, again){
     // رد فارغ أو JSON مقطوع: لا نتخطى اختبار الرحلات بصمت، نعيد المحاولة مرتين
     if (!tests.length && (plan.flows || []).length && (again || 0) < 2) { app.ck.flowErr = 'رد غير صالح: ' + String(raw || '').slice(0, 120); return writeFlowTests(app, key, (again || 0) + 1); }
     app.ck.flowTests = tests; saveApps();
-  }).catch(function(e){ if (e && (e.message === '__stale' || /رصيد|حصة|الشبكة|Gemini|Claude|مشغولة/.test(e.message || ''))) throw e; app.ck.flowErr = String(e && e.message || e).slice(0, 160); if ((again || 0) < 2) return writeFlowTests(app, key, (again || 0) + 1); app.ck.flowTests = []; }); // نفاد الرصيد: يتوقف البناء ويكمل لاحقاً، لا يتخطى الاختبار
+  }).catch(function(e){ if (e && (/^__(stale|yield|pause)$/.test(e.message || '') || /رصيد|حصة|الشبكة|Gemini|Claude|مشغولة/.test(e.message || ''))) throw e; app.ck.flowErr = String(e && e.message || e).slice(0, 160); if ((again || 0) < 2) return writeFlowTests(app, key, (again || 0) + 1); app.ck.flowTests = []; }); // نفاد الرصيد: يتوقف البناء ويكمل لاحقاً، لا يتخطى الاختبار
 }
 function reviewApp(app, key){
   var plan = app.ck.plan;
@@ -6019,7 +6067,7 @@ function reviewApp(app, key){
     var r = parseJSON(raw) || {}, iss = r.issues || {}, out = {}, n = 0;
     plan.screens.forEach(function(s){ var a = (iss[s.id] || []).filter(function(m){ return typeof m === 'string' && m.length > 8; }).slice(0, 4).map(function(m){ return 'مراجعة: ' + m.slice(0, 400); }); out[s.id] = a; n += a.length; });
     return { issues: out, count: n };
-  }).catch(function(e){ if (e && (e.message === '__stale' || /رصيد|حصة|الشبكة|Gemini|Claude|مشغولة/.test(e.message || ''))) throw e; return { issues: {}, count: 0 }; });
+  }).catch(function(e){ if (e && (/^__(stale|yield|pause)$/.test(e.message || '') || /رصيد|حصة|الشبكة|Gemini|Claude|مشغولة/.test(e.message || ''))) throw e; return { issues: {}, count: 0 }; });
 }
 function routeScreen(plan, path){
   path = (path || '/').split('?')[0];
@@ -6233,7 +6281,7 @@ function fillEmpty(app, key){
     var r = parseJSON(raw) || {}; plan.seed = plan.seed || {};
     cols.forEach(function(c){ var it = (Array.isArray(r[c.name]) ? r[c.name] : []).filter(function(x){ return x && typeof x === 'object'; }).slice(0, 10); if (!it.length) return; it.forEach(function(x, i){ if (!x.id) x.id = c.name + '-' + (i + 1); if (x.order == null) x.order = i + 1; }); plan.seed[c.name] = it; });
     saveApps();
-  }).catch(function(e){ if (e && /رصيد|حصة/.test(e.message || '')) throw e; });
+  }).catch(function(e){ if (e && /رصيد|حصة|__yield|__pause/.test(e.message || '')) throw e; });
 }
 // ════ وكيل الإصلاح المستقل: حلقة (يفكر ← يستدعي أداة ← يرى النتيجة) بتعديلات جراحية، مع حارس يمنع التراجع ════
 function appScore(app, res){ var plan = app.ck.plan, sc = 0; plan.screens.forEach(function(s){ sc += scrScore(plan, app.ck.screens, res, s.id); }); return sc; }
@@ -6334,7 +6382,7 @@ function agentFix(app, key, res, onStep, maxSteps){
       if (g) { hist.push({ call: a.tool + ' (حارس)', sig: 'dup' + n, obs: g.msg }); return loop(); }
       var call = a.tool + (a.screen ? ' ' + a.screen : '') + (a.text ? ' «' + String(a.text).slice(0, 60) + '»' : '') + (a.think ? ' — ' + String(a.think).slice(0, 200) : '');
       return act(a).then(function(obs){ var note = guard.record(a, sig, obs); hist.push({ call: call, sig: sig, obs: String(obs) + note }); return loop(); });
-    }, function(e){ if (e && /رصيد|حصة/.test(e.message || '')) throw e; return finish(); });
+    }, function(e){ if (e && /رصيد|حصة|__yield|__pause/.test(e.message || '')) throw e; return finish(); });
   }
   function finish(){
     plan.screens.forEach(function(s){ var js = app.ck.screens[s.id]; if (js && js.indexOf('DBG') > -1) app.ck.screens[s.id] = js.replace(/^[ \t]*console\.log\(\s*['"`]DBG[^\n]*\n/gm, ''); });
@@ -6469,7 +6517,7 @@ function reqPass(app, key, res, onStep){
       code = plan.screens.map(function(s){ return '=== ' + s.id + ' (' + s.title + ') ===\n' + String(app.ck.screens[s.id] || '').slice(0, 7000); }).join('\n\n').slice(0, 60000);
       return check().then(function(it2){ if (it2.length) app.ck.reqs.met = R.length - it2.filter(function(it){ return it.done === false; }).length; }, function(){});
     }).then(function(){ saveApps(); return runtimeTest(app); });
-  }).catch(function(e){ if (e && /رصيد|حصة/.test(e.message || '')) throw e; console.warn('reqPass', e); return res; });
+  }).catch(function(e){ if (e && /رصيد|حصة|__yield|__pause/.test(e.message || '')) throw e; console.warn('reqPass', e); return res; });
 }
 function designPass(app, key, res, onStep){
   if (app.ck.lookDone) return Promise.resolve(res);
@@ -6509,7 +6557,7 @@ function designPass(app, key, res, onStep){
         });
       });
     });
-  }).catch(function(e){ console.warn('designPass', e); return res; });
+  }).catch(function(e){ if (e && /^__(stale|yield|pause)$/.test(e.message || '')) throw e; console.warn('designPass', e); return res; });
 }
 function fixRuntime(app, key, res, onStage, review, attempt){
   attempt = attempt || 1;
@@ -6535,7 +6583,7 @@ function fixRuntime(app, key, res, onStage, review, attempt){
     return ask(key, 'fixer', prompt, false, attempt >= 3 ? 'high' : attempt === 2 ? 'medium' : undefined).then(function(r){
       var js = grab(r, 'javascript');
       if (!checkScreen(js, s, plan).length && js.length > (old[s.id] || '').length * 0.6) app.ck.screens[s.id] = js;
-    }).catch(function(e){ if (e && /رصيد|حصة/.test(e.message || '')) throw e; (app.ck.fixErrors = app.ck.fixErrors || []).push(s.id + ': ' + String(e && e.message || e).slice(0, 160)); });
+    }).catch(function(e){ if (e && /رصيد|حصة|__yield|__pause/.test(e.message || '')) throw e; (app.ck.fixErrors = app.ck.fixErrors || []).push(s.id + ': ' + String(e && e.message || e).slice(0, 160)); });
   })).then(function(){
     var changed = bad.filter(function(s){ return app.ck.screens[s.id] !== old[s.id]; });
     if (!changed.length) return 0;

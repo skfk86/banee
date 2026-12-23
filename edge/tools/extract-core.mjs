@@ -22,7 +22,7 @@ export const HOST = [
   'Ads', 'Billing', 'bgKeepSync', 'bgPlugin', 'renderPlans', 'needKeyMsg', 'keyItemSync', 'openKeyModal', 'renderEngine',
   'pvRender', 'openModal', 'closeModal', 'curPlan'
 ];
-const ENTRY = ['runBuild', 'retryApp', 'newSteps', 'findApp', 'ROLES', 'MODELS', 'thinkCfg', 'partsOf', 'checkScreen', 'crossCheck'];
+const ENTRY = ['runBuild', 'newSteps', 'findApp', 'ROLES', 'MODELS', 'thinkCfg', 'partsOf', 'checkScreen', 'crossCheck'];
 
 // كل تعريف على المستوى الأعلى: الاسم ← العقدة
 const decl = new Map();
@@ -35,17 +35,34 @@ function refs(node) {
   walk.full(node, x => { if (x.type === 'Identifier') out.add(x.name); });
   return out;
 }
-const need = new Set(), hostUsed = new Set(), stack = [...ENTRY];
-while (stack.length) {
-  const name = stack.pop();
-  if (need.has(name)) continue;
-  if (HOST.includes(name)) { hostUsed.add(name); continue; }
-  const n = decl.get(name); if (!n) continue;
-  need.add(name);
-  for (const r of refs(n)) if (decl.has(r) && !need.has(r)) stack.push(r);
+// تعديلات على المستوى الأعلى لمتغيّر مضمّن: ROLES.designer = ... أو Object.assign(KITS, ...)
+function rootOf(x) { while (x && (x.type === 'MemberExpression')) x = x.object; return x && x.type === 'Identifier' ? x.name : null; }
+const mutations = ast.body.filter(n => n.type === 'ExpressionStatement').map(n => {
+  const e = n.expression; let target = null;
+  if (e.type === 'AssignmentExpression' && e.left.type === 'MemberExpression') target = rootOf(e.left);
+  else if (e.type === 'CallExpression' && e.callee.type === 'MemberExpression' && e.callee.object.type === 'Identifier' && e.callee.object.name === 'Object' && e.arguments[0]) target = rootOf(e.arguments[0]);
+  return target ? { n, target } : null;
+}).filter(Boolean);
+const need = new Set(), hostUsed = new Set(), stack = [...ENTRY], extra = new Set();
+function grow() {
+  while (stack.length) {
+    const name = stack.pop();
+    if (need.has(name)) continue;
+    if (HOST.includes(name)) { hostUsed.add(name); continue; }
+    const n = decl.get(name); if (!n) continue;
+    need.add(name);
+    for (const r of refs(n)) if (decl.has(r) && !need.has(r)) stack.push(r);
+  }
+}
+for (let changed = true; changed;) {
+  grow(); changed = false;
+  for (const m of mutations) if (!extra.has(m.n) && need.has(m.target)) {
+    extra.add(m.n); changed = true;
+    for (const r of refs(m.n)) if (decl.has(r) && !need.has(r)) stack.push(r);
+  }
 }
 // اكتب العقد بترتيبها الأصلي (التعريفات المتغيرة بتعتمد على الترتيب)
-const nodes = [...new Set([...need].map(k => decl.get(k)))].sort((a, b) => a.start - b.start);
+const nodes = [...new Set([...need].map(k => decl.get(k)).concat([...extra]))].sort((a, b) => a.start - b.start);
 const body = nodes.map(n => js.slice(n.start, n.end)).join('\n');
 const hostList = [...hostUsed].sort();
 const out = `// ملف مولَّد تلقائياً من www/index.html بواسطة tools/extract-core.mjs — لا تعدّله يدوياً

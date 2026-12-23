@@ -112,3 +112,56 @@ export function createPluginManager({ store, userId = 'local', registry, skills,
   async function setEnabled(id, on) { const l = all(), p = l.find(x => x.id === id); if (!p) throw new Error('إضافة غير موجودة'); p.enabled = !!on; save(l); if (on) await activate(id); else await deactivate(id); }
   return { inspect, install, uninstall, setEnabled, activateAll: async () => { for (const p of all()) await activate(p.id); }, list: () => all().map(p => ({ id: p.id, name: p.name, version: p.version, enabled: p.enabled, digest: p.digest, source: p.source, active: active.has(p.id), hasSecret: !!secretFor(p.id) })) };
 }
+
+// كتالوج إضافات الأدوات بضغطة: مصادر بيانات عامة مجانية بلا مفتاح، كلها قراءة فقط (GET)، يراجع المستخدم مضيفاتها قبل التثبيت.
+// تفيد المساعد وهو يبني: يجلب أسماء سور حقيقية، مواقيت صلاة، أسعار صرف، بيانات دول... ويتأكد من شكل الرد قبل أن يكتب Net.get في الشاشة.
+const T = (name, description, url, input) => ({ name, risk: 'read', description, http: { method: 'GET', url }, ...(input ? { input } : {}) });
+const S = (props, req) => ({ type: 'object', required: req || Object.keys(props), properties: props });
+export const PLUGIN_CATALOG = [
+  { id: 'weather', name: 'الطقس المباشر', version: '1.1.0', ui: { ini: 'طق', c: '#0EA5E9', kind: 'طقس', d: 'حالة الطقس وتوقعات ٧ أيام لأي مدينة (Open-Meteo)' },
+    permissions: { hosts: ['api.open-meteo.com', 'geocoding-api.open-meteo.com'], risks: ['read'] },
+    provides: { tools: [
+      T('geocode', 'ابحث عن مدينة بالاسم وأرجع إحداثياتها (lat/lon)', 'https://geocoding-api.open-meteo.com/v1/search?name={name}&count=3&language=ar', S({ name: { type: 'string' } })),
+      T('forecast', 'الطقس الحالي وتوقعات ٧ أيام لإحداثيات (درجة الحرارة، المطر، الرياح)', 'https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto', S({ lat: { type: 'number' }, lon: { type: 'number' } }))
+    ] } },
+  { id: 'prayer-times', name: 'مواقيت الصلاة', version: '1.1.0', ui: { ini: 'صل', c: '#0D9488', kind: 'إسلامي', d: 'مواقيت الصلاة اليومية لأي مدينة والتاريخ الهجري (Aladhan)' },
+    permissions: { hosts: ['api.aladhan.com'], risks: ['read'] },
+    provides: { tools: [
+      T('by_city', 'مواقيت صلاة اليوم لمدينة ودولة (بالإنجليزية مثل Khartoum, Sudan) مع التاريخ الهجري', 'https://api.aladhan.com/v1/timingsByCity?city={city}&country={country}&method=5', S({ city: { type: 'string' }, country: { type: 'string' } }))
+    ] } },
+  { id: 'quran', name: 'القرآن الكريم', version: '1.1.0', ui: { ini: 'قر', c: '#15803D', kind: 'إسلامي', d: 'نص السور بالرسم العثماني، وقائمة السور، والبحث في الآيات (AlQuran Cloud)' },
+    permissions: { hosts: ['api.alquran.cloud'], risks: ['read'] },
+    provides: { tools: [
+      T('surah_list', 'قائمة السور ١١٤ بأسمائها وعدد آياتها ومكان نزولها', 'https://api.alquran.cloud/v1/surah', S({}, [])),
+      T('surah', 'نص سورة كاملة برقمها (١ إلى ١١٤) بالرسم العثماني', 'https://api.alquran.cloud/v1/surah/{number}/quran-uthmani', S({ number: { type: 'number' } })),
+      T('search', 'ابحث عن كلمة في آيات القرآن', 'https://api.alquran.cloud/v1/search/{word}/all/ar', S({ word: { type: 'string' } }))
+    ] } },
+  { id: 'wikipedia', name: 'ويكيبيديا', version: '1.1.0', ui: { ini: 'W', c: '#475569', kind: 'معرفة', d: 'ملخص موثوق لأي موضوع بالعربي، وبحث في المقالات' },
+    permissions: { hosts: ['ar.wikipedia.org'], risks: ['read'] },
+    provides: { tools: [
+      T('summary', 'ملخص مقالة ويكيبيديا العربية بعنوانها', 'https://ar.wikipedia.org/api/rest_v1/page/summary/{title}', S({ title: { type: 'string' } })),
+      T('search', 'ابحث عن عناوين مقالات ويكيبيديا العربية', 'https://ar.wikipedia.org/w/api.php?action=opensearch&search={q}&limit=6&format=json', S({ q: { type: 'string' } }))
+    ] } },
+  { id: 'currency', name: 'أسعار الصرف', version: '1.1.0', ui: { ini: '$', c: '#CA8A04', fg: '#2A1D00', kind: 'مال', d: 'أسعار صرف العملات الرسمية اليومية مقابل أي عملة' },
+    permissions: { hosts: ['open.er-api.com'], risks: ['read'] },
+    provides: { tools: [
+      T('latest', 'أسعار الصرف الرسمية اليوم مقابل عملة أساس (USD أو SDG أو SAR...)', 'https://open.er-api.com/v6/latest/{base}', S({ base: { type: 'string' } }))
+    ] } },
+  { id: 'countries', name: 'الدول والعملات', version: '1.1.0', ui: { ini: 'دو', c: '#7C3AED', kind: 'معرفة', d: 'عاصمة كل دولة وعملتها ولغاتها وسكانها وعلمها' },
+    permissions: { hosts: ['restcountries.com'], risks: ['read'] },
+    provides: { tools: [
+      T('by_name', 'بيانات دولة بالاسم الإنجليزي (العاصمة، العملة، اللغات، السكان، العلم، الاسم العربي)', 'https://restcountries.com/v3.1/name/{name}?fields=name,capital,currencies,languages,population,flags,translations,region', S({ name: { type: 'string' } }))
+    ] } },
+  { id: 'holidays', name: 'العطلات الرسمية', version: '1.1.0', ui: { ini: 'عط', c: '#E11D48', kind: 'تقويم', d: 'العطلات الرسمية لأي دولة وسنة (Nager.Date)' },
+    permissions: { hosts: ['date.nager.at'], risks: ['read'] },
+    provides: { tools: [
+      T('public', 'العطلات الرسمية لسنة ودولة برمزها من حرفين (مثل EG أو SA)', 'https://date.nager.at/api/v3/PublicHolidays/{year}/{country}', S({ year: { type: 'number' }, country: { type: 'string' } }))
+    ] } },
+  { id: 'dictionary', name: 'القاموس الإنجليزي', version: '1.1.0', ui: { ini: 'Aa', c: '#2563EB', kind: 'تعليم', d: 'معنى الكلمة الإنجليزية ونطقها وأمثلة، لتطبيقات تعليم اللغة' },
+    permissions: { hosts: ['api.dictionaryapi.dev'], risks: ['read'] },
+    provides: { tools: [
+      T('define', 'معاني كلمة إنجليزية ونطقها الصوتي وأمثلة استخدامها', 'https://api.dictionaryapi.dev/api/v2/entries/en/{word}', S({ word: { type: 'string' } }))
+    ] } }
+];
+// الملف الذي يُثبَّت فعلاً (بلا حقل ui الخاص بالعرض)
+export function catalogManifest(id) { const p = PLUGIN_CATALOG.find(x => x.id === id); if (!p) return null; const { ui, ...m } = p; return { ...m, engines: { banee: '>=1.0.0' } }; }

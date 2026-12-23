@@ -261,6 +261,133 @@
     .sk-row .t { flex: 1; min-width: 0; }
     .sk-row b { display: block; font-size: 13.5px; }
     .sk-row small { display: block; font-size: 11.8px; color: var(--text3); line-height: 1.5; }
+    /* ── المهارات والإضافات: التصميم الاحترافي ── */
+    .skx { padding-top: 10px; background: radial-gradient(130% 240px at 100% 0%, color-mix(in srgb, #6D5DF6 11%, var(--surface)) 0%, var(--surface) 70%); }
+    .skx .i-xs { width: 12px; height: 12px; }
+    .skx-hero { margin: 2px 0 14px; }
+    .skx-hero-top { display: flex; align-items: center; gap: 12px; }
+    .skx-orb { position: relative; width: 50px; height: 50px; border-radius: 16px; display: grid; place-items: center; flex-shrink: 0; color: #fff;
+      background: linear-gradient(145deg, #7C6CFF, #4F46E5 55%, #0BBF8A); box-shadow: 0 10px 24px -10px #6D5DF6, inset 0 0 0 1px rgba(255,255,255,.18); }
+    .skx-orb::after { content: ''; position: absolute; inset: -5px; border-radius: 20px; border: 1.5px solid color-mix(in srgb, #6D5DF6 40%, transparent); animation: skxRing 2.6s ease-out infinite; }
+    .skx-orb .i { width: 26px; height: 26px; }
+    @keyframes skxRing { 0% { opacity: .9; transform: scale(.92); } 100% { opacity: 0; transform: scale(1.18); } }
+    .skx-h { font-size: 19px; font-weight: 800; letter-spacing: -.2px; line-height: 1.3; }
+    .skx-s { font-size: 12.8px; color: var(--text2); line-height: 1.55; }
+    .skx-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .skx-stat { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 7px; padding: 10px 11px; border-radius: var(--r-md); background: color-mix(in srgb, var(--surface) 82%, transparent);
+      border: 1px solid var(--border); box-shadow: var(--shadow-sm); animation: skxIn .45s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 70ms); }
+    .skx-stat .i { width: 15px; height: 15px; color: var(--primary-ink); grid-row: span 2; }
+    .skx-stat b { font-size: 20px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .skx-stat span { font-size: 11px; color: var(--text3); font-weight: 600; line-height: 1.3; }
+    .skx .sk-tabs { gap: 2px; margin-bottom: 14px; position: sticky; top: -10px; z-index: 3; box-shadow: 0 6px 14px -12px rgba(0,0,0,.35); }
+    .skx .sk-tabs button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 9px 4px; background: transparent !important; box-shadow: none !important; }
+    .skx .sk-tabs button .i { width: 15px; height: 15px; }
+    .skx .sk-tabs button.on { color: var(--primary-ink); }
+    .sk-ind { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: calc(var(--r-md) - 4px); background: var(--surface); box-shadow: var(--shadow-md); transition: transform .32s cubic-bezier(.3,1.25,.5,1), width .32s cubic-bezier(.3,1.25,.5,1); }
+    .skx-pane.skx-fade { animation: skxFade .3s ease both; }
+    @keyframes skxFade { from { opacity: 0; transform: translateY(6px); } }
+    @keyframes skxIn { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+    .skx-lead { font-size: 12.8px; color: var(--text2); line-height: 1.7; margin: 0 0 12px; }
+    .skx-search { position: relative; margin-bottom: 10px; }
+    .skx-search .i { position: absolute; top: 50%; inset-inline-start: 13px; transform: translateY(-50%); width: 17px; height: 17px; color: var(--text3); pointer-events: none; }
+    .skx-search input { width: 100%; height: 44px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 500 14px var(--font, inherit); padding-inline: 40px 12px; transition: border-color .2s, box-shadow .2s; }
+    .skx-search input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-ring); }
+    .skx-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; margin-bottom: 4px; scrollbar-width: none; }
+    .skx-chips::-webkit-scrollbar { display: none; }
+    .skx-chip { --c: var(--primary); display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; height: 32px; padding: 0 12px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--text2); font: 700 12px var(--font, inherit); cursor: pointer; transition: all .2s; }
+    .skx-chip em { font-style: normal; font-size: 10.5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; display: inline-grid; place-items: center; background: var(--surface2); color: var(--text3); }
+    .skx-chip .i { color: var(--c); }
+    .skx-chip.on { background: color-mix(in srgb, var(--c) 14%, var(--surface)); border-color: color-mix(in srgb, var(--c) 50%, var(--border)); color: var(--text); }
+    .skx-chip.on em { background: var(--c); color: #fff; }
+    .skx-chip:active { transform: scale(.96); }
+    .skx-sec { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 10px; }
+    .skx-sec.first { margin-top: 2px; }
+    .skx-sec span { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 800; color: var(--text); }
+    .skx-sec span .i { color: var(--primary-ink); }
+    .skx-sec em { font-style: normal; font-size: 11.5px; color: var(--text3); font-weight: 600; }
+    .skx-card { --c: var(--primary); position: relative; border: 1px solid var(--border); border-radius: 18px; padding: 13px 14px 11px; margin-bottom: 10px; background: var(--surface); box-shadow: var(--shadow-sm); overflow: hidden;
+      animation: skxIn .42s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i, 0) * 45ms); transition: opacity .25s, border-color .2s, box-shadow .2s, transform .2s; }
+    .skx-card::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 80px; background: radial-gradient(100% 100% at 100% 0%, color-mix(in srgb, var(--c) 13%, transparent), transparent 70%); pointer-events: none; }
+    .skx-card::after { content: ''; position: absolute; top: 14px; bottom: 14px; right: 0; width: 3px; border-radius: 3px 0 0 3px; background: var(--c); opacity: .85; }
+    .skx-card > * { position: relative; }
+    .skx-card:hover { border-color: color-mix(in srgb, var(--c) 40%, var(--border)); box-shadow: var(--shadow-md); }
+    .skx-card.dim { opacity: .62; }
+    .skx-card.dim::after { opacity: .25; }
+    .skx-top { display: flex; align-items: flex-start; gap: 11px; }
+    .skx-ico { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; color: var(--c); background: color-mix(in srgb, var(--c) 14%, var(--surface)); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 22%, transparent); }
+    .skx-ico .i { width: 18px; height: 18px; }
+    .skx-tt { flex: 1; min-width: 0; padding-top: 1px; }
+    .skx-tt b { display: block; font-size: 14.2px; line-height: 1.4; font-weight: 800; }
+    .skx-tt small { display: block; margin-top: 2px; color: var(--text2); font-size: 12px; line-height: 1.6; }
+    .skx-top .mcp-sw { margin-top: 6px; }
+    .skx-top .mcp-logo { width: 38px; height: 38px; font-size: 14px; }
+    .skx-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 10px; }
+    .skx-pill { display: inline-flex; align-items: center; gap: 4px; font-size: 10.8px; font-weight: 700; padding: 3px 9px; border-radius: 99px; background: var(--surface2); color: var(--text2); }
+    .skx-pill.cat { background: color-mix(in srgb, var(--c) 13%, var(--surface)); color: color-mix(in srgb, var(--c) 72%, var(--text)); }
+    .skx-pill.auto { background: var(--primary-soft); color: var(--primary-ink); }
+    .skx-pill.on { background: var(--success-soft); color: var(--success); }
+    .skx-pill.mine { background: var(--warning-soft); color: var(--warning); }
+    .skx-trig { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; font-size: 11.5px; color: var(--text3); }
+    .skx-trig span { font-weight: 700; margin-inline-end: 2px; }
+    .skx-trig i { font-style: normal; padding: 2px 8px; border-radius: 7px; border: 1px dashed var(--border-strong); color: var(--text2); font-size: 11px; }
+    .skx-trig i.more { border-style: solid; background: var(--surface2); }
+    .skx-foot { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding-top: 9px; border-top: 1px dashed var(--border); }
+    .skx-ver { font-size: 11px; color: var(--text3); font-weight: 600; }
+    .skx-more { display: inline-flex; align-items: center; gap: 4px; margin-inline-end: auto; border: none; background: none; padding: 0; color: var(--primary-ink); font: 700 12.5px var(--font, inherit); cursor: pointer; }
+    .skx-foot .skx-ver + .skx-more { margin-inline-end: 0; margin-inline-start: auto; }
+    .skx-more .i { transform: rotate(-90deg); transition: transform .3s cubic-bezier(.3,1.3,.5,1); }
+    .skx-more.on .i { transform: rotate(90deg); }
+    .skx-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .36s cubic-bezier(.2,.8,.2,1); }
+    .skx-body > div { overflow: hidden; }
+    .skx-body.on { grid-template-rows: 1fr; }
+    .skx-md { margin-top: 10px; padding: 12px 13px; border-radius: 13px; background: var(--surface2); font-size: 12.6px; line-height: 1.75; color: var(--text2); }
+    .skx-md h5 { margin: 10px 0 4px; font-size: 12.8px; font-weight: 800; color: var(--text); }
+    .skx-md h5:first-child { margin-top: 0; }
+    .skx-md p { margin: 4px 0; }
+    .skx-md ul, .skx-md ol { margin: 4px 0; padding-inline-start: 18px; }
+    .skx-md li { margin: 2px 0; }
+    .skx-md code { font: 600 11.2px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 1px 5px; border-radius: 5px; background: var(--surface); color: var(--primary-ink); direction: ltr; unicode-bidi: isolate; }
+    .skx-md pre { margin: 6px 0; padding: 10px; border-radius: 10px; background: var(--ink, #0B1220); color: #D7E2F7; font: 500 11px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; overflow-x: auto; text-align: left; white-space: pre; }
+    .skx-md ul.skx-ok, .skx-md ul.skx-ck { list-style: none; padding: 0; }
+    .skx-md ul.skx-ok li { position: relative; padding-inline-start: 20px; }
+    .skx-md ul.skx-ok li::before { content: ''; position: absolute; inset-inline-start: 2px; top: .62em; width: 8px; height: 4px; border-inline-start: 2px solid var(--success); border-bottom: 2px solid var(--success); transform: rotate(-45deg); }
+    .skx-md ul.skx-ck li { display: flex; align-items: flex-start; gap: 8px; padding: 3px 0; }
+    .skx-md ul.skx-ck em { font-style: normal; flex-shrink: 0; font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 6px; margin-top: 2px; }
+    .skx-md em.bad { background: var(--error-soft); color: var(--error); }
+    .skx-md em.warn { background: var(--warning-soft); color: var(--warning); }
+    .skx-kpis { display: flex; gap: 6px; margin-top: 11px; }
+    .skx-kpis > div { flex: 1; min-width: 0; padding: 8px 6px; border-radius: 12px; background: var(--surface2); text-align: center; }
+    .skx-kpis b { display: block; font-size: 17px; font-weight: 800; line-height: 1.15; color: var(--success); font-variant-numeric: tabular-nums; }
+    .skx-kpis .bad b { color: var(--error); } .skx-kpis .warn b { color: var(--warning); } .skx-kpis .sk b { color: var(--primary-ink); }
+    .skx-kpis span { font-size: 10.5px; color: var(--text3); font-weight: 700; }
+    .skx-empty { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 14px; margin-bottom: 10px; border-radius: 18px; border: 1.5px dashed color-mix(in srgb, var(--primary) 40%, var(--border-strong));
+      background: color-mix(in srgb, var(--primary) 5%, var(--surface)); color: var(--text); font: inherit; cursor: pointer; text-align: center; transition: transform .15s, background .2s; }
+    .skx-empty .i { width: 26px; height: 26px; padding: 5px; box-sizing: content-box; border-radius: 12px; background: var(--primary); color: #fff; margin-bottom: 4px; animation: mcpFloat 2.4s ease-in-out infinite; }
+    .skx-empty b { font-size: 14px; } .skx-empty small { font-size: 12px; color: var(--text2); line-height: 1.6; }
+    .skx-empty:active { transform: scale(.98); }
+    .skx-add { margin-top: 12px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); box-shadow: var(--shadow-sm); overflow: hidden; }
+    .skx-add summary { list-style: none; display: flex; align-items: center; gap: 11px; padding: 12px 14px; cursor: pointer; }
+    .skx-add summary::-webkit-details-marker { display: none; }
+    .skx-add-ic { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; flex-shrink: 0; background: var(--primary-soft); color: var(--primary-ink); }
+    .skx-add-ic .i { width: 18px; height: 18px; transition: transform .3s; }
+    .skx-add[open] .skx-add-ic .i { transform: rotate(45deg); }
+    .skx-add summary .t { flex: 1; min-width: 0; } .skx-add summary b { display: block; font-size: 13.8px; } .skx-add summary small { display: block; font-size: 11.8px; color: var(--text3); }
+    .skx-add summary .chev { width: 16px; height: 16px; color: var(--text3); transform: rotate(-90deg); transition: transform .3s; }
+    .skx-add[open] summary .chev { transform: rotate(90deg); }
+    .skx-add-body { padding: 2px 14px 14px; border-top: 1px dashed var(--border); padding-top: 12px; animation: skxFade .3s ease both; }
+    .skx-inrow { display: flex; gap: 8px; align-items: center; } .skx-inrow .input-wrap { flex: 1; min-width: 0; }
+    .skx-or { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; color: var(--text3); font-size: 11.5px; font-weight: 700; }
+    .skx-or::before, .skx-or::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .skx-panel { border: 1px solid var(--border); border-radius: 18px; padding: 14px; background: var(--surface); box-shadow: var(--shadow-sm); }
+    .skx-row { display: flex; align-items: center; gap: 11px; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm); animation: skxIn .4s cubic-bezier(.2,.8,.2,1) both; animation-delay: calc(var(--i) * 50ms); --c: #F59E0B; }
+    .skx-row .t { flex: 1; min-width: 0; } .skx-row b { display: block; font-size: 13.6px; line-height: 1.4; } .skx-row small { display: block; font-size: 11.8px; color: var(--text2); line-height: 1.6; }
+    .tp-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 12px; }
+    .tp-sec { font-size: 12px; font-weight: 800; color: var(--text3); margin: 10px 0 6px; }
+    .tp-tools { list-style: none; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--surface2); display: flex; flex-direction: column; gap: 7px; }
+    .tp-tools li { display: flex; gap: 8px; font-size: 12.8px; line-height: 1.6; } .tp-tools .i { width: 15px; height: 15px; flex-shrink: 0; margin-top: 3px; color: var(--c); }
+    .tp-hosts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .tp-hosts bdi { font: 600 11.5px ui-monospace, SFMono-Regular, Menlo, monospace; padding: 5px 9px; border-radius: 8px; background: var(--surface2); color: var(--text2); }
+    @media (prefers-reduced-motion: reduce) { .skx-orb::after, .skx-stat, .skx-card, .skx-row, .skx-pane.skx-fade, .skx-empty .i, .skx-add-body { animation: none; } .sk-ind, .skx-body { transition: none; } }
     .msg-meta-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .v-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--surface2); color: var(--text2); }
     .v-badge.ok { background: var(--accent-soft, var(--success-soft)); color: var(--success); }
@@ -2183,64 +2310,79 @@
 </div>
 
 <div class="modal-bg" id="skills-modal" style="z-index:465">
-  <div class="modal-sheet">
+  <div class="modal-sheet skx">
     <div class="mhandle"></div>
-    <div class="mtitle"><svg class="i"><use href="#i-brain"/></svg>المهارات والإضافات والوكلاء</div>
-    <p class="msub">يدعم بانِي معيار <bdi dir="ltr">SKILL.md</bdi> المفتوح (تحميل تدريجي يوفّر الذاكرة للنماذج الضعيفة)، وحِزم إضافات آمنة بلا كود خطِر، وحارس وكلاء متعدد المراحل.</p>
-    <div class="sk-tabs" id="sk-tabs">
-      <button class="on" data-t="skills" onclick="skTab('skills')">المهارات</button>
-      <button data-t="plugins" onclick="skTab('plugins')">الإضافات</button>
-      <button data-t="agents" onclick="skTab('agents')">الوكلاء والحارس</button>
-      <button data-t="tools" onclick="skTab('tools')">الأدوات والبحث</button>
+    <div class="skx-hero">
+      <div class="skx-hero-top">
+        <span class="skx-orb"><svg class="i"><use href="#i-brain"/></svg></span>
+        <div class="skx-hero-t"><div class="skx-h">المهارات والإضافات</div><div class="skx-s">ما يعرفه مساعد بانِي وما يلتزم به وهو يبني تطبيقك</div></div>
+      </div>
+      <div class="skx-stats" id="skx-stats"></div>
     </div>
-    <div id="sk-pane-skills">
+    <div class="sk-tabs" id="sk-tabs" role="tablist"><span class="sk-ind" id="sk-ind" aria-hidden="true"></span>
+      <button class="on" data-t="skills" role="tab" aria-selected="true" onclick="skTab('skills')"><svg class="i"><use href="#i-book"/></svg>المهارات</button>
+      <button data-t="plugins" role="tab" aria-selected="false" onclick="skTab('plugins')"><svg class="i"><use href="#i-package"/></svg>الإضافات</button>
+      <button data-t="tools" role="tab" aria-selected="false" onclick="skTab('tools')"><svg class="i"><use href="#i-plug"/></svg>الأدوات</button>
+      <button data-t="agents" role="tab" aria-selected="false" onclick="skTab('agents')"><svg class="i"><use href="#i-shield"/></svg>الحارس</button>
+    </div>
+    <div id="sk-pane-skills" class="skx-pane">
+      <div class="skx-search"><svg class="i"><use href="#i-search"/></svg><input id="sk-q" type="search" placeholder="ابحث في المهارات: تصميم، دفع، بحث..." autocomplete="off" oninput="skRender()" aria-label="ابحث في المهارات"></div>
+      <div class="skx-chips" id="sk-cats"></div>
       <div id="sk-list"></div>
-      <details class="mcp-more" id="sk-add-det">
-        <summary><svg class="i"><use href="#i-plus"/></svg>استيراد مهارة <bdi dir="ltr">SKILL.md</bdi> (نص أو ملف أو رابط GitHub)</summary>
-        <div class="field"><label for="sk-url">رابط خام <bdi dir="ltr">SKILL.md</bdi> (اختياري)</label><div class="input-wrap"><svg class="i"><use href="#i-link"/></svg><input id="sk-url" type="url" dir="ltr" placeholder="https://raw.githubusercontent.com/.../SKILL.md" autocomplete="off"></div></div>
-        <button class="btn btn-ghost btn-sm" style="width:100%;margin-bottom:10px" onclick="skImportUrl()"><svg class="i i-sm"><use href="#i-download"/></svg>جلب من الرابط</button>
-        <div class="field"><label for="sk-md">أو الصق محتوى <bdi dir="ltr">SKILL.md</bdi> مباشرة</label><textarea id="sk-md" class="sk-ta" placeholder="---&#10;name: my-skill&#10;description: وصف مختصر متى تُستخدم المهارة&#10;triggers: كلمة١, كلمة٢&#10;---&#10;# التعليمات&#10;..."></textarea></div>
-        <div style="display:flex;gap:8px;margin-bottom:8px">
-          <button class="btn btn-primary" style="flex:1" onclick="skImportText()">إضافة المهارة</button>
-          <label class="btn btn-ghost" style="cursor:pointer">رفع ملف .md<input type="file" accept=".md,.txt" hidden onchange="skImportFile(this)"></label>
+      <details class="skx-add" id="sk-add-det">
+        <summary><span class="skx-add-ic"><svg class="i"><use href="#i-plus"/></svg></span><span class="t"><b>أضف مهارة جديدة</b><small>بمعيار <bdi dir="ltr">SKILL.md</bdi> المفتوح: رابط GitHub أو نص أو ملف</small></span><svg class="i chev"><use href="#i-chev"/></svg></summary>
+        <div class="skx-add-body">
+          <div class="field"><label for="sk-url">رابط المهارة على GitHub</label><div class="skx-inrow"><div class="input-wrap"><svg class="i"><use href="#i-link"/></svg><input id="sk-url" type="url" dir="ltr" placeholder="https://github.com/.../SKILL.md" autocomplete="off"></div><button class="btn btn-primary btn-sm" id="sk-url-btn" onclick="skImportUrl()"><svg class="i i-sm"><use href="#i-download"/></svg>جلب</button></div><small class="hint">رابط الملف أو مجلد المهارة، ويُحوَّل تلقائياً</small></div>
+          <div class="skx-or"><span>أو</span></div>
+          <div class="field"><label for="sk-md">الصق محتوى <bdi dir="ltr">SKILL.md</bdi></label><textarea id="sk-md" class="sk-ta" placeholder="---&#10;name: my-skill&#10;title: اسم المهارة بالعربي&#10;description: متى تُستخدم المهارة&#10;triggers: كلمة١, كلمة٢&#10;---&#10;# التعليمات&#10;..."></textarea></div>
+          <div class="skx-inrow"><button class="btn btn-primary" style="flex:1" onclick="skImportText()">إضافة المهارة</button><label class="btn btn-ghost" style="cursor:pointer"><svg class="i i-sm"><use href="#i-folder"/></svg>رفع ملف<input type="file" accept=".md,.txt" hidden onchange="skImportFile(this)"></label></div>
         </div>
       </details>
     </div>
-    <div id="sk-pane-plugins" hidden>
+    <div id="sk-pane-plugins" class="skx-pane" hidden>
+      <p class="skx-lead">حِزم قواعد وفحوصات آلية يلتزم بها المساعد في كل تعديل، وبعضها يحمّل مهارات معه. آمنة تماماً: بلا كود يُنفَّذ.</p>
       <div id="pl-list"></div>
-      <details class="mcp-more" id="pl-add-det">
-        <summary><svg class="i"><use href="#i-plus"/></svg>إضافة حزمة Plugin بصيغة JSON</summary>
-        <p class="msub" style="font-size:12px;margin-bottom:8px">إضافات تصريحية آمنة (قواعد + مهارات + فحوصات قبل/بعد التعديل) بدون <bdi dir="ltr">eval</bdi>.</p>
-        <textarea id="pl-json" class="sk-ta" dir="ltr" placeholder='{"id":"my-plugin","name":"إضافتي","description":"قواعد وفحوصات","rules":["..."],"checks":[{"type":"forbid","pattern":"innerHTML\\s*=","message":"تجنّب innerHTML"}]}'></textarea>
-        <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="plImportJson()">تثبيت الإضافة</button>
+      <details class="skx-add" id="pl-add-det">
+        <summary><span class="skx-add-ic"><svg class="i"><use href="#i-plus"/></svg></span><span class="t"><b>أضف حزمة قواعد</b><small>ملف JSON فيه قواعد وفحوصات ومهارات مرتبطة</small></span><svg class="i chev"><use href="#i-chev"/></svg></summary>
+        <div class="skx-add-body">
+          <textarea id="pl-json" class="sk-ta" dir="ltr" placeholder='{"id":"my-rules","name":"قواعدي","description":"قواعد وفحوصات","rules":["..."],"checks":[{"type":"forbid","pattern":"innerHTML\\s*=","message":"تجنّب innerHTML"}],"skills":["world-class-ui"]}'></textarea>
+          <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="plImportJson()">تثبيت الحزمة</button>
+        </div>
       </details>
     </div>
-    <div id="sk-pane-agents" hidden>
+    <div id="sk-pane-tools" class="skx-pane" hidden>
+      <div class="skx-sec first"><span><svg class="i i-sm"><use href="#i-zap"/></svg>بيانات حية بضغطة</span><em>مجانية بلا مفتاح</em></div>
+      <p class="skx-lead">أدوات يستعين بها المساعد وهو يبني: يجلب بيانات حقيقية ويتأكد من شكلها قبل أن يكتب شاشتك.</p>
+      <div class="mcp-cat" id="tp-cat"></div>
+      <div class="mcp-cfg" id="tp-cfg"></div>
+      <div class="skx-sec"><span><svg class="i i-sm"><use href="#i-check-circle"/></svg>المضافة للمساعد</span></div>
+      <div id="tp-list"></div>
+      <div class="skx-sec"><span><svg class="i i-sm"><use href="#i-search"/></svg>البحث في الإنترنت</span></div>
+      <div class="skx-panel">
+        <p class="skx-lead" style="margin-top:0">يبحث المساعد عند الحاجة لمعلومة حديثة ويذكر مصادره. مجاني بلا مفتاح (DuckDuckGo وويكيبيديا)، ويمكنك إضافة محرك أقوى بمفتاحك.</p>
+        <div class="field"><label for="web-prov">محرك البحث</label><select id="web-prov" onchange="webCfgUi()">
+          <option value="auto">مجاني بلا مفتاح (DuckDuckGo + ويكيبيديا)</option><option value="tavily">Tavily (مفتاح، طبقة مجانية)</option><option value="brave">Brave Search (مفتاح، طبقة مجانية)</option><option value="exa">Exa (مفتاح)</option><option value="searxng">SearXNG (خادمك الخاص)</option>
+        </select></div>
+        <div class="field" id="web-key-f" hidden><label for="web-key">المفتاح</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input id="web-key" type="password" dir="ltr" autocomplete="off" placeholder="يُحفظ على جهازك فقط"></div></div>
+        <div class="field" id="web-base-f" hidden><label for="web-base">رابط خادم SearXNG (https)</label><div class="input-wrap"><svg class="i"><use href="#i-link"/></svg><input id="web-base" dir="ltr" placeholder="https://search.example.com"></div></div>
+        <button class="btn btn-ghost btn-sm" style="width:100%" onclick="webCfgSave()">حفظ إعداد البحث</button>
+      </div>
+      <details class="skx-add" id="tp-add-det">
+        <summary><span class="skx-add-ic"><svg class="i"><use href="#i-plus"/></svg></span><span class="t"><b>إضافة أدوات مخصصة</b><small>ملف <bdi dir="ltr">banee-plugin.json</bdi> تراجع صلاحياته قبل التثبيت</small></span><svg class="i chev"><use href="#i-chev"/></svg></summary>
+        <div class="skx-add-body">
+          <textarea id="tp-json" class="sk-ta" dir="ltr" placeholder='{"id":"my-api","name":"خدمتي","version":"1.0.0","permissions":{"hosts":["api.example.com"],"risks":["read"]},"provides":{"tools":[{"name":"get","risk":"read","description":"...","http":{"method":"GET","url":"https://api.example.com/items/{id}"}}]}}'></textarea>
+          <div class="field" style="margin-top:8px"><label for="tp-secret">مفتاح الخدمة (إن احتاجته الإضافة)</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input id="tp-secret" type="password" dir="ltr" autocomplete="off"></div></div>
+          <div id="tp-review"></div>
+          <button class="btn btn-primary" style="width:100%;margin-top:8px" id="tp-btn" onclick="tpInspect()">مراجعة الصلاحيات</button>
+        </div>
+      </details>
+      <p class="mcp-safe">كل أداة غير القراءة تطلب موافقتك، و«سماح دائماً» يُنسى عند إغلاق التطبيق.</p>
+    </div>
+    <div id="sk-pane-agents" class="skx-pane" hidden>
+      <p class="skx-lead">طبقات حماية تجعل حتى النموذج الضعيف يبني بدقة: تحقق قبل «تم»، منع الدوران، وتوزيع العمل على وكلاء.</p>
       <div id="ag-settings"></div>
     </div>
-    <div id="sk-pane-tools" hidden>
-      <p class="sec-label"><svg class="i"><use href="#i-search"/></svg>البحث في الإنترنت</p>
-      <p class="msub" style="font-size:12.5px">يبحث المساعد عند الحاجة لمعلومة حديثة ويذكر مصادره. يعمل مجاناً بلا مفتاح (DuckDuckGo وويكيبيديا)، ويمكنك إضافة محرك أقوى بمفتاحك.</p>
-      <div class="field"><label for="web-prov">محرك البحث</label><select id="web-prov" onchange="webCfgUi()">
-        <option value="auto">مجاني بلا مفتاح (DuckDuckGo + ويكيبيديا)</option><option value="tavily">Tavily (مفتاح، طبقة مجانية)</option><option value="brave">Brave Search (مفتاح، طبقة مجانية)</option><option value="exa">Exa (مفتاح)</option><option value="searxng">SearXNG (خادمك الخاص)</option>
-      </select></div>
-      <div class="field" id="web-key-f" hidden><label for="web-key">المفتاح</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input id="web-key" type="password" dir="ltr" autocomplete="off" placeholder="يُحفظ على جهازك فقط"></div></div>
-      <div class="field" id="web-base-f" hidden><label for="web-base">رابط خادم SearXNG (https)</label><div class="input-wrap"><svg class="i"><use href="#i-link"/></svg><input id="web-base" dir="ltr" placeholder="https://search.example.com"></div></div>
-      <button class="btn btn-ghost btn-sm" style="width:100%;margin-bottom:16px" onclick="webCfgSave()">حفظ إعداد البحث</button>
-      <p class="sec-label"><svg class="i"><use href="#i-plug"/></svg>إضافات الأدوات</p>
-      <p class="msub" style="font-size:12.5px">إضافة تمنح المساعد أدوات تتصل بخدمات محددة (ملف <bdi dir="ltr">banee-plugin.json</bdi>). تعرض لك المواقع التي تتصل بها وخطورة كل أداة قبل التثبيت، ولا تحتوي كوداً يُنفَّذ، وكل إجراء غير القراءة يطلب موافقتك.</p>
-      <div id="tp-list"></div>
-      <details class="mcp-more" id="tp-add-det">
-        <summary><svg class="i"><use href="#i-plus"/></svg>تثبيت إضافة أدوات</summary>
-        <textarea id="tp-json" class="sk-ta" dir="ltr" placeholder='{"id":"weather","name":"الطقس","version":"1.0.0","permissions":{"hosts":["api.open-meteo.com"],"risks":["read"]},"provides":{"tools":[{"name":"forecast","risk":"read","description":"توقعات الطقس","http":{"method":"GET","url":"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m"}}]}}'></textarea>
-        <div class="field" style="margin-top:8px"><label for="tp-secret">مفتاح الخدمة (إن احتاجته الإضافة)</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input id="tp-secret" type="password" dir="ltr" autocomplete="off"></div></div>
-        <div id="tp-review"></div>
-        <button class="btn btn-primary" style="width:100%;margin-top:8px" id="tp-btn" onclick="tpInspect()">مراجعة الصلاحيات</button>
-      </details>
-      <p class="sec-label" style="margin-top:16px"><svg class="i"><use href="#i-shield"/></svg>الموافقات المحفوظة</p>
-      <p class="msub" style="font-size:12.5px">الأدوات التي اخترت لها «سماح دائماً» تُنسى عند إغلاق التطبيق، فيعود السؤال في الجلسة التالية.</p>
-    </div>
-    <button class="btn btn-ghost" style="margin-top:10px" onclick="closeModal('skills-modal')">تم</button>
+    <button class="btn btn-ghost" style="margin-top:12px" onclick="closeModal('skills-modal')">تم</button>
   </div>
 </div>
 
@@ -2728,37 +2870,114 @@ function jsonRepair(src){
 }
 
 // ════ معيار المهارات المفتوح SKILL.md (agentskills.io — تحميل تدريجي ٣ مستويات) ════
+// لكل مهارة: brief (خلاصة قصيرة تُحقن تلقائياً عند بناء الشاشات المطابقة) و body (التعليمات الكاملة يحمّلها المساعد عند الحاجة).
+var SK_CATS = {
+  design:   { name: 'التصميم', icon: 'palette', c: '#6D5DF6' },
+  data:     { name: 'البيانات', icon: 'database', c: '#0EA5E9' },
+  money:    { name: 'الدفع والمتاجر', icon: 'wallet', c: '#0BBF8A' },
+  features: { name: 'الميزات', icon: 'zap', c: '#F59E0B' },
+  quality:  { name: 'الجودة والأمان', icon: 'shield', c: '#EF4444' }
+};
 var BUILTIN_SKILLS = [
-  { id: 'arabic-rtl-design', name: 'arabic-rtl-design', title: 'تصميم عربي RTL احترافي', desc: 'قواعد RTL، خصائص CSS المنطقية، خطوط عربية، وأزرار واضحة لأجهزة الجوال', triggers: ['تصميم', 'ألوان', 'واجهة', 'شكل', 'خط', 'rtl', 'بطاق', 'زر', 'رئيسية', 'حسّن', 'أفخم'], builtin: true,
-    body: '# مهارة التصميم العربي RTL\n- استخدم خصائص منطقية (`margin-inline-start`، `padding-inline-end`، `inset-inline-start`) بدل left/right.\n- تأكد أن كل أيقونة اتجاهية (رجوع، سهم، قائمة) تنعكس طبيعياً في RTL.\n- اجعل التباين واضحاً، والمساحات التنفسية متوازنة، وحجم أي زر قابل للضغط لا يقل عن 44px.\n- تجنّب خلط الأرقام والتواريخ: التزم بنمط التطبيق الحالي.\n- عند تعديل الشكل: حافظ على هوية التطبيق ومتغيرات `:root` الموجودة، ولا تضف مكتبات خارجية أو خطوط CDN.' },
-  { id: 'bankak-payments', name: 'bankak-payments', title: 'دفع بنكك والتحقق من الإيصال', desc: 'تدفق تحويل بنكك (Bankak)، رقم العملية، رفع صورة الإيصال، ومراجعة الإدارة', triggers: ['بنكك', 'bankak', 'دفع', 'تحويل', 'إيصال', 'ايصال', 'فاتورة', 'حساب', 'سداد'], builtin: true,
-    body: '# مهارة الدفع عبر بنكك (Bankak)\n- اعرض اسم صاحب الحساب ورقم الحساب بوضوح مع زر نسخ سريع.\n- اطلب من المستخدم رقم العملية (مرجع التحويل) وإرفاق صورة الإيصال اختيارياً/إلزامياً حسب الطلب.\n- احفظ الطلب بحالة `pending` ولا تحوّله إلى `paid`/`confirmed` إلا من دور الإدارة أو المشرف.\n- امنع التكرار: تحقق من عدم استخدام نفس رقم العملية مرتين إن أمكن.\n- أظهر شارة حالة واضحة بالعربية (قيد المراجعة / مؤكد / مرفوض) مع سبب الرفض إن وُجد.' },
-  { id: 'booking-atomic', name: 'booking-atomic', title: 'أنظمة الحجز والعدّادات الذرية', desc: 'منع الحجز المزدوج، إخفاء المواعيد المحجوزة، وحالات الموعد الكاملة', triggers: ['حجز', 'موعد', 'مواعيد', 'عيادة', 'طاولة', 'توقيت', 'متاح', 'سعة', 'إلغاء'], builtin: true,
-    body: '# مهارة أنظمة الحجز\n- اعرض فقط الأوقات غير المحجوزة لنفس المزوّد والتاريخ (تجاهل الملغاة).\n- تحقق قبل الحفظ من الحقول الأساسية (اليوم، الوقت، الهاتف، السبب/الاسم).\n- استخدم خطاً زمنياً واضحاً للحالات: `new` (جديد) ← `confirmed` (مؤكد) ← `done` (مكتمل) أو `cancelled` (ملغي).\n- امنع الضغط المزدوج أثناء الحفظ بتعطيل زر التأكيد مؤقتاً.\n- القوائم التي تعرض حجوزات الآخرين تعتمد على `Data.X.visible()` أو فلترة صريحة بـ `userId`.' },
-  { id: 'performance-offline', name: 'performance-offline', title: 'الأداء والعمل على أجهزة ضعيفة', desc: 'تقليل إعادة الرسم، حالات تحميل واضحة، ومعالجة انقطاع الإنترنت', triggers: ['بطيء', 'أداء', 'انترنت', 'إنترنت', 'أوفلاين', 'تخزين', 'تحميل', 'سريع', 'خفيف'], builtin: true,
-    body: '# مهارة الأداء والأجهزة الضعيفة\n- تجنّب الحركات المكلفة والمكتبات الثقيلة والصور الضخمة.\n- اعرض حالة تحميل واضحة (skeleton أو مؤشر بسيط) وحالة فارغة مفيدة بزر إجراء.\n- غلّف عمليات القراءة/الحفظ غير المتزامنة بـ `try/catch` وأظهر `UI.toast` عربي واضح عند انقطاع الشبكة بدل الفشل الصامت.\n- خزّن الفلاتر/المسودات الخفيفة محلياً عند الحاجة.' },
-  { id: 'security-roles', name: 'security-roles', title: 'الأمان وعزل الأدوار والبيانات', desc: 'حماية شاشات الإدارة، منع كشف بيانات غير المصرح لهم، وتجنّب XSS', triggers: ['أمان', 'امان', 'صلاحية', 'دور', 'إدارة', 'ادارة', 'دخول', 'مستخدم', 'تسجيل', 'حماية'], builtin: true,
-    body: '# مهارة الأمان والأدوار\n- لا تضع مفاتيح سرية أو كلمات مرور ثابتة داخل كود الشاشات.\n- تحقّق دائماً من الدور (`Auth.role` أو قائمة `roles`) قبل عرض أزرار التعديل/الحذف/الموافقة.\n- استخدم التهريب الآمن للنصوص القادمة من المستخدم، وتجنّب إدخال HTML خام غير موثوق.\n- القوائم المشتركة تستخدم `Data.X.visible()` حتى تحترم قواعد الخصوصية.\n- لا تلغِ تسجيل الدخول في تطبيق متعدد الأدوار.' },
-  { id: 'forms-ux', name: 'forms-ux', title: 'النماذج والتحقق السلس', desc: 'حقول واضحة، رسائل خطأ عربية محددة، منع الإرسال الناقص، وتغذية راجعة فورية', triggers: ['نموذج', 'حقل', 'إضافة', 'اضافة', 'تعديل', 'تسجيل', 'طلب', 'بحث', 'فلتر', 'تحقق'], builtin: true,
-    body: '# مهارة النماذج والتحقق\n- لكل حقل عنوان واضح ونوع إدخال مناسب (`tel`، `number`، `date`، `time`).\n- تحقّق من القيم قبل الحفظ وأعطِ رسالة خطأ عربية تشرح المطلوب بالضبط.\n- حوّل القيم الرقمية صراحةً بـ `Number(...)` قبل الحساب أو الحفظ.\n- بعد نجاح الإرسال أظهر رسالة نجاح وانتقل للشاشة المناسبة أو أعد رسم القائمة فوراً.' },
-  { id: 'charts-dashboard', name: 'charts-dashboard', title: 'لوحات الإحصائيات والرسوم البيانية', desc: 'استخدام UI.chart (أعمدة، خط، دائرة) وملخصات رقمية واضحة للمدير', triggers: ['إحصائيات', 'احصائيات', 'تقرير', 'تقارير', 'رسم', 'رسوم', 'بياني', 'مبيعات', 'لوحة', 'داشبورد', 'chart'], builtin: true,
-    body: '# مهارة لوحات الإحصائيات\n- ابدأ بـ ٣–٤ بطاقات أرقام رئيسية (الإجمالي، اليوم، قيد الانتظار، المكتمل) محسوبة من البيانات الفعلية.\n- استخدم `UI.chart` (أعمدة / خط / دائرة) إن وُجد في عقد البيانات، أو أشرطة تقدّم نظيفة إن لم تتوفر بيانات كافية.\n- تعامل مع الحالة الفارغة بلطف (اعرض صفراً أو رسالة لطيفة بدل NaN أو قسمة على صفر).\n- أضف فلتر فترة زمنية بسيط (اليوم / الأسبوع / الكل) عند الحاجة.' }
+  { id: 'world-class-ui', name: 'world-class-ui', title: 'تصميم عالمي احترافي', cat: 'design', builtin: true,
+    desc: 'هيكل بصري منظم بأقسام واضحة، حركات دخول ناعمة، بطاقات وإحصائيات، ووضع داكن سليم بمتغيرات الألوان',
+    triggers: ['تصميم', 'احترافي', 'أفخم', 'فخم', 'جميل', 'شكل', 'واجهة', 'حسّن', 'حسن الشكل', 'عصري', 'حركات', 'انيميشن', 'ui', 'design'],
+    brief: 'صمّم الشاشة بمستوى عالمي: ابدأ بـ hero أو title+subtitle، ثم أقسام بعنوان section-title لكل مجموعة، بطاقات card/stat منظمة في grid2، أيقونة Lucide لكل عنصر، حالة فارغة UI.empty وتحميل UI.skeleton. للحركة أضف حقل css بحركة دخول قصيرة (opacity+translateY ≤ .4s) متدرجة بـ animation-delay، واحترم prefers-reduced-motion. الألوان بالمتغيرات فقط (var(--primary) var(--surface) var(--text2) أو color-mix معها) فأي hex يُحذف تلقائياً.',
+    body: '# تصميم عالمي احترافي\n## الهيكل (من الأعلى للأسفل)\n1. رأس الشاشة: `hero` بتدرج الهوية لشاشات الرئيسية، أو `title` + `subtitle` للشاشات الداخلية. داخل hero نص أبيض فقط.\n2. ملخص سريع: ٢–٤ بطاقات `stat` داخل `grid2` بأرقام حقيقية محسوبة من DB (لا أرقام ثابتة).\n3. أقسام: كل مجموعة محتوى تحت `section` بعنوان `section-head` فيه `section-title` ورابط «الكل» عند الحاجة.\n4. قوائم: `list` > `item` (item-icon أو item-thumb + item-body فيه item-title وitem-sub) أو بطاقات `card tap`.\n5. إجراء رئيسي واحد واضح: `btn btn-primary` أو `fab` للإضافة.\n## المسافات والطباعة\n- مسافات من سلّم ثابت (4/8/12/16/24px)، ولا عرض ثابت بالبكسل للنصوص، ولا white-space:nowrap.\n- عنوان واحد كبير لكل شاشة، ونص ثانوي بـ `muted`.\n## الحركة (حقل css في App.screen)\n```css\n.in{animation:rise .38s cubic-bezier(.2,.8,.2,1) both}\n@keyframes rise{from{opacity:0;transform:translateY(10px)}}\n@media (prefers-reduced-motion:reduce){.in{animation:none}}\n```\nثم `<div class="card in" style="animation-delay:${i*50}ms">` للعناصر المتتالية (حد أقصى ٨ عناصر متدرجة).\n- ضغطة: `.tap:active{transform:scale(.98)}` فقط، بلا حركات ثقيلة أو مستمرة.\n## الألوان والوضع الداكن\n- فقط: var(--primary) var(--primary-dark) var(--primary-soft) var(--accent) var(--on-primary) var(--text) var(--text2) var(--surface) var(--surface2) var(--border)، أو `color-mix(in srgb, var(--primary) 20%, var(--surface))`.\n- ممنوع hex وurl() وposition:fixed في css (تُحذف تلقائياً).\n## حالات لا تُنسى\n- تحميل: `UI.skeleton(3)` في render ثم الاستبدال في mount.\n- فارغ: `UI.empty(icon, عنوان, وصف, زر إجراء)`.\n- خطأ حفظ: `UI.toast(رسالة عربية, \'error\')`.\n- لا إيموجي؛ أيقونات Lucide فقط مع `UI.icons()` تلقائياً.' },
+  { id: 'app-shell-sections', name: 'app-shell-sections', title: 'الأقسام الأساسية: الرئيسية والإحصائيات والإعدادات وحول', cat: 'design', builtin: true,
+    desc: 'تطبيق متكامل كالمنتجات الحقيقية: رئيسية، إحصائيات، إعدادات بخيارات تُحفظ، ملف شخصي، وشاشة «حول» بنسخة وتواصل',
+    triggers: ['إعدادات', 'اعدادات', 'حول', 'عن التطبيق', 'ملف شخصي', 'حسابي', 'بروفايل', 'قائمة جانبية', 'درج', 'إحصائيات', 'تواصل معنا', 'settings', 'about', 'profile'],
+    brief: 'غطِّ أقسام المنتج الحقيقي: الإعدادات تحفظ خياراتها في Store (التنبيهات، حجم الخط، اللغة إن وُجدت) وتطبّقها فوراً، «حول» فيها اسم التطبيق والنسخة ووصف قصير وأزرار تواصل (Device.whatsapp / Device.share / تقييم)، والملف الشخصي يعرض Auth.user مع إحصائيات المستخدم من DB وزر خروج بـ UI.confirm.',
+    body: '# الأقسام الأساسية لكل تطبيق احترافي\n## الإعدادات\n- مجموعات بعناوين section-title: «التنبيهات»، «العرض»، «البيانات»، «عن التطبيق».\n- كل خيار صف `item` فيه أيقونة وعنوان ووصف قصير ومفتاح أو `seg` على الطرف.\n- احفظ بـ `Store.set(\'settings\', {...})` واقرأ بـ `Store.get(\'settings\', {notify:true, size:\'m\'})` وطبّق الخيار فوراً مع `UI.toast(\'تم الحفظ\', \'success\')`.\n- «مسح بياناتي المحلية» خلف `await UI.confirm(\'متأكد؟\', \'مسح\', true)`.\n## الملف الشخصي\n- بطاقة رأس: avatar بالحرف الأول من `Auth.user.name` + الاسم + البريد.\n- إحصائيات المستخدم من DB بحقل userId (عدد طلباته، تقدّمه، مفضلته) في stat داخل grid2.\n- زر خروج: `if (await UI.confirm(\'تسجيل الخروج؟\', \'خروج\', true)) Auth.signOut()`.\n## حول التطبيق\n- أيقونة التطبيق في دائرة بلون الهوية، الاسم، «الإصدار 1.0»، وصف من جملتين.\n- أزرار: مشاركة التطبيق `Device.share({text})`، تواصل واتساب `Device.whatsapp(phone, text)` إن ذكر صاحب التطبيق رقماً، وسياسة الخصوصية كنص UI.rich.\n## الإحصائيات\n- استخدم مهارة charts-dashboard: بطاقات أرقام ثم `UI.chart` ثم قائمة أحدث العناصر.\n## التنقّل\n- القائمة السفلية من ٢ إلى ٤ شاشات أساسية (nav:true)، والإعدادات وحول تُفتح من الملف الشخصي أو أيقونة في رأس الرئيسية بـ `App.go`.' },
+  { id: 'arabic-rtl-design', name: 'arabic-rtl-design', title: 'تصميم عربي RTL احترافي', cat: 'design', builtin: true,
+    desc: 'قواعد RTL، خصائص CSS المنطقية، أرقام وتواريخ واضحة، ونص إنجليزي سليم داخل العربي',
+    triggers: ['rtl', 'عربي', 'اتجاه', 'خط', 'ألوان', 'الوان', 'بطاق', 'زر', 'أرقام', 'تاريخ'],
+    brief: 'RTL سليم: خصائص منطقية (margin-inline-start, inset-inline-end) لا left/right، الأيقونات الاتجاهية (أسهم الرجوع) معكوسة، أرقام عبر UI.num/UI.money وتواريخ عبر UI.date/UI.ago، وأي نص إنجليزي أو كود داخل العربي بكلاس ltr، وأزرار لا تقل عن 44px.',
+    body: '# مهارة التصميم العربي RTL\n- استخدم خصائص منطقية (`margin-inline-start`، `padding-inline-end`، `inset-inline-start`) بدل left/right.\n- كل أيقونة اتجاهية (رجوع، سهم، chevron) تُعكس: سهم الرجوع في RTL هو `arrow-right`.\n- الأرقام: `UI.num(n)` و`UI.money(n)` و`UI.short(n)` (أرقام غربية واضحة)، والتواريخ `UI.date` و`UI.time` و`UI.ago`.\n- النص الإنجليزي أو البريد أو الكود داخل العربي: `<span class="ltr">...</span>`.\n- حجم أي زر قابل للضغط لا يقل عن 44px، والتباين واضح.\n- حافظ على هوية التطبيق ومتغيرات `:root` الموجودة، ولا خطوط CDN أو مكتبات خارجية.' },
+  { id: 'charts-dashboard', name: 'charts-dashboard', title: 'لوحات الإحصائيات والرسوم البيانية', cat: 'data', builtin: true,
+    desc: 'بطاقات أرقام رئيسية، UI.chart (أعمدة، خط، دائرة)، فلتر فترة، وحالات فارغة بلا NaN',
+    triggers: ['إحصائيات', 'احصائيات', 'تقرير', 'تقارير', 'رسم', 'رسوم', 'بياني', 'مبيعات', 'لوحة', 'داشبورد', 'أرباح', 'chart', 'dashboard'],
+    brief: 'لوحة إحصائيات: ٣–٤ بطاقات stat من بيانات DB الفعلية، ثم UI.chart مناسب (bar للمقارنة، line للتطور عبر الأيام، donut للنسب)، فلتر seg (اليوم/الأسبوع/الكل) يعيد الحساب، وحماية من القسمة على صفر (اعرض 0 لا NaN).',
+    body: '# مهارة لوحات الإحصائيات\n- ابدأ بـ ٣–٤ بطاقات `stat` (الإجمالي، اليوم، قيد الانتظار، المكتمل) محسوبة من `DB.list` أو `Data.X.mine()`.\n- الرسم: `UI.chart({ type: \'line\', labels: days, values: totals, format: \'money\', title: \'المبيعات آخر ٧ أيام\' })`.\n  - bar للمقارنة بين فئات، line للتطور عبر الزمن، donut للنسب (حتى ٦ أجزاء).\n- تجميع حسب اليوم: `const k = new Date(x.createdAt).toISOString().slice(0,10)`.\n- فلتر فترة: `<div class="seg"><button data-act="range" data-id="7" class="active">أسبوع</button>...</div>` وأعد الحساب والرسم في mount.\n- الحالة الفارغة: اعرض صفراً أو `UI.empty`، ولا تقسم على صفر (`total ? done/total : 0`).\n- النسب المئوية: `Math.round(x * 100) + \'%\'` مع شريط `progress`.' },
+  { id: 'search-filter-lists', name: 'search-filter-lists', title: 'القوائم والبحث والفلترة والترتيب', cat: 'data', builtin: true,
+    desc: 'بحث فوري، شرائح فلترة، ترتيب، عدّاد نتائج، وحالة «لا نتائج» مفيدة',
+    triggers: ['بحث', 'ابحث', 'فلتر', 'تصفية', 'ترتيب', 'تصنيف', 'تصنيفات', 'قائمة', 'قوائم', 'فئات', 'search', 'filter'],
+    brief: 'القوائم الكبيرة: حمّل البيانات مرة في mount، ثم بحث فوري بحقل search (تطبيع العربية: أ/إ/آ→ا، ة→ه) وشرائح chip للتصنيف وseg للترتيب، كلها تعيد رسم القائمة محلياً بلا طلب جديد، مع عدّاد «X نتيجة» وحالة فارغة خاصة بالبحث فيها زر «مسح البحث».',
+    body: '# مهارة القوائم والبحث والفلترة\n```javascript\nconst norm = s => String(s||\'\').toLowerCase().replace(/[أإآ]/g,\'ا\').replace(/ة/g,\'ه\').replace(/ى/g,\'ي\');\nlet all = await DB.list(\'items\', { orderBy: [\'createdAt\',\'desc\'] }), q = \'\', cat = \'all\', sort = \'new\';\nconst draw = () => {\n  let l = all.filter(x => (cat === \'all\' || x.category === cat) && norm(x.title + \' \' + (x.desc||\'\')).includes(norm(q)));\n  if (sort === \'price\') l.sort((a,b) => (a.price||0) - (b.price||0));\n  el.querySelector(\'#count\').textContent = UI.num(l.length) + \' نتيجة\';\n  el.querySelector(\'#list\').innerHTML = l.length ? l.map(row).join(\'\') : UI.empty(\'search-x\', \'لا نتائج\', \'جرّب كلمة أخرى\', \'<button class="btn btn-outline btn-sm" data-act="clear">مسح البحث</button>\');\n};\nApp.on(el, \'input\', \'#q\', (e, t) => { q = t.value; draw(); });\n```\n- الشرائح: `<div class="scroll-x"><button class="chip active" data-act="cat" data-id="all">الكل</button>...</div>` من قيم البيانات الفعلية.\n- القوائم الطويلة: اعرض أول ٣٠ ثم زر «عرض المزيد».\n- القوائم التي تخص دوراً تستخدم `Data.X.visible()` بدل DB.list.' },
+  { id: 'free-live-data', name: 'free-live-data', title: 'بيانات حية من مصادر مجانية بلا مفتاح', cat: 'features', builtin: true,
+    desc: 'الطقس، مواقيت الصلاة، القرآن، أسعار الصرف، الدول والعطلات عبر Net.get مع تخزين مؤقت ووضع بلا إنترنت',
+    triggers: ['طقس', 'حرارة', 'أمطار', 'مواقيت', 'صلاة', 'أذان', 'قرآن', 'سورة', 'آية', 'عملة', 'عملات', 'صرف', 'دولار', 'دول', 'عطلات', 'مباشر', 'حي', 'weather', 'quran'],
+    brief: 'للبيانات الحية استخدم await Net.get(url, {ttl}) داخل try/catch مع UI.skeleton أثناء التحميل ورسالة لطيفة عند انقطاع الإنترنت. مصادر مجانية بلا مفتاح: Open-Meteo للطقس، api.aladhan.com للمواقيت، api.alquran.cloud للقرآن، open.er-api.com للعملات، restcountries.com للدول، date.nager.at للعطلات. لا مفاتيح API داخل الكود أبداً.',
+    body: '# بيانات حية مجانية بلا مفتاح\nكل الطلبات بـ `await Net.get(url, { ttl: ثواني })` داخل `try/catch`، مع skeleton أثناء التحميل ورسالة لطيفة عند الفشل وزر «إعادة المحاولة».\n## المصادر (روابط مجرّبة)\n- الطقس: `https://api.open-meteo.com/v1/forecast?latitude=15.6&longitude=32.5&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_sum&timezone=auto` (ttl 1800). البحث عن مدينة: `https://geocoding-api.open-meteo.com/v1/search?name=الخرطوم&count=3&language=ar`.\n- مواقيت الصلاة: `https://api.aladhan.com/v1/timingsByCity?city=Khartoum&country=Sudan&method=5` ← `data.timings.Fajr` ... و`data.date.hijri` (ttl 21600).\n- القرآن: قائمة السور `https://api.alquran.cloud/v1/surah`، سورة `https://api.alquran.cloud/v1/surah/36/quran-uthmani` ← `data.ayahs[].text` (ttl 604800).\n- العملات: `https://open.er-api.com/v6/latest/USD` ← `rates.SDG` (ttl 43200).\n- الدول: `https://restcountries.com/v3.1/name/sudan?fields=name,capital,currencies,flags,translations`.\n- العطلات: `https://date.nager.at/api/v3/PublicHolidays/2027/EG`.\n## قواعد\n- اعرض «آخر تحديث» بـ `UI.ago` وزر تحديث.\n- لا تضع أي مفتاح API في الكود؛ إن احتاجت الخدمة مفتاحاً فهي خارج هذه المهارة.\n- إن ثبّت صاحب الحساب إضافة الأداة المقابلة (مثل plg_quran_surah) فجرّبها أولاً لتعرف شكل الرد قبل كتابة الشاشة.' },
+  { id: 'shop-cart-orders', name: 'shop-cart-orders', title: 'المتجر والسلة والطلبات', cat: 'money', builtin: true,
+    desc: 'سلة بكميات وإجمالي صحيح، دفع Pay.checkout، وصفحة «طلباتي» بحالات واضحة',
+    triggers: ['متجر', 'سلة', 'منتج', 'منتجات', 'طلب', 'طلبات', 'شراء', 'اشتري', 'كمية', 'سوق', 'بيع', 'shop', 'cart'],
+    brief: 'المتجر: السلة في Store بشكل ثابت { items:[{id,title,price,qty}] } تكتبها شاشة المنتج وتقرؤها السلة، كميات بأزرار qty، الإجمالي = مجموع Number(price)*qty بـ UI.money، الدفع بـ await Pay.checkout({amount,title,items}) ثم تفريغ السلة والانتقال لـ «طلباتي» التي تعرض orders بحقل userId مع شارة حالة عربية.',
+    body: '# المتجر والسلة والطلبات\n- شكل السلة ثابت في كل الشاشات: `Store.get(\'cart\', { items: [] })` و`items: [{ id, title, price, qty, image }]`.\n- إضافة: إن وُجد المنتج زد qty وإلا أضفه، ثم `UI.toast(\'أُضيف للسلة\', \'success\')` وحدّث شارة العدد.\n- الإجمالي: `items.reduce((s, x) => s + Number(x.price) * Number(x.qty), 0)` واعرضه `UI.money(total)`.\n- الكمية: أزرار `qty` (+ / −) والحذف عند الصفر بتأكيد.\n- الدفع: `const id = await Pay.checkout({ amount: total, title: \'طلب من \' + appName, items })` ← إن رجع id فرّغ السلة و`App.go(\'/orders\')`.\n- «طلباتي»: `DB.list(\'orders\', { where: [\'userId\', \'==\', Auth.user.uid], orderBy: [\'createdAt\', \'desc\'] })` أو `Data.orders.mine()` مع شارة حالة (badge-warning قيد المراجعة، badge-success مؤكد، badge-error ملغي) عبر `Data.label(status)`.\n- السلة الفارغة: `UI.empty(\'shopping-cart\', \'سلتك فارغة\', \'\', زر «تسوّق الآن»)`.' },
+  { id: 'bankak-payments', name: 'bankak-payments', title: 'دفع بنكك والتحقق من الإيصال', cat: 'money', builtin: true,
+    desc: 'تدفق تحويل بنكك (Bankak)، رقم العملية، صورة الإيصال، ومراجعة الإدارة',
+    triggers: ['بنكك', 'bankak', 'دفع', 'تحويل', 'إيصال', 'ايصال', 'فاتورة', 'سداد', 'إشعار'],
+    brief: 'دفع بنكك: استخدم Pay.checkout الجاهز (إرفاق الإشعار أو الدفع عند الاستلام)، والطلب يبقى بحالة pending حتى يؤكده صاحب التطبيق من لوحة الإدارة، مع شارة حالة عربية وسبب الرفض إن وُجد، ومنع الضغط المزدوج بـ UI.busy.',
+    body: '# مهارة الدفع عبر بنكك (Bankak)\n- الأسهل والأضمن: `await Pay.checkout({ amount, title, items })` الجاهز (بنكك بإرفاق الإشعار، أو عند الاستلام).\n- إن احتجت شاشة خاصة: اعرض اسم صاحب الحساب ورقمه مع زر نسخ، واطلب رقم العملية وصورة الإيصال `await Device.photo({ camera: false })`.\n- احفظ الطلب بحالة `pending` ولا تحوّله إلى `paid` إلا من دور الإدارة.\n- امنع تكرار رقم العملية إن أمكن، وعطّل زر الإرسال أثناء الحفظ بـ `UI.busy(btn, true)`.\n- شارة حالة واضحة بالعربية (قيد المراجعة / مؤكد / مرفوض) مع سبب الرفض.' },
+  { id: 'booking-atomic', name: 'booking-atomic', title: 'أنظمة الحجز والمواعيد', cat: 'features', builtin: true,
+    desc: 'منع الحجز المزدوج، إخفاء المواعيد المحجوزة، وحالات الموعد الكاملة',
+    triggers: ['حجز', 'موعد', 'مواعيد', 'عيادة', 'طاولة', 'توقيت', 'متاح', 'سعة', 'صالون', 'booking'],
+    brief: 'الحجز: اعرض فقط الأوقات غير المحجوزة لنفس المزوّد والتاريخ (تجاهل الملغاة، واستخدم Data.X.tally لعدّ حجوزات الآخرين)، تحقق من الحقول قبل الحفظ، حالات new ← confirmed ← done أو cancelled، وعطّل زر التأكيد أثناء الحفظ.',
+    body: '# مهارة أنظمة الحجز\n- اعرض فقط الأوقات غير المحجوزة لنفس المزوّد والتاريخ (تجاهل الملغاة). لعدّ حجوزات المستخدمين الآخرين استخدم `await Data.X.tally(\'slotId\', id)` لا DB.list.\n- تحقق قبل الحفظ من الحقول الأساسية (اليوم، الوقت، الهاتف، الاسم).\n- خط زمني واضح للحالات: `new` ← `confirmed` ← `done` أو `cancelled`، والعرض بـ `Data.label`.\n- امنع الضغط المزدوج بـ `UI.busy(btn, true)` حتى ينتهي الحفظ.\n- تذكير بالموعد: `await Device.notify(\'تذكير\', \'موعدك بعد ساعة\', time - 3600000)`.\n- القوائم التي تعرض حجوزات الآخرين تعتمد على `Data.X.visible()`.' },
+  { id: 'forms-ux', name: 'forms-ux', title: 'النماذج والتحقق السلس', cat: 'features', builtin: true,
+    desc: 'حقول واضحة، رسائل خطأ عربية محددة، منع الإرسال الناقص، وتغذية راجعة فورية',
+    triggers: ['نموذج', 'حقل', 'إضافة', 'اضافة', 'تعديل', 'تسجيل', 'استمارة', 'تحقق', 'form'],
+    brief: 'النماذج: field > label + input بنوع مناسب (tel, number, date)، تحقق قبل الحفظ برسالة عربية محددة بجانب الحقل، Number() لكل رقم، UI.busy أثناء الحفظ، ثم toast نجاح والانتقال أو إعادة رسم القائمة فوراً.',
+    body: '# مهارة النماذج والتحقق\n- لكل حقل `field` فيه `label` و`input` بنوع مناسب (`tel`، `number`، `date`، `time`، `email`).\n- تحقّق قبل الحفظ وأعطِ رسالة خطأ عربية تشرح المطلوب بالضبط («رقم الهاتف ١٠ أرقام»).\n- حوّل القيم الرقمية صراحةً بـ `Number(...)` قبل الحساب أو الحفظ.\n- `UI.busy(btn, true)` أثناء الحفظ ثم `UI.busy(btn, false)` في finally.\n- بعد النجاح: `UI.toast(\'تم الحفظ\', \'success\')` ثم `App.go` للشاشة المناسبة أو أعد رسم القائمة.\n- النماذج الطويلة: قسّمها لأقسام بعناوين أو خطوات مع شريط `progress`.' },
+  { id: 'performance-offline', name: 'performance-offline', title: 'الأداء والعمل على أجهزة ضعيفة', cat: 'quality', builtin: true,
+    desc: 'تقليل إعادة الرسم، حالات تحميل واضحة، ومعالجة انقطاع الإنترنت',
+    triggers: ['بطيء', 'أداء', 'انترنت', 'إنترنت', 'أوفلاين', 'تخزين', 'سريع', 'خفيف', 'يعلق'],
+    brief: 'الأداء: حمّل البيانات مرة في mount وارسم محلياً عند الفلترة، اعرض skeleton أثناء التحميل، غلّف كل طلب بـ try/catch مع toast عربي عند انقطاع الشبكة، ونظّف أي مؤقت بـ App.onLeave.',
+    body: '# مهارة الأداء والأجهزة الضعيفة\n- تجنّب الحركات المستمرة والمكتبات الثقيلة والصور الضخمة؛ الصور بـ `loading="lazy"`.\n- حمّل البيانات مرة واحدة في mount، والبحث والفلترة على المصفوفة المحمّلة.\n- اعرض حالة تحميل (`UI.skeleton`) وحالة فارغة مفيدة بزر إجراء.\n- غلّف القراءة والحفظ بـ `try/catch` وأظهر `UI.toast` عربياً واضحاً عند انقطاع الشبكة بدل الفشل الصامت.\n- أي `setInterval` يُنظَّف بـ `App.onLeave(() => clearInterval(t))`.\n- `DB.watch` للتحديث الحي فقط حيث يلزم (دردشة، تتبع طلب).' },
+  { id: 'security-roles', name: 'security-roles', title: 'الأمان وعزل الأدوار والبيانات', cat: 'quality', builtin: true,
+    desc: 'حماية شاشات الإدارة، منع كشف بيانات الآخرين، وتجنّب XSS والأسرار في الكود',
+    triggers: ['أمان', 'امان', 'صلاحية', 'دور', 'أدوار', 'إدارة', 'ادارة', 'مشرف', 'حماية', 'خصوصية'],
+    brief: 'الأمان: UI.esc لكل نص من البيانات، لا مفاتيح أو كلمات مرور في الكود، قوائم الأدوار بـ Data.X.visible() وبيانات المستخدم بحقل userId، وتحقق Roles.is قبل أزرار التعديل والحذف والموافقة.',
+    body: '# مهارة الأمان والأدوار\n- لا تضع مفاتيح سرية أو كلمات مرور ثابتة داخل كود الشاشات (حارس الجودة يرفضها).\n- تحقّق من الدور (`Roles.is(\'admin\')` أو `Roles.current()`) قبل عرض أزرار التعديل والحذف والموافقة.\n- `UI.esc` إلزامي لكل نص قادم من المستخدم أو البيانات، ولا HTML خام غير موثوق.\n- القوائم المشتركة تستخدم `Data.X.visible()` حتى تحترم قواعد الخصوصية، وبيانات المستخدم تُقرأ بفلتر `userId == Auth.user.uid`.\n- لا تلغِ تسجيل الدخول في تطبيق متعدد الأدوار.' }
 ];
 
 var BUILTIN_PLUGINS = [
-  { id: 'quality-guard', name: 'حارس الجودة والأمان', desc: 'قواعد صارمة وفحوصات تلقائية قبل وبعد كل تعديل (مضاد XSS، منع TODO الفارغ، فحص النصوص)', version: '1.0', builtin: true, on: true,
-    rules: ['لا تترك أزراراً بلا معالج حدث (onclick/data-act)', 'لا تقسم على متغير قد يكون صفراً بدون حماية (NaN)', 'تعامل مع الحالات الفارغة برسالة عربية واضحة'],
+  { id: 'quality-guard', name: 'حارس الجودة والأمان', icon: 'shield', c: '#EF4444', desc: 'يرفض الكود الخطِر والأسرار المكشوفة، وينبّه على ما يخالف عقد بانِي قبل حفظ أي تعديل', version: '2.0', builtin: true, on: true,
+    rules: ['لا تترك أزراراً بلا معالج حدث (App.on مع data-act)', 'لا تقسم على متغير قد يكون صفراً بدون حماية (NaN)', 'تعامل مع الحالات الفارغة برسالة عربية واضحة', 'لا مفاتيح API ولا كلمات مرور داخل الكود أبداً'],
     checks: [
       { type: 'forbid', pattern: '\\beval\\s*\\(', message: 'ممنوع استخدام eval() لأسباب أمنية' },
       { type: 'forbid', pattern: 'new\\s+Function\\s*\\(', message: 'ممنوع استخدام new Function() لأسباب أمنية' },
+      { type: 'forbid', pattern: 'document\\.write\\s*\\(', message: 'ممنوع document.write: يمسح الصفحة' },
+      { type: 'forbid', pattern: 'AIza[0-9A-Za-z_\\-]{35}|\\bsk-(?:ant-|proj-)?[A-Za-z0-9_\\-]{24,}|\\bghp_[A-Za-z0-9]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----', flags: '', message: 'مفتاح سري مكشوف داخل الكود: احذفه فوراً' },
+      { type: 'warn', pattern: '(?:^|[^.\\w$])(?:alert|prompt|confirm)\\s*\\(', message: 'استخدم UI.toast أو await UI.confirm بدل alert/confirm/prompt' },
+      { type: 'warn', pattern: '\\sonclick\\s*=', message: 'اربط الأحداث بـ App.on و data-act بدل onclick' },
       { type: 'warn', pattern: 'TODO|FIXME|placeholder_logic', message: 'يوجد نص TODO غير مكتمل في الكود' }
     ] },
-  { id: 'sudan-ready', name: 'حزمة الجاهزية للسودان', desc: 'تذكير تلقائي بالخدمات المتاحة في السودان وتجنب Cloudflare/Cloudinary ووضع العملات المحلية', version: '1.0', builtin: true, on: false,
-    rules: ['لا تقترح Cloudflare Workers أو Cloudinary (محجوبة في السودان)', 'ادعم بنكك (Bankak) للمدفوعات المحلية وجنيه سوداني (ج.س) عند الحاجة', 'تجنب الاعتماد على خطوط أو ملفات CDN خارجية'],
+  { id: 'design-polish', name: 'المصمّم الاحترافي', icon: 'palette', c: '#6D5DF6', desc: 'يفرض مستوى التصميم العالمي: أقسام منظمة، حركات ناعمة، ألوان الهوية فقط، ويحمّل مهارة التصميم تلقائياً', version: '1.0', builtin: true, on: true,
+    skills: ['world-class-ui'],
+    rules: ['كل شاشة تبدأ بـ hero أو title واضح، وكل مجموعة تحت section-title', 'حركات الدخول قصيرة ومتدرجة وتحترم prefers-reduced-motion', 'الألوان بمتغيرات الهوية فقط ليعمل الوضع الداكن'],
+    checks: [
+      { type: 'warn', pattern: 'css\\s*:\\s*`[^`]*#[0-9a-fA-F]{3,8}\\b', message: 'لون hex داخل css سيُحذف تلقائياً: استخدم var(--primary) أو color-mix' },
+      { type: 'warn', pattern: '[\\u{1F300}-\\u{1FAFF}\\u{2600}-\\u{27BF}]', flags: 'u', message: 'إيموجي داخل الواجهة: استخدم أيقونة Lucide بدلها' },
+      { type: 'warn', pattern: '<style[\\s>]', message: 'لا تكتب وسم <style>: ضع التصميم في حقل css للشاشة' }
+    ] },
+  { id: 'data-integrity', name: 'سلامة البيانات', icon: 'database', c: '#0EA5E9', desc: 'يمنع ضياع بيانات المستخدم بين الشاشات: كل تقدّم ومفضلة وطلب في DB بحقل userId لا في Store', version: '1.0', builtin: true, on: true,
+    rules: ['بيانات المستخدم (تقدّم، مفضلة، طلبات، حجوزات، نتائج) في مجموعة DB بحقل userId لا في Store', 'كل حفظ بـ await داخل try/catch مع رسالة عربية عند الفشل', 'قيم status من عقد الخطة حرفياً، والعرض بـ Data.label'],
+    checks: [
+      { type: 'warn', pattern: 'Store\\.set\\(\\s*[\'"`](?:progress|favorites|favs|orders|bookings|results|scores|history)[\'"`]', message: 'بيانات المستخدم في Store تضيع بين الأجهزة والشاشات: احفظها في DB بحقل userId' },
+      { type: 'warn', pattern: 'status\\s*:\\s*[\'"`][\\u0600-\\u06FF]', message: 'قيمة status بالعربي: اكتب القيمة الإنجليزية من العقد واعرضها بـ Data.label' }
+    ] },
+  { id: 'accessibility', name: 'سهولة الاستخدام للجميع', icon: 'users', c: '#0BBF8A', desc: 'نصوص بديلة للصور، أزرار واضحة بحجم مناسب، وتباين مريح لكبار السن وضعاف البصر', version: '1.0', builtin: true, on: true,
+    rules: ['كل صورة لها alt يصفها بالعربي', 'الأزرار بالأيقونة فقط لها aria-label عربي', 'لا يقل أي هدف ضغط عن 44px ولا خط عن 13px'],
+    checks: [
+      { type: 'warn', pattern: '<img(?![^>]*\\balt=)[^>]*>', message: 'صورة بلا alt: أضف وصفاً عربياً قصيراً' }
+    ] },
+  { id: 'sudan-ready', name: 'حزمة الجاهزية للسودان', icon: 'map-pin', c: '#F59E0B', desc: 'تذكير بالخدمات المتاحة في السودان، والدفع ببنكك والجنيه السوداني، وتجنب المحجوب', version: '1.1', builtin: true, on: false,
+    rules: ['لا تقترح Cloudflare Workers أو Cloudinary داخل التطبيق المبني (قد تُحجب في السودان)', 'ادعم بنكك (Bankak) للمدفوعات المحلية والجنيه السوداني (ج.س)', 'تجنب الاعتماد على خطوط أو ملفات CDN خارجية'],
     checks: [
       { type: 'warn', pattern: 'cloudinary\\.com|workers\\.dev', message: 'هذا الرابط قد لا يعمل من السودان (تجنّب Cloudflare/Cloudinary)' }
     ] },
-  { id: 'multi-agent-pro', name: 'وضع الوكلاء المتعددين', desc: 'يشجّع المساعد على تفويض الاستكشاف والتخطيط والمراجعة لوكلاء فرعيين بسياق نظيف', version: '1.0', builtin: true, on: true,
+  { id: 'multi-agent-pro', name: 'وضع الوكلاء المتعددين', icon: 'users', c: '#64748B', desc: 'يشجّع المساعد على تفويض الاستكشاف والتخطيط والمراجعة لوكلاء فرعيين بسياق نظيف', version: '1.0', builtin: true, on: true,
     rules: ['في المهام التي تمس أكثر من شاشتين: ابدأ بتفويض delegate للـ explorer أو architect ثم عدّل ثم استدعِ reviewer عند اللزوم'],
     checks: [] }
 ];
@@ -2776,7 +2995,16 @@ function parseSkillMd(raw, fallbackId){
   }
   var id = String(meta.name || fallbackId || 'skill-' + Date.now().toString(36)).toLowerCase().replace(/[^a-z0-9_-]/g, '-').slice(0, 64) || ('skill-' + Date.now().toString(36));
   var trig = meta.triggers ? String(meta.triggers).split(/[،,]/).map(function(x){ return x.trim(); }).filter(Boolean) : [];
-  return { id: id, name: id, title: meta.title || meta.name || id, desc: String(meta.description || body.split('\n')[0] || 'مهارة مخصصة').slice(0, 220), triggers: trig, body: body.slice(0, 12000), on: true, builtin: false };
+  var desc = String(meta.description || body.split('\n')[0] || 'مهارة مخصصة').slice(0, 220);
+  return { id: id, name: id, title: meta.title || meta.name || id, desc: desc, cat: SK_CATS[meta.category] ? meta.category : undefined, brief: meta.brief ? String(meta.brief).slice(0, 650) : undefined,
+    triggers: trig.length ? trig.slice(0, 20) : skDeriveTriggers(desc + ' ' + id.replace(/-/g, ' ')), body: body.slice(0, 12000), on: true, builtin: false };
+}
+// مهارات المعيار المفتوح لا تحمل triggers: نستخرج كلمات مفتاحية من الوصف حتى تُفعَّل تلقائياً عند الحاجة
+var SK_STOP = 'when use used using this that with from your about into will should skill skills helps help like such also only must have more than then them they their when what which where while عند هذه هذا التي الذي التطبيق تطبيق استخدم يستخدم لكل على إلى الى عن من في مع كما او أو ثم حتى بعد قبل عندما كيف ماذا لماذا مهارة المهارة'.split(' ');
+function skDeriveTriggers(text){
+  var seen = {}, out = [];
+  String(text || '').toLowerCase().split(/[^\u0600-\u06FFa-z0-9]+/).forEach(function(w){ if (w.length >= 4 && SK_STOP.indexOf(w) < 0 && !seen[w] && out.length < 8) { seen[w] = 1; out.push(w); } });
+  return out;
 }
 
 function skCfg(){ try { return JSON.parse(localStorage.getItem('bskills_cfg') || '{}'); } catch(e){ return {}; } }
@@ -2785,7 +3013,7 @@ function skUserList(){ try { var l = JSON.parse(localStorage.getItem('bskills') 
 function skUserSave(l){ try { localStorage.setItem('bskills', JSON.stringify(l)); } catch(e){} skillsBadge(); }
 function skAll(){
   var off = skCfg().off || {};
-  return BUILTIN_SKILLS.map(function(s){ return Object.assign({}, s, { on: off[s.id] !== true }); }).concat(skUserList().map(function(s){ return Object.assign({}, s, { on: s.on !== false }); }));
+  return BUILTIN_SKILLS.map(function(s){ return Object.assign({}, s, { on: off[s.id] !== true }); }).concat(skUserList().map(function(s){ return Object.assign({}, s, { on: s.on !== false, triggers: (s.triggers || []).length ? s.triggers : skDeriveTriggers(s.desc + ' ' + String(s.id).replace(/-/g, ' ')) }); }));
 }
 function skActive(){ return skAll().filter(function(s){ return s.on; }); }
 
@@ -2803,20 +3031,40 @@ function agCfg(){
 }
 function agCfgSet(k, v){ var c = agCfg(); c[k] = !!v; try { localStorage.setItem('bagent_cfg', JSON.stringify(c)); } catch(e){} skillsBadge(); }
 
-// تفعيل تلقائي ذكي للمهارات المطابقة لكلمات طلب المستخدم (Progressive Disclosure — يرفع دقة النماذج الضعيفة جداً)
-function skAutoMatch(msg){
-  if (!agCfg().autoSkills) return [];
-  var q = String(msg || '').toLowerCase(), out = [];
-  skActive().forEach(function(s){
-    if (out.length >= 2) return;
-    if ((s.triggers || []).some(function(t){ return t && q.indexOf(String(t).toLowerCase()) > -1; })) out.push(s.id);
+// تطبيع النص العربي للمطابقة (همزات، تاء مربوطة، ألف مقصورة، تشكيل وتطويل)
+function skNorm(s){ return String(s || '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي'); }
+// درجة مطابقة مهارة لنص: الكلمات القصيرة (٣ أحرف فأقل) تُطابق ككلمة كاملة (مع «ال» اختيارياً) حتى لا تلتقط «خط» من «خطة»
+function skScore(s, q){
+  var sc = 0, W = '[\\u0600-\\u06FFa-z0-9]';
+  (s.triggers || []).forEach(function(t){
+    t = skNorm(t).trim(); if (t.length < 2) return;
+    if (t.length <= 3) { if (new RegExp('(^|[^\\u0600-\\u06FFa-z0-9])(ال|بال|وال)?' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?!' + W + ')').test(q)) sc += 2; }
+    else if (q.indexOf(t) > -1) sc += 3;
   });
-  return out;
+  String(s.name || '').split('-').forEach(function(w){ if (w.length > 3 && q.indexOf(w) > -1) sc += 1; });
+  return sc;
+}
+// أنسب المهارات لنص (حتى max)، بترتيب الدرجة
+function skMatch(text, max, pool){
+  var q = skNorm(text);
+  return (pool || skActive()).map(function(s, i){ return { id: s.id, sc: skScore(s, q), i: i }; }).filter(function(x){ return x.sc >= 2; })
+    .sort(function(a, b){ return b.sc - a.sc || a.i - b.i; }).slice(0, max || 3).map(function(x){ return x.id; });
+}
+// تفعيل تلقائي ذكي للمهارات المطابقة لكلمات طلب المستخدم (Progressive Disclosure — يرفع دقة النماذج الضعيفة جداً)
+function skAutoMatch(msg){ return agCfg().autoSkills ? skMatch(msg, 3) : []; }
+// مهارات تفرضها الإضافات المفعّلة (مثل «المصمّم الاحترافي» ← مهارة التصميم العالمي)
+function skForced(){ var out = [], act = skActive().map(function(s){ return s.id; }); plActive().forEach(function(p){ (p.skills || []).forEach(function(id){ if (act.indexOf(id) > -1 && out.indexOf(id) < 0) out.push(id); }); }); return out; }
+// خلاصة المهارات المطابقة لشاشة أثناء البناء الأول (خلاصات قصيرة فقط حفاظاً على ذاكرة النماذج الضعيفة)
+function skBuildCtx(app, s){
+  var act = skActive(), ids = skForced();
+  if (agCfg().autoSkills) skMatch((app && app.desc || '') + ' ' + (s.title || '') + ' ' + (s.purpose || ''), 3, act.filter(function(x){ return x.brief || x.body; })).forEach(function(id){ if (ids.indexOf(id) < 0 && ids.length < 4) ids.push(id); });
+  var parts = ids.map(function(id){ var k = act.filter(function(x){ return x.id === id; })[0]; return k ? '- ' + k.title + ': ' + String(k.brief || k.desc).slice(0, 650) : ''; }).filter(Boolean);
+  return parts.length ? ('\n\nمهارات بانِي المطابقة لهذه الشاشة (طبّقها):\n' + parts.join('\n')).slice(0, 2600) : '';
 }
 
 // صياغة سياق المهارات والإضافات للمساعد (المستوى ١ مضغوط دائماً، المستوى ٢ فقط للمهارات المحمّلة + مقاوم للـ compaction)
 function skillsCtx(loadedIds){
-  var active = skActive(), pls = plActive(), txt = '';
+  var active = skActive(), pls = plActive(), txt = '', forced = skForced();
   if (active.length) {
     txt += '\n\nمهارات متاحة (SKILL.md — المستوى ١، استدعِ {"tool":"skill","name":"..."} لتحميل التعليمات الكاملة فقط عند الحاجة):\n' +
       active.map(function(s){ return '- ' + s.name + ': ' + s.desc; }).join('\n');
@@ -2825,11 +3073,13 @@ function skillsCtx(loadedIds){
       txt += '\n\nتعليمات المهارات المحمّلة حالياً (تبقى محفوظة طوال الجلسة حتى بعد ضغط السياق):\n' +
         loaded.map(function(s){ return '### SKILL: ' + s.name + '\n' + s.body.slice(0, 3500); }).join('\n\n');
     }
+    var fb = active.filter(function(s){ return forced.indexOf(s.id) > -1 && loaded.indexOf(s) < 0 && s.brief; });
+    if (fb.length) txt += '\n\nمهارات تفرضها الإضافات (خلاصة؛ حمّل الكاملة عند تعديل الشكل):\n' + fb.map(function(s){ return '- ' + s.name + ': ' + s.brief; }).join('\n');
   }
   var rules = [];
   pls.forEach(function(p){ (p.rules || []).forEach(function(r){ if (r) rules.push(r); }); });
-  if (rules.length) txt += '\n\nقواعد الإضافات المفعّلة:\n- ' + rules.slice(0, 12).join('\n- ');
-  return txt.slice(0, 8000);
+  if (rules.length) txt += '\n\nقواعد الإضافات المفعّلة:\n- ' + rules.slice(0, 16).join('\n- ');
+  return txt.slice(0, 9000);
 }
 
 // تشغيل فحوصات الإضافات التصريحية بأمان تام (بدون eval)
@@ -2839,7 +3089,7 @@ function plCheckCode(js){
     (p.checks || []).forEach(function(ck){
       if (!ck || !ck.pattern) return;
       try {
-        var re = new RegExp(ck.pattern, ck.flags || 'i');
+        var re = new RegExp(ck.pattern, ck.flags != null ? ck.flags : 'i');
         if (re.test(String(js || ''))) {
           var m = '[' + p.name + '] ' + (ck.message || ck.pattern);
           if (ck.type === 'forbid') errs.push(m); else warns.push(m);
@@ -3029,23 +3279,178 @@ function runSubagent(app, key, kind, task, onLog){
 }
 
 // ════ واجهة إدارة المهارات والإضافات والوكلاء ════
+var SK_FILTER = 'all';
+function skCatOf(s){ return SK_CATS[s.cat] || { name: 'مخصصة', icon: 'book', c: '#64748B' }; }
+// عرض Markdown مختصر وآمن لتعليمات المهارة (عناوين، قوائم، كود، عريض)
+function skMd(t){
+  var out = [], inCode = false, code = [], list = null;
+  var inl = function(s){ return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>'); };
+  var close = function(){ if (list) { out.push('</' + list + '>'); list = null; } };
+  String(t || '').split('\n').forEach(function(l){
+    if (/^```/.test(l.trim())) { if (inCode) { out.push('<pre dir="ltr">' + esc(code.join('\n')) + '</pre>'); code = []; inCode = false; } else { close(); inCode = true; } return; }
+    if (inCode) { code.push(l); return; }
+    var m, x = l.trim();
+    if (!x) { close(); return; }
+    if ((m = x.match(/^#{1,3}\s+(.*)/))) { close(); out.push('<h5>' + inl(m[1]) + '</h5>'); }
+    else if ((m = x.match(/^[-•*]\s+(.*)/))) { if (list !== 'ul') { close(); out.push('<ul>'); list = 'ul'; } out.push('<li>' + inl(m[1]) + '</li>'); }
+    else if ((m = x.match(/^[0-9٠-٩]+[.)]\s+(.*)/))) { if (list !== 'ol') { close(); out.push('<ol>'); list = 'ol'; } out.push('<li>' + inl(m[1]) + '</li>'); }
+    else { close(); out.push('<p>' + inl(x) + '</p>'); }
+  });
+  if (inCode) out.push('<pre dir="ltr">' + esc(code.join('\n')) + '</pre>');
+  close(); return out.join('');
+}
+function skCount(el, n){
+  if (!el) return; var from = +(el.dataset.v || 0); el.dataset.v = n;
+  var fmt = function(v){ return v ? toAr(v) : '0'; }; // الصفر العربي «٠» يبدو نقطة
+  if (from === n || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = fmt(n); return; }
+  var t0 = performance.now(), d = 520;
+  (function f(t){ var k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(from + (n - from) * e)); if (k < 1) requestAnimationFrame(f); })(t0);
+}
+function skStats(){
+  var box = document.getElementById('skx-stats'); if (!box) return;
+  if (!box.firstChild) box.innerHTML = [['sk', 'book', 'مهارة مفعّلة'], ['pl', 'package', 'إضافة تعمل'], ['tl', 'plug', 'أداة للمساعد']].map(function(x, i){
+    return '<div class="skx-stat" style="--i:' + i + '">' + ic(x[1], 'i-sm') + '<b id="skx-n-' + x[0] + '">٠</b><span>' + x[2] + '</span></div>'; }).join('');
+  skCount(document.getElementById('skx-n-sk'), skActive().length);
+  skCount(document.getElementById('skx-n-pl'), plActive().length);
+  var mcpN = mcpActive().reduce(function(a, x){ return a + x.tools.length; }, 0);
+  skCount(document.getElementById('skx-n-tl'), mcpN);
+  if (CORE_OBJ) { CORE_OBJ.ready.then(function(){ skCount(document.getElementById('skx-n-tl'), mcpN + CORE_OBJ.plugins.list().filter(function(p){ return p.enabled; }).reduce(function(a, p){ var m = (CORE_OBJ.catalog.filter(function(c){ return c.id === p.id; })[0] || {}).provides; return a + (m ? m.tools.length : 1); }, 0)); }); }
+}
 function skillsBadge(){
   var el = document.getElementById('skills-sub'); if (!el) return;
-  var sc = skActive().length, pc = plActive().length;
-  el.textContent = toAr(sc) + ' مهارات · ' + toAr(pc) + ' إضافات · حارس النماذج مفعّل';
+  el.textContent = toAr(skActive().length) + ' مهارة · ' + toAr(plActive().length) + ' إضافات · أدوات بيانات حية بضغطة';
 }
-function openSkills(tab){ skTab(tab || 'skills'); openModal('skills-modal'); }
+function openSkills(tab){ openModal('skills-modal'); skTab(tab || 'skills'); }
+function skInd(){
+  var b = document.querySelector('#sk-tabs button.on'), ind = document.getElementById('sk-ind'); if (!b || !ind) return;
+  ind.style.width = b.offsetWidth + 'px'; ind.style.transform = 'translateX(' + b.offsetLeft + 'px)';
+}
 function skTab(t){
-  ['skills', 'plugins', 'agents', 'tools'].forEach(function(k){
-    var p = document.getElementById('sk-pane-' + k); if (p) p.hidden = k !== t;
-    var b = document.querySelector('#sk-tabs button[data-t="' + k + '"]'); if (b) b.classList.toggle('on', k === t);
+  ['skills', 'plugins', 'tools', 'agents'].forEach(function(k){
+    var p = document.getElementById('sk-pane-' + k); if (p) { p.hidden = k !== t; if (k === t) { p.classList.remove('skx-fade'); void p.offsetWidth; p.classList.add('skx-fade'); } }
+    var b = document.querySelector('#sk-tabs button[data-t="' + k + '"]'); if (b) { b.classList.toggle('on', k === t); b.setAttribute('aria-selected', k === t ? 'true' : 'false'); }
   });
+  requestAnimationFrame(skInd);
+  skStats();
   if (t === 'skills') skRender();
   if (t === 'plugins') plRender();
   if (t === 'agents') agRender();
   if (t === 'tools') tpRender();
 }
-// ── تبويب الأدوات والبحث (نواة الوكيل) ──
+window.addEventListener('resize', function(){ if (document.getElementById('skills-modal').classList.contains('on')) skInd(); });
+
+// ── تبويب المهارات ──
+function skForcedBy(id){ return plActive().filter(function(p){ return (p.skills || []).indexOf(id) > -1; }).map(function(p){ return p.name; }); }
+function skCard(s, i){
+  var c = skCatOf(s), by = skForcedBy(s.id), seenT = {}, tr = (s.triggers || []).filter(function(t){ var k = skNorm(t); if (seenT[k]) return false; seenT[k] = 1; return true; });
+  return '<div class="skx-card' + (s.on ? '' : ' dim') + '" style="--c:' + c.c + ';--i:' + Math.min(i, 10) + '">' +
+    '<div class="skx-top"><span class="skx-ico">' + ic(c.icon, 'i-sm') + '</span><div class="skx-tt"><b>' + esc(s.title) + '</b><small>' + esc(s.desc) + '</small></div>' +
+    '<label class="mcp-sw" title="تفعيل المهارة"><input type="checkbox" aria-label="تفعيل ' + esc(s.title) + '"' + (s.on ? ' checked' : '') + ' onchange="skToggle(\'' + esc(s.id) + '\',' + (!s.builtin) + ',this.checked)"><span></span></label></div>' +
+    '<div class="skx-meta"><span class="skx-pill cat">' + esc(c.name) + '</span>' + (s.builtin ? '<span class="skx-pill">مدمجة</span>' : '<span class="skx-pill mine">مهارتك</span>') +
+    (s.brief ? '<span class="skx-pill auto">' + ic('wand', 'i-xs') + 'تدخل في بناء الشاشات</span>' : '') + (by.length ? '<span class="skx-pill on">' + ic('check', 'i-xs') + 'تحمّلها: ' + esc(by[0]) + '</span>' : '') + '</div>' +
+    (tr.length ? '<div class="skx-trig"><span>تُفعّل عند:</span>' + tr.slice(0, 4).map(function(t){ return '<i>' + esc(t) + '</i>'; }).join('') + (tr.length > 4 ? '<i class="more">+' + toAr(tr.length - 4) + '</i>' : '') + '</div>' : '') +
+    '<div class="skx-foot"><button class="skx-more" onclick="skPreview(\'' + esc(s.id) + '\', this)" aria-expanded="false">' + ic('chev', 'i-sm') + 'التعليمات الكاملة</button>' +
+    (s.builtin ? '' : '<button class="link-btn danger" onclick="skRemove(\'' + esc(s.id) + '\')">' + ic('trash', 'i-sm') + 'حذف</button>') + '</div>' +
+    '<div class="skx-body" id="skb-' + esc(s.id) + '"><div><div class="skx-md">' + skMd(s.body) + '</div></div></div></div>';
+}
+function skRender(){
+  var box = document.getElementById('sk-list'); if (!box) return;
+  var all = skAll(), q = skNorm((document.getElementById('sk-q') || {}).value || '').trim();
+  var cats = Object.keys(SK_CATS).filter(function(k){ return all.some(function(s){ return s.cat === k; }); });
+  document.getElementById('sk-cats').innerHTML = ['all'].concat(cats).map(function(k){
+    var n = k === 'all' ? all.length : all.filter(function(s){ return s.cat === k; }).length, c = SK_CATS[k];
+    return '<button class="skx-chip' + (SK_FILTER === k ? ' on' : '') + '"' + (c ? ' style="--c:' + c.c + '"' : '') + ' onclick="SK_FILTER=\'' + k + '\';skRender()">' + (c ? ic(c.icon, 'i-xs') : '') + (c ? c.name : 'الكل') + '<em>' + toAr(n) + '</em></button>';
+  }).join('');
+  var l = all.filter(function(s){ return (SK_FILTER === 'all' || s.cat === SK_FILTER) && (!q || skNorm(s.title + ' ' + s.desc + ' ' + (s.triggers || []).join(' ') + ' ' + s.name).indexOf(q) > -1); });
+  var mine = l.filter(function(s){ return !s.builtin; }), base = l.filter(function(s){ return s.builtin; }), i = 0;
+  var html = '';
+  if (base.length) html += '<div class="skx-sec"><span>' + ic('sparkles', 'i-sm') + 'مهارات بانِي</span><em>' + toAr(base.filter(function(s){ return s.on; }).length) + ' من ' + toAr(base.length) + ' مفعّلة</em></div>' + base.map(function(s){ return skCard(s, i++); }).join('');
+  if (mine.length || (!q && SK_FILTER === 'all')) html += '<div class="skx-sec"><span>' + ic('user', 'i-sm') + 'مهاراتك</span><em>' + toAr(mine.length) + '</em></div>' + (mine.length ? mine.map(function(s){ return skCard(s, i++); }).join('') :
+    '<button class="skx-empty" onclick="var d=document.getElementById(\'sk-add-det\');d.open=true;d.scrollIntoView({behavior:\'smooth\',block:\'center\'})">' + ic('plus') + '<b>علّم المساعد طريقتك</b><small>أضف مهارة SKILL.md من رابط GitHub أو نص أو ملف، ويحمّلها المساعد عند الحاجة فقط</small></button>');
+  if (!l.length) html = '<div class="mcp-empty">' + ic('search') + '<b>لا توجد مهارة بهذا الاسم</b><small>جرّب كلمة أخرى أو اختر «الكل»</small></div>';
+  box.innerHTML = html;
+  skillsBadge(); skStats();
+}
+function skPreview(id, btn){
+  var el = document.getElementById('skb-' + id); if (!el) return;
+  var on = !el.classList.contains('on'); el.classList.toggle('on', on);
+  if (btn) { btn.classList.toggle('on', on); btn.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+}
+function skToggle(id, isUser, on){
+  if (isUser) { var l = skUserList(); l.forEach(function(s){ if (s.id === id) s.on = !!on; }); skUserSave(l); }
+  else { var c = skCfg(); c.off = c.off || {}; if (on) delete c.off[id]; else c.off[id] = true; skCfgSave(c); }
+  skRender();
+}
+function skRemove(id){ if (!confirm('حذف هذه المهارة؟')) return; skUserSave(skUserList().filter(function(s){ return s.id !== id; })); skRender(); toast('حُذفت المهارة'); }
+function skAddParsed(raw, fallbackId){
+  var sk = parseSkillMd(raw, fallbackId);
+  if (!sk.body || sk.body.length < 15) { toast('محتوى المهارة قصير جداً', 'err'); return false; }
+  if (BUILTIN_SKILLS.some(function(b){ return b.id === sk.id; })) sk.id = sk.name = sk.id + '-mine';
+  var l = skUserList().filter(function(x){ return x.id !== sk.id; }); l.push(sk); skUserSave(l);
+  SK_FILTER = 'all'; skRender(); toast('أُضيفت المهارة: ' + sk.title, 'suc'); return true;
+}
+function skImportText(){ var ta = document.getElementById('sk-md'); if (skAddParsed(ta.value)) { ta.value = ''; document.getElementById('sk-add-det').open = false; } }
+function skImportFile(inp){
+  var f = inp.files && inp.files[0]; if (!f) return;
+  var r = new FileReader(); r.onload = function(){ if (skAddParsed(r.result, f.name.replace(/\.md$/i, ''))) document.getElementById('sk-add-det').open = false; inp.value = ''; }; r.readAsText(f);
+}
+function skImportUrl(){
+  var u = document.getElementById('sk-url').value.trim(), b = document.getElementById('sk-url-btn');
+  if (!/^https:\/\//i.test(u)) { toast('أدخل رابط https:// صالح لملف SKILL.md', 'err'); return; }
+  // روابط GitHub العادية: ملف ← رابط raw، ومجلد مهارة ← SKILL.md داخله
+  u = u.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/(.+)$/i, 'https://raw.githubusercontent.com/$1/$2')
+       .replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/tree\/(.+?)\/?$/i, 'https://raw.githubusercontent.com/$1/$2/SKILL.md');
+  if (b) { b.disabled = true; b.innerHTML = '<span class="bspin"></span>يجلب المهارة...'; }
+  netReq(u, { timeout: 20000 }).then(function(r){
+    if (r.status >= 400) throw new Error('HTTP ' + r.status);
+    if (skAddParsed(r.text, u.split('/').slice(-2, -1)[0])) { document.getElementById('sk-url').value = ''; document.getElementById('sk-add-det').open = false; }
+  }).catch(function(e){ toast('تعذّر جلب الرابط: ' + (e && e.message || e), 'err'); })
+  .then(function(){ if (b) { b.disabled = false; b.innerHTML = ic('download', 'i-sm') + 'جلب'; } });
+}
+
+// ── تبويب الإضافات (قواعد + فحوصات + مهارات مرتبطة) ──
+function plCard(p, i){
+  var ck = p.checks || [], forbid = ck.filter(function(c){ return c.type === 'forbid'; }).length, sk = (p.skills || []).length;
+  return '<div class="skx-card plug' + (p.on ? '' : ' dim') + '" style="--c:' + (p.c || '#0BBF8A') + ';--i:' + Math.min(i, 10) + '">' +
+    '<div class="skx-top"><span class="skx-ico">' + ic(p.icon || 'package', 'i-sm') + '</span><div class="skx-tt"><b>' + esc(p.name) + '</b><small>' + esc(p.desc || p.description || '') + '</small></div>' +
+    '<label class="mcp-sw"><input type="checkbox" aria-label="تفعيل ' + esc(p.name) + '"' + (p.on ? ' checked' : '') + ' onchange="plToggle(\'' + esc(p.id) + '\',' + (!p.builtin) + ',this.checked)"><span></span></label></div>' +
+    '<div class="skx-kpis"><div><b>' + toAr((p.rules || []).length) + '</b><span>قواعد</span></div><div class="bad"><b>' + toAr(forbid) + '</b><span>فحص يمنع</span></div><div class="warn"><b>' + toAr(ck.length - forbid) + '</b><span>تنبيه</span></div>' + (sk ? '<div class="sk"><b>' + toAr(sk) + '</b><span>مهارة</span></div>' : '') + '</div>' +
+    '<div class="skx-foot"><span class="skx-ver" dir="ltr">v' + esc(p.version || '1.0') + (p.builtin ? '' : ' · مخصصة') + '</span><button class="skx-more" onclick="skPreview(\'pl-' + esc(p.id) + '\', this)" aria-expanded="false">' + ic('chev', 'i-sm') + 'التفاصيل</button>' +
+    (p.builtin ? '' : '<button class="link-btn danger" onclick="plRemove(\'' + esc(p.id) + '\')">' + ic('trash', 'i-sm') + 'حذف</button>') + '</div>' +
+    '<div class="skx-body" id="skb-pl-' + esc(p.id) + '"><div><div class="skx-md">' +
+      ((p.rules || []).length ? '<h5>القواعد التي يلتزم بها المساعد</h5><ul class="skx-ok">' + p.rules.map(function(r){ return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' : '') +
+      (ck.length ? '<h5>فحوصات آلية على كل تعديل</h5><ul class="skx-ck">' + ck.map(function(c){ return '<li><em class="' + (c.type === 'forbid' ? 'bad' : 'warn') + '">' + (c.type === 'forbid' ? 'يمنع' : 'ينبّه') + '</em>' + esc(c.message || c.pattern) + '</li>'; }).join('') + '</ul>' : '') +
+      (sk ? '<h5>مهارات يحمّلها تلقائياً</h5><p>' + p.skills.map(function(id){ var s = BUILTIN_SKILLS.filter(function(x){ return x.id === id; })[0]; return esc(s ? s.title : id); }).join('، ') + '</p>' : '') +
+    '</div></div></div></div>';
+}
+function plRender(){
+  var box = document.getElementById('pl-list'); if (!box) return;
+  var l = plAll();
+  box.innerHTML = l.map(plCard).join('');
+  skillsBadge(); skStats();
+}
+function plToggle(id, isUser, on){
+  if (isUser) { var l = plUserList(); l.forEach(function(p){ if (p.id === id) p.on = !!on; }); plUserSave(l); }
+  else { var c = skCfg(); c.plState = c.plState || {}; c.plState[id] = !!on; skCfgSave(c); }
+  plRender();
+}
+function plRemove(id){ if (!confirm('حذف هذه الإضافة؟')) return; plUserSave(plUserList().filter(function(p){ return p.id !== id; })); plRender(); toast('حُذفت الإضافة'); }
+function plImportJson(){
+  var ta = document.getElementById('pl-json'), p = parseJSON(ta.value);
+  if (!p || !p.name) { toast('صيغة JSON غير صالحة (تحتاج على الأقل name)', 'err'); return; }
+  p.id = String(p.id || p.name).toLowerCase().replace(/[^a-z0-9_-]/g, '-') || ('pl-' + Date.now().toString(36));
+  if (BUILTIN_PLUGINS.some(function(b){ return b.id === p.id; })) p.id += '-mine';
+  p.rules = Array.isArray(p.rules) ? p.rules.map(String).slice(0, 20) : [];
+  p.checks = Array.isArray(p.checks) ? p.checks.filter(function(c){ if (!c || !c.pattern) return false; try { new RegExp(c.pattern, c.flags != null ? c.flags : 'i'); return true; } catch(e){ return false; } }).slice(0, 20) : [];
+  p.skills = Array.isArray(p.skills) ? p.skills.map(String).filter(function(id){ return skAll().some(function(s){ return s.id === id; }); }).slice(0, 5) : [];
+  p.desc = String(p.desc || p.description || '').slice(0, 200); p.c = /^#[0-9a-f]{6}$/i.test(p.c || '') ? p.c : '#0BBF8A'; p.icon = 'package';
+  p.builtin = false; p.on = true;
+  var l = plUserList().filter(function(x){ return x.id !== p.id; }); l.push(p); plUserSave(l);
+  ta.value = ''; document.getElementById('pl-add-det').open = false; plRender(); toast('ثُبّتت الإضافة: ' + p.name, 'suc');
+}
+
+// ── تبويب الأدوات: كتالوج بيانات حية بضغطة + إضافات مخصصة + البحث ──
+var TP_PICK = null, TP_PENDING = null;
 function webCfgUi(){ var p = document.getElementById('web-prov').value; document.getElementById('web-key-f').hidden = !/^(tavily|brave|exa)$/.test(p); document.getElementById('web-base-f').hidden = p !== 'searxng'; }
 function webCfgSave(){
   core().then(function(c){
@@ -3055,19 +3460,59 @@ function webCfgSave(){
     c.setWebCfg({ provider: p, key: k || (c.webCfg().provider === p ? c.webCfg().key : ''), base: b }); document.getElementById('web-key').value = ''; toast('حُفظ إعداد البحث', 'suc');
   });
 }
+function tpLogo(u, lg){ return '<span class="mcp-logo' + (lg ? ' lg' : '') + '" style="--c:' + u.c + (u.fg ? ';--fg:' + u.fg : '') + '">' + esc(u.ini) + '</span>'; }
+function tpCatRender(c){
+  var have = c.plugins.list().map(function(p){ return p.id; });
+  document.getElementById('tp-cat').innerHTML = c.catalog.map(function(p, i){
+    var on = have.indexOf(p.id) > -1, u = p.ui;
+    return '<button class="mcp-card' + (on ? ' on' : '') + '" style="--c:' + u.c + ';animation-delay:' + (i * 45) + 'ms"' + (on ? ' aria-disabled="true"' : '') + ' onclick="tpPick(\'' + p.id + '\')">' +
+      '<span class="mcp-row">' + tpLogo(u) + '<span class="mcp-kind">' + esc(u.kind) + '</span></span><b>' + esc(p.name) + '</b><small>' + esc(u.d) + '</small>' +
+      (on ? '<span class="mcp-tag done">' + ic('check') + 'مضافة</span>' : '<span class="mcp-tag free">مجانية بلا مفتاح · ' + arTools(p.provides.tools.length) + '</span>') + '</button>';
+  }).join('');
+}
+function tpCfgShow(on){ document.getElementById('tp-cfg').classList.toggle('on', !!on); document.getElementById('tp-cat').hidden = !!on; }
+function tpPick(id){
+  core().then(function(c){
+    if (c.plugins.list().some(function(p){ return p.id === id; })) { toast('مضافة مسبقاً، وتقدر توقفها من القائمة بالأسفل', 'suc'); return; }
+    var p = c.catalog.filter(function(x){ return x.id === id; })[0]; if (!p) return;
+    return c.inspectCatalog(id).then(function(r){
+      if (!r.ok) { toast(r.errors.join('، '), 'err'); return; }
+      TP_PICK = id; var cfg = document.getElementById('tp-cfg'); cfg.style.setProperty('--c', p.ui.c); cfg.style.setProperty('--fg', p.ui.fg || '#fff');
+      cfg.innerHTML = '<button class="mcp-back" onclick="tpCfgShow(false)">' + ic('chev') + 'كل الأدوات</button>' +
+        '<div class="mcp-cfg-h">' + tpLogo(p.ui, true) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.ui.d) + '</small></div></div>' +
+        '<div class="tp-badges"><span class="mcp-tag free">' + ic('check') + 'قراءة فقط</span><span class="mcp-tag free">' + ic('check') + 'بلا مفتاح</span><span class="mcp-tag">' + ic('shield') + 'لا تغيّر شيئاً</span></div>' +
+        '<div class="tp-sec">ما سيقدر المساعد يفعله</div><ul class="tp-tools">' + p.provides.tools.map(function(t){ return '<li>' + ic('zap', 'i-sm') + '<span>' + esc(t.description) + '</span></li>'; }).join('') + '</ul>' +
+        '<div class="tp-sec">تتصل فقط بـ</div><div class="tp-hosts">' + r.review.hosts.map(function(h){ return '<bdi dir="ltr">' + esc(h) + '</bdi>'; }).join('') + '</div>' +
+        '<button class="btn btn-primary" id="tp-go" onclick="tpAdd()">' + ic('plus') + 'أضفها لمساعد بانِي</button>' +
+        '<p class="mcp-safe">' + ic('shield') + '<span>يستعملها المساعد وهو يبني تطبيقك ليجلب بيانات حقيقية ويتأكد من شكلها، وتقدر توقفها أو تحذفها متى شئت.</span></p>';
+      tpCfgShow(true);
+      var sh = cfg.closest('.modal-sheet'); if (sh) sh.scrollTo({ top: cfg.offsetTop - 70, behavior: 'smooth' });
+    });
+  }).catch(function(e){ toast(e.message || 'تعذّر التحميل', 'err'); });
+}
+function tpAdd(){
+  var id = TP_PICK, go = document.getElementById('tp-go'); if (!id) return;
+  go.disabled = true; go.innerHTML = '<span class="bspin"></span>يضيف...';
+  core().then(function(c){ return c.installCatalog(id, true); }).then(function(){ TP_PICK = null; tpCfgShow(false); toast('أُضيفت للمساعد', 'suc'); tpRender(); },
+    function(e){ go.disabled = false; go.innerHTML = ic('plus') + 'أضفها لمساعد بانِي'; toast(e.message || 'تعذّر الإضافة', 'err'); });
+}
 function tpRender(){
   var box = document.getElementById('tp-list'); box.innerHTML = '<div class="mcp-empty"><span class="bspin"></span></div>';
   core().then(function(c){
-    var w = c.webCfg(); document.getElementById('web-prov').value = w.provider || 'auto'; document.getElementById('web-base').value = w.base || ''; document.getElementById('web-key').placeholder = w.key ? 'محفوظ ••••' + w.key.slice(-4) : 'يُحفظ على جهازك فقط'; webCfgUi();
-    var l = c.plugins.list();
-    box.innerHTML = l.length ? l.map(function(p){
-      return '<div class="sk-card' + (p.enabled ? '' : ' dim') + '"><div class="sk-head"><span class="sk-ico">' + ic('plug', 'i-sm') + '</span><div class="sk-title"><b>' + esc(p.name) + '</b><small dir="ltr">' + esc(p.id) + ' · v' + esc(p.version) + ' · ' + esc(p.digest.slice(0, 12)) + '</small></div>' +
-        '<label class="mcp-sw"><input type="checkbox"' + (p.enabled ? ' checked' : '') + ' onchange="tpToggle(\'' + esc(p.id) + '\',this.checked)"><span></span></label></div>' +
-        '<div class="mcp-act"><span class="mcp-meta">' + (p.hasSecret ? 'بمفتاح محفوظ' : 'بلا مفتاح') + '</span><button class="link-btn danger" onclick="tpRemove(\'' + esc(p.id) + '\')">' + ic('trash', 'i-sm') + 'حذف</button></div></div>';
-    }).join('') : '<div class="mcp-empty">' + ic('plug') + '<b>لا توجد إضافات أدوات</b><small>ثبّت إضافة من ملف banee-plugin.json أدناه</small></div>';
+    return c.ready.then(function(){
+      tpCatRender(c);
+      var w = c.webCfg(); document.getElementById('web-prov').value = w.provider || 'auto'; document.getElementById('web-base').value = w.base || ''; document.getElementById('web-key').placeholder = w.key ? 'محفوظ ••••' + w.key.slice(-4) : 'يُحفظ على جهازك فقط'; webCfgUi();
+      var l = c.plugins.list();
+      box.innerHTML = l.length ? l.map(function(p, i){
+        var cat = c.catalog.filter(function(x){ return x.id === p.id; })[0], u = cat ? cat.ui : { ini: p.name.slice(0, 2), c: '#64748B' };
+        return '<div class="skx-card tp' + (p.enabled ? '' : ' dim') + '" style="--c:' + u.c + ';--i:' + i + '"><div class="skx-top">' + tpLogo(u) + '<div class="skx-tt"><b>' + esc(p.name) + '</b><small dir="ltr">' + esc(p.id) + ' · v' + esc(p.version) + ' · ' + esc(p.digest.slice(0, 10)) + '</small></div>' +
+          '<label class="mcp-sw"><input type="checkbox" aria-label="تفعيل ' + esc(p.name) + '"' + (p.enabled ? ' checked' : '') + ' onchange="tpToggle(\'' + esc(p.id) + '\',this.checked)"><span></span></label></div>' +
+          '<div class="mcp-act"><span class="mcp-meta">' + (cat ? 'من الكتالوج · قراءة فقط' : p.hasSecret ? 'مخصصة · بمفتاح محفوظ' : 'مخصصة') + '</span><button class="link-btn danger" onclick="tpRemove(\'' + esc(p.id) + '\')">' + ic('trash', 'i-sm') + 'حذف</button></div></div>';
+      }).join('') : '<div class="mcp-empty">' + ic('plug') + '<b>لا توجد أدوات مضافة بعد</b><small>اختر من الكتالوج بالأعلى بضغطة</small></div>';
+      skStats();
+    });
   }, function(e){ box.innerHTML = '<div class="mcp-e">تعذّر تحميل النواة: ' + esc(e.message || e) + '</div>'; });
 }
-var TP_PENDING = null;
 function tpInspect(){
   var raw = document.getElementById('tp-json').value.trim(), rv = document.getElementById('tp-review'), btn = document.getElementById('tp-btn');
   if (TP_PENDING && TP_PENDING.raw === raw) return tpInstall();
@@ -3092,89 +3537,20 @@ function tpInstall(){
 }
 function tpToggle(id, on){ core().then(function(c){ return c.plugins.setEnabled(id, on); }).then(tpRender); }
 function tpRemove(id){ if (!confirm('حذف الإضافة ومفتاحها؟')) return; core().then(function(c){ return c.plugins.uninstall(id); }).then(function(){ toast('حُذفت الإضافة'); tpRender(); }, function(e){ toast(e.message, 'err'); }); }
-function skRender(){
-  var box = document.getElementById('sk-list'); if (!box) return;
-  box.innerHTML = skAll().map(function(s){
-    return '<div class="sk-card' + (s.on ? '' : ' dim') + '">' +
-      '<div class="sk-head"><span class="sk-ico">' + ic('book', 'i-sm') + '</span><div class="sk-title"><b>' + esc(s.title) + '</b><small>' + esc(s.desc) + '</small></div>' +
-      '<label class="mcp-sw" title="تفعيل المهارة"><input type="checkbox"' + (s.on ? ' checked' : '') + ' onchange="skToggle(\'' + esc(s.id) + '\',' + (!s.builtin) + ',this.checked)"><span></span></label></div>' +
-      '<div class="sk-tags"><span class="sk-tag std">SKILL.md · ' + esc(s.name) + '</span>' + (s.builtin ? '<span class="sk-tag ok">مدمجة</span>' : '<span class="sk-tag">مخصصة</span>') +
-      ((s.triggers || []).slice(0, 3).map(function(t){ return '<span class="sk-tag">' + esc(t) + '</span>'; }).join('')) + '</div>' +
-      '<div class="mcp-act"><span class="mcp-meta">تحميل تدريجي (توفّر الذاكرة)</span>' +
-      '<button class="link-btn" onclick="skPreview(\'' + esc(s.id) + '\')">' + ic('info', 'i-sm') + 'عرض</button>' +
-      (s.builtin ? '' : '<button class="link-btn danger" onclick="skRemove(\'' + esc(s.id) + '\')">' + ic('trash', 'i-sm') + 'حذف</button>') + '</div>' +
-      '<div class="sk-body" id="skb-' + esc(s.id) + '" hidden>' + esc(s.body) + '</div></div>';
-  }).join('');
-  skillsBadge();
-}
-function skPreview(id){ var el = document.getElementById('skb-' + id); if (el) el.hidden = !el.hidden; }
-function skToggle(id, isUser, on){
-  if (isUser) { var l = skUserList(); l.forEach(function(s){ if (s.id === id) s.on = !!on; }); skUserSave(l); }
-  else { var c = skCfg(); c.off = c.off || {}; if (on) delete c.off[id]; else c.off[id] = true; skCfgSave(c); }
-  skRender();
-}
-function skRemove(id){ skUserSave(skUserList().filter(function(s){ return s.id !== id; })); skRender(); toast('حُذفت المهارة'); }
-function skAddParsed(raw, fallbackId){
-  var sk = parseSkillMd(raw, fallbackId);
-  if (!sk.body || sk.body.length < 15) { toast('محتوى المهارة قصير جداً', 'err'); return false; }
-  var l = skUserList().filter(function(x){ return x.id !== sk.id; }); l.push(sk); skUserSave(l);
-  skRender(); toast('أُضيفت المهارة: ' + sk.title, 'suc'); return true;
-}
-function skImportText(){ var ta = document.getElementById('sk-md'); if (skAddParsed(ta.value)) { ta.value = ''; document.getElementById('sk-add-det').open = false; } }
-function skImportFile(inp){
-  var f = inp.files && inp.files[0]; if (!f) return;
-  var r = new FileReader(); r.onload = function(){ if (skAddParsed(r.result, f.name.replace(/\.md$/i, ''))) document.getElementById('sk-add-det').open = false; inp.value = ''; }; r.readAsText(f);
-}
-function skImportUrl(){
-  var u = document.getElementById('sk-url').value.trim();
-  if (!/^https:\/\//i.test(u)) { toast('أدخل رابط https:// صالح لملف SKILL.md', 'err'); return; }
-  // تحويل روابط GitHub العادية إلى روابط raw تلقائياً
-  u = u.replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/(.+)$/i, 'https://raw.githubusercontent.com/$1/$2');
-  toast('يجلب المهارة...');
-  netReq(u, { timeout: 20000 }).then(function(r){
-    if (r.status >= 400) throw new Error('HTTP ' + r.status);
-    if (skAddParsed(r.text, u.split('/').slice(-2, -1)[0])) { document.getElementById('sk-url').value = ''; document.getElementById('sk-add-det').open = false; }
-  }).catch(function(e){ toast('تعذّر جلب الرابط: ' + (e && e.message || e), 'err'); });
-}
-function plRender(){
-  var box = document.getElementById('pl-list'); if (!box) return;
-  box.innerHTML = plAll().map(function(p){
-    return '<div class="sk-card' + (p.on ? '' : ' dim') + '">' +
-      '<div class="sk-head"><span class="sk-ico pl">' + ic('package', 'i-sm') + '</span><div class="sk-title"><b>' + esc(p.name) + '</b><small>' + esc(p.desc || '') + '</small></div>' +
-      '<label class="mcp-sw"><input type="checkbox"' + (p.on ? ' checked' : '') + ' onchange="plToggle(\'' + esc(p.id) + '\',' + (!p.builtin) + ',this.checked)"><span></span></label></div>' +
-      '<div class="sk-tags"><span class="sk-tag ok">' + toAr((p.rules || []).length) + ' قواعد</span><span class="sk-tag">' + toAr((p.checks || []).length) + ' فحوصات آلية</span>' + (p.builtin ? '<span class="sk-tag std">Built-in</span>' : '') + '</div>' +
-      (p.builtin ? '' : '<div class="mcp-act"><span class="mcp-meta">إضافة مخصصة</span><button class="link-btn danger" onclick="plRemove(\'' + esc(p.id) + '\')">' + ic('trash', 'i-sm') + 'حذف</button></div>') + '</div>';
-  }).join('');
-  skillsBadge();
-}
-function plToggle(id, isUser, on){
-  if (isUser) { var l = plUserList(); l.forEach(function(p){ if (p.id === id) p.on = !!on; }); plUserSave(l); }
-  else { var c = skCfg(); c.plState = c.plState || {}; c.plState[id] = !!on; skCfgSave(c); }
-  plRender();
-}
-function plRemove(id){ plUserSave(plUserList().filter(function(p){ return p.id !== id; })); plRender(); toast('حُذفت الإضافة'); }
-function plImportJson(){
-  var ta = document.getElementById('pl-json'), p = parseJSON(ta.value);
-  if (!p || !p.name) { toast('صيغة JSON غير صالحة (تحتاج على الأقل name)', 'err'); return; }
-  p.id = String(p.id || p.name).toLowerCase().replace(/[^a-z0-9_-]/g, '-') || ('pl-' + Date.now().toString(36));
-  p.rules = Array.isArray(p.rules) ? p.rules.map(String).slice(0, 20) : [];
-  p.checks = Array.isArray(p.checks) ? p.checks.filter(function(c){ return c && c.pattern; }).slice(0, 20) : [];
-  p.builtin = false; p.on = true;
-  var l = plUserList().filter(function(x){ return x.id !== p.id; }); l.push(p); plUserSave(l);
-  ta.value = ''; document.getElementById('pl-add-det').open = false; plRender(); toast('ثُبّتت الإضافة: ' + p.name, 'suc');
-}
+
+// ── تبويب الحارس ──
 function agRender(){
   var c = agCfg(), box = document.getElementById('ag-settings'); if (!box) return;
   var items = [
-    ['verifyGate', 'بوابة التحقق الإلزامية', 'لا يُقبل «تم» بعد أي تعديل إلا بعد تشغيل الاختبار الفعلي، ويظهر وسم صادق (مُتحقَّق / جزئي / غير مُتحقَّق)'],
-    ['loopGuard', 'حارس منع التكرار والدوائر المفرغة', 'يكتشف التكرار الحرفي ودورات A-B-A-B والفشل المتكرر ويفرض إعادة التخطيط تلقائياً'],
-    ['compaction', 'ضغط السياق الذكي', 'يحفظ آخر الخطوات كاملة ويلخّص الأقدم لحقائق فقط مع بقاء المهارات والقيود محفوظة'],
-    ['subagents', 'الوكلاء الفرعيون (explorer / architect / reviewer / coder)', 'يقسّم المهام الصعبة على وكلاء بسياق نظيف حتى مع النماذج الصغيرة والضعيفة'],
-    ['autoSkills', 'تفعيل المهارات تلقائياً حسب الطلب', 'يحمّل المهارة المطابقة لكلمات رسالتك تلقائياً دون استهلاك السياق بباقي المهارات']
+    ['verifyGate', 'check-circle', 'بوابة التحقق الإلزامية', 'لا يُقبل «تم» بعد أي تعديل إلا بعد تشغيل الاختبار الفعلي، ويظهر وسم صادق (مُتحقَّق / جزئي / غير مُتحقَّق)'],
+    ['loopGuard', 'rotate', 'حارس منع التكرار والدوائر المفرغة', 'يكتشف التكرار الحرفي ودورات A-B-A-B والفشل المتكرر ويفرض إعادة التخطيط تلقائياً'],
+    ['compaction', 'layers', 'ضغط السياق الذكي', 'يحفظ آخر الخطوات كاملة ويلخّص الأقدم لحقائق فقط مع بقاء المهارات والقيود محفوظة'],
+    ['subagents', 'users', 'الوكلاء الفرعيون', 'explorer وarchitect وreviewer وcoder: يقسّم المهام الصعبة على وكلاء بسياق نظيف حتى مع النماذج الضعيفة'],
+    ['autoSkills', 'wand', 'تفعيل المهارات تلقائياً حسب الطلب', 'يختار أنسب المهارات لكلامك ولكل شاشة وهو يبني تطبيقك، دون أن يملأ ذاكرة النموذج بالباقي']
   ];
-  box.innerHTML = items.map(function(it){
-    return '<div class="sk-row"><div class="t"><b>' + it[1] + '</b><small>' + it[2] + '</small></div>' +
-      '<label class="mcp-sw"><input type="checkbox"' + (c[it[0]] ? ' checked' : '') + ' onchange="agCfgSet(\'' + it[0] + '\',this.checked)"><span></span></label></div>';
+  box.innerHTML = items.map(function(it, i){
+    return '<div class="skx-row" style="--i:' + i + '"><span class="skx-ico">' + ic(it[1], 'i-sm') + '</span><div class="t"><b>' + it[2] + '</b><small>' + it[3] + '</small></div>' +
+      '<label class="mcp-sw"><input type="checkbox" aria-label="' + it[2] + '"' + (c[it[0]] ? ' checked' : '') + ' onchange="agCfgSet(\'' + it[0] + '\',this.checked)"><span></span></label></div>';
   }).join('') + '<p class="mcp-safe" style="margin-top:12px">' + ic('shield') + '<span>مدعوم بأفكار مفتوحة المصدر موثّقة في THIRD_PARTY_NOTICES.md: OpenCode وAgent8088 وAgent Skills (SKILL.md) وjsonrepair.</span></p>';
 }
 
@@ -5294,7 +5670,7 @@ function runBuild(app, key){
     var queue = todo.slice();
     // وضع المواصفات: وصف JSON يُفحص آلياً؛ إن فشل مرتين نعود لكتابة الكود لهذه الشاشة فقط
     function writeScreen(s){
-      if (!specMode(app)) return ask(key, 'screen', screenCtx(plan, s, app.ck.content) + lessonsFor('screen')).then(function(r){ return grab(r, 'javascript'); });
+      if (!specMode(app)) return ask(key, 'screen', screenCtx(plan, s, app.ck.content) + skBuildCtx(app, s) + lessonsFor('screen')).then(function(r){ return grab(r, 'javascript'); });
       app.ck.spec = true;
       function once(extra){ return ask(key, 'specwriter', specCtx(plan, s, app) + (extra || ''), true).then(function(raw){ var sp = parseJSON(raw); var errs = validateSpec(sp, s, plan); return { sp: sp, errs: errs }; }); }
       return once().then(function(r){
@@ -5302,7 +5678,7 @@ function runBuild(app, key){
         return once('\n\nمواصفاتك السابقة فيها أخطاء، صححها:\n- ' + r.errs.join('\n- ') + '\n\nالسابقة:\n' + JSON.stringify(r.sp || {}).slice(0, 4000)).then(function(r2){
           if (!r2.errs.length) return specCode(r2.sp, s);
           (app.ck.specFallback = app.ck.specFallback || []).push(s.id);
-          return ask(key, 'screen', screenCtx(plan, s, app.ck.content)).then(function(x){ return grab(x, 'javascript'); });
+          return ask(key, 'screen', screenCtx(plan, s, app.ck.content) + skBuildCtx(app, s)).then(function(x){ return grab(x, 'javascript'); });
         });
       });
     }
@@ -5326,7 +5702,7 @@ function runBuild(app, key){
     // ٥) فحص ثابت ثم تشغيل حي
     jstep(app,4,'cur','فحص الكود آلياً');
     var cross = crossCheck(app);
-    var bad = plan.screens.map(function(s){ return { s: s, errs: checkScreen(app.ck.screens[s.id], s, plan).concat(cross[s.id] || []) }; })
+    var bad = plan.screens.map(function(s){ return { s: s, errs: checkScreen(app.ck.screens[s.id], s, plan).concat(cross[s.id] || []).concat(specOf(app.ck.screens[s.id]) ? [] : plCheckCode(app.ck.screens[s.id]).errs) }; })
       .filter(function(x){ return x.errs.length && !app.ck.fixed[x.s.id]; });
     if (!bad.length) return 0;
     jstep(app,4,'cur','إصلاح ' + toAr(bad.length) + ' شاشات');
@@ -5338,7 +5714,7 @@ function runBuild(app, key){
           // نقارن على نفس الأساس (فحص الشاشة + الفحص المتقاطع) ونقبل فقط إن انخفضت الأخطاء فعلاً، وإلا نُبقي الكود السابق
           if (js) {
             app.ck.screens[b.s.id] = js;
-            var nowErrs = checkScreen(js, b.s, plan).length + (crossCheck(app)[b.s.id] || []).length;
+            var nowErrs = checkScreen(js, b.s, plan).length + (crossCheck(app)[b.s.id] || []).length + plCheckCode(js).errs.length;
             if (nowErrs >= b.errs.length) app.ck.screens[b.s.id] = prevJs;
           }
           app.ck.fixed[b.s.id] = true; saveApps();

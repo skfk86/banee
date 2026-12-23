@@ -158,6 +158,7 @@ const log = (...a) => { const s = '[' + new Date().toISOString().slice(11, 19) +
     rep.sabotage = sb; fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(rep, null, 2));
     log('اختبار الوكيل:', JSON.stringify(sb).slice(0, 3000));
   }
+  if (global.__altUsage) { rep.alt = global.__altUsage; fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(rep, null, 2)); log('استهلاك المزوّد:', JSON.stringify(rep.alt)); }
   const md = ['# تقرير الاختبار الحقيقي لبانِي', '', '- التطبيق: **' + rep.name + '**', '- النتيجة: **' + rep.status + '** ' + rep.error, '- الزمن: ' + mins + ' دقيقة', '- رحلات مختبرة: ' + rep.flows.join('، '),
     '- المراجعة الشاملة: وُجدت ' + rep.review.found + ' وأُصلحت ' + rep.review.fixed, ...(rep.design ? ['- **التصميم: ' + rep.design.score + ' / 10** (أضعف شاشة ' + rep.design.min + ')', ...Object.entries(rep.design.screens).map(([k, v]) => '  - ' + k + ': ' + v.score + (v.issues[0] ? ' — ' + v.issues[0] : ''))] : []), '', '## المراحل', ...rep.steps.map(s => '- ' + s), '', '## ملاحظات التشغيل المتبقية',
     ...Object.entries(rep.runtime).filter(([k, v]) => v.length).map(([k, v]) => '- **' + k + '**: ' + v.join(' / ')), '', '## أخطاء صفحة بانِي', ...perr.slice(0, 20).map(e => '- ' + e)].join('\n');

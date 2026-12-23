@@ -68,6 +68,8 @@ const log = (...a) => { const s = '[' + new Date().toISOString().slice(11, 19) +
   const mins = ((Date.now() - t0) / 60000).toFixed(1);
   fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(rep, null, 2));
   log('النتيجة:', rep.status, rep.error, '| الزمن:', mins, 'دقيقة');
+  // تشخيص: أسباب فشل الرحلات وسيناريوهاتها في السجل نفسه (حتى لو فشل حفظ الملفات)
+  try { log('ملاحظات التشغيل:', JSON.stringify(rep.runtime).slice(0, 6000)); log('سيناريوهات الرحلات:', JSON.stringify(rep.flowSteps).slice(0, 6000)); log('سجل الوكيل:', JSON.stringify(rep.agent).slice(0, 4000)); } catch (e) {}
   if (rep.status === 'ready') {
     const html = await p.evaluate(() => assemble(S.apps[0], {}));
     fs.writeFileSync(path.join(OUT, 'app.html'), html);

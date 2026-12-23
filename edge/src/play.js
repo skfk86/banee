@@ -1,6 +1,6 @@
 // التحقق من اشتراك Google Play. في Apps Script كان بصلاحيات حساب المالك؛ هنا بحساب خدمة (سر GOOGLE_SA_JSON).
 // بدون السر نتصرف كما لو أن Google رفض بصلاحيات (403)، فتنطبق فترة السماح نفسها الموجودة في Code.gs.
-import { PLANS } from './config.js';
+import { PLANS, YEARLY_BASE } from './config.js';
 import { sha256hex, md5hex, memGet, memPut, nowIso } from './util.js';
 import { googleToken, serverSA, SCOPE } from './google.js';
 
@@ -38,7 +38,11 @@ export async function userPlan(env, user) {
         const name = planByProduct(item.productId);
         if (!name) plan.why = 'unknown_product:' + item.productId;
         else {
-          plan = { name, period: String(item.expiryTime || sub.latestOrderId || ''), why: 'ok' };
+          // الخطة السنوية: من معرّف الخطة الأساسية، أو احتياطاً لو بقي على التجديد أكثر من ٤٥ يوماً
+          const base = (item.offerDetails && item.offerDetails.basePlanId) || '';
+          const left = Date.parse(item.expiryTime || '') - Date.now();
+          const yearly = YEARLY_BASE.test(base) || left > 45 * 864e5;
+          plan = { name, period: String(item.expiryTime || sub.latestOrderId || ''), why: 'ok', yearly, base, test: !!sub.testPurchase, th };
           if (!owner) await env.DB.prepare('INSERT OR IGNORE INTO token_owner (token_hash, uid, at) VALUES (?, ?, ?)').bind(th, user.uid, nowIso()).run();
         }
       }

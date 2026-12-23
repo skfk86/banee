@@ -25,8 +25,22 @@ export const CFG = {
   APP_AI_PER_APP_HOUR: 200,
   PUSH_PER_DAY: 10,
   APK_PER_DAY: 3,
-  BUILD_REPO: 'skfk86/banee'
+  BUILD_REPO: 'skfk86/banee',
+  // الدعوات: النقاط تُمنح فقط بعد اشتراك مدفوع حقيقي، ثم مدة تأكيد (لو استرجع المدعو فلوسه لا تُحتسب)
+  REF_POINTS: 2000,
+  REF_POINTS_YEARLY: 6000,
+  REF_INVITEE_POINTS: 500,
+  REF_HOLD_DAYS: 3,
+  REF_CLAIM_DAYS: 14,
+  REF_MONTH_CAP: 20,
+  REF_TOTAL_CAP: 200,
+  REF_ALLOW_TEST: false,
+  // الخطة السنوية: هدية ترحيب مرة واحدة لكل اشتراك سنوي، والنقاط الشهرية تتجدد كل شهر كالشهري
+  YEARLY_BONUS: 3000
 };
+
+// معرّف الخطة الأساسية السنوية في Play Console (الاسم المقترح: yearly)
+export const YEARLY_BASE = /year|annual/i;
 
 export const PACKS = { banee_credits_small: 1360, banee_credits_large: 4000 };
 

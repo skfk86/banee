@@ -11,6 +11,7 @@ import { legacyCall } from './legacy.js';
 import { ask } from './ask.js';
 import { memGet, memPut } from './util.js';
 import { providersStatus, providerList, configured } from './providers.js';
+import { refInfo, refClaim, refSettle } from './referrals.js';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
@@ -40,6 +41,8 @@ export default {
       env.DB.prepare('DELETE FROM client_errors WHERE at < ?').bind(d90),
       env.DB.prepare('DELETE FROM usage_log WHERE at < ?').bind(d90)
     ]);
+    // الدعوات اللي عدّت مدة التأكيد: نسأل Google Play مرة أخرى ثم نمنح النقاط
+    if (serverSA(env)) await refSettle(env, await loadConfig(env));
   },
   async fetch(request, env) {
     const t0 = Date.now(), url = new URL(request.url);
@@ -126,6 +129,8 @@ export default {
       if (req.op === 'appAsk') return json(await O.appAsk(env, cfg, user, req));
       if (req.op === 'clientErr') return json(await O.clientErr(env, user, req));
       if (req.op === 'report') return json(await O.report(env, user, req));
+      if (req.op === 'refInfo') return json(await refInfo(env, cfg, user, req));
+      if (req.op === 'refClaim') return json(await refClaim(env, cfg, user, req));
       // ما يحتاج سراً لم يُضف بعد يرجع لـ Apps Script مؤقتاً (نفس الطلب كما هو)
       const fwd = async () => {
         const { idToken, planToken, planClaim, ...body } = req;
@@ -159,6 +164,9 @@ export default {
           env.DB.prepare('DELETE FROM token_owner WHERE uid = ?').bind(user.uid),
           env.DB.prepare('DELETE FROM legacy_plan WHERE uid = ?').bind(user.uid),
           env.DB.prepare('DELETE FROM play_links WHERE uid = ?').bind(user.uid),
+          env.DB.prepare('DELETE FROM ref_codes WHERE uid = ?').bind(user.uid),
+          env.DB.prepare("DELETE FROM referrals WHERE invitee = ? AND state NOT IN ('rewarded', 'capped')").bind(user.uid),
+          env.DB.prepare("UPDATE referrals SET token = '' WHERE invitee = ?").bind(user.uid),
           env.DB.prepare('INSERT INTO usage_log (at, uid, model) VALUES (?, ?, ?)').bind(new Date().toISOString(), user.uid, 'DELETE_ACCOUNT')
         ]);
         return json({ ok: true });

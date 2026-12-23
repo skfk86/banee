@@ -2,7 +2,7 @@
 import http from 'node:http';
 
 export function startMock(port) {
-  const state = { mode: 'ok', calls: [], oai: [], legacy: [], tokens: new Set(), fs: [], gh: [] };
+  const state = { mode: 'ok', calls: [], oai: [], legacy: [], tokens: new Set(), fs: [], gh: [], subs: {}, playCalls: 0 };
   const srv = http.createServer((req, res) => {
     let body = '';
     req.on('data', c => body += c);
@@ -14,6 +14,13 @@ export function startMock(port) {
         return m ? send(200, { users: [{ localId: m[1], email: m[1] + '@test.dev' }] }) : send(400, { error: { message: 'INVALID_ID_TOKEN' } });
       }
       if (req.url.startsWith('/token')) return send(200, { access_token: 'sa-test-token', expires_in: 3600 });
+      // Google Play: الاشتراكات حسب الرمز (state.subs[token] = كائن subscriptionsv2)
+      const ps = /\/purchases\/subscriptionsv2\/tokens\/([^/?]+)/.exec(req.url);
+      if (req.url.startsWith('/androidpublisher/') && ps) {
+        state.playCalls++;
+        const sub = state.subs[decodeURIComponent(ps[1])];
+        return sub ? send(200, sub) : send(404, { error: { message: 'not found' } });
+      }
       if (req.url.startsWith('/legacy')) {
         const b = JSON.parse(body || '{}');
         const uid = (/^tok-([a-z0-9]+)-/.exec(b.idToken || '') || [])[1] || '';

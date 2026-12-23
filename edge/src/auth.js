@@ -1,0 +1,18 @@
+// التحقق من مستخدم Firebase بنفس طريقة Code.gs: accounts:lookup بالمفتاح العام
+import { sha256hex, memGet, memPut } from './util.js';
+
+export async function verifyUser(env, idToken) {
+  if (typeof idToken !== 'string' || idToken.length < 100 || idToken.length > 4096) return null;
+  const ck = 'tok:' + (await sha256hex(idToken));
+  const hit = memGet(ck); if (hit) return { ...hit };
+  const r = await fetch(env.IDT_BASE + '/v1/accounts:lookup?key=' + env.FIREBASE_API_KEY, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken })
+  }).catch(() => null);
+  if (!r || r.status !== 200) return null;
+  const d = await r.json().catch(() => ({}));
+  const u = (d.users || [])[0];
+  if (!u || !u.localId) return null;
+  const user = { uid: String(u.localId).slice(0, 128), email: String(u.email || '').slice(0, 200) };
+  memPut(ck, user, 600);
+  return { ...user };
+}

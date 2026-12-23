@@ -1,0 +1,69 @@
+// الإعدادات منقولة كما هي من server/Code.gs (تبقى القيم نفسها حتى يتصرف الخادمان بنفس الطريقة).
+// يمكن تعديل أي قيمة بدون نشر جديد: ضع JSON في KV (المفتاح "cfg") مثل {"DAILY_CAP_USD": 5}.
+export const CFG = {
+  POINT_USD: 0.00075,
+  DAILY_CAP_USD: 1e9,
+  MAX_OUTPUT_TOKENS: 12000,
+  MAX_INPUT_CHARS: 600000,
+  ABUSE: { perMinute: 40, perHour: 300, monthPoints: 66000 },
+  FREE_MODEL: 'gemini-3.5-flash-lite',
+  DEFAULT_MODEL: 'gemini-3.7-flash',
+  FOUNDERS: 0,
+  FREE_BUDGET_USD: 1e9,
+  FREE_DAILY_USD: 1e9,
+  FREE_REFILL_HOURS: 4,
+  FREE_DAY_POINTS: 250,
+  AD_POINTS: 15,
+  AD_PER_DAY: 10,
+  TIMEOUT_MS: 40000
+};
+
+export const PLANS = {
+  free: { points: 250, product: null },
+  key: { points: 750, product: 'banee_key' },
+  starter: { points: 4000, product: 'banee_starter' },
+  pro: { points: 8500, product: 'banee_pro' },
+  business: { points: 22000, product: 'banee_business' }
+};
+
+export const PRICES = {
+  'gemini-3.8-flash': { in: 0.75, out: 3.75 },
+  'gemini-3.7-flash': { in: 0.75, out: 3.75 },
+  'gemini-3.6-flash': { in: 0.75, out: 3.75 },
+  'gemini-3.5-flash': { in: 1.50, out: 9.00 },
+  'gemini-3.5-flash-lite': { in: 0.30, out: 2.50 },
+  'gemini-3.1-flash-lite': { in: 0.25, out: 1.50 },
+  'gemini-flash-latest': { in: 1.50, out: 9.00 },
+  'gemini-flash-lite-latest': { in: 0.30, out: 2.50 },
+  'gemini-2.5-flash': { in: 0.30, out: 2.50 },
+  'gemini-2.5-flash-lite': { in: 0.10, out: 0.40 }
+};
+
+export const FALLBACK = {
+  'gemini-3.8-flash': ['gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.5-flash'],
+  'gemini-3.7-flash': ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash'],
+  'gemini-3.6-flash': ['gemini-3.7-flash', 'gemini-3.8-flash', 'gemini-3.5-flash'],
+  'gemini-3.5-flash': ['gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-3.8-flash'],
+  'gemini-flash-latest': ['gemini-3.7-flash', 'gemini-3.6-flash'],
+  'gemini-3.5-flash-lite': ['gemini-3.1-flash-lite', 'gemini-flash-lite-latest', 'gemini-3.5-flash', 'gemini-3.6-flash', 'gemini-3.7-flash', 'gemini-3.8-flash'],
+  'gemini-flash-lite-latest': ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']
+};
+
+export const MSG = {
+  auth: 'سجّل دخولك مرة أخرى',
+  blocked: 'أُوقف حسابك لاستخدام غير طبيعي. تواصل مع الدعم.',
+  busyFree: 'الخادم المجاني يواجه ضغطاً كبيراً الآن. مشروعك محفوظ، وتستطيع المتابعة من حيث توقفت لاحقاً، أو اشترك بمفتاحك الخاص لتبني الآن بلا انتظار.',
+  noCredits: 'نفد رصيدك',
+  freeEnded: 'انتهت المقاعد المجانية. اشترك لتكمل البناء من حيث توقف.',
+  tooBig: 'المحادثة طويلة جداً. ابدأ محادثة جديدة أو قلّل حجم الملفات المرسلة.',
+  timeout: 'استغرق الطلب وقتاً طويلاً، سنعيد المحاولة',
+  server: 'الخادم غير مهيأ بعد',
+  notHere: 'هذه العملية لم تنتقل للخادم الجديد بعد'
+};
+
+// يدمج تعديلات KV (إن وُجدت) فوق القيم الافتراضية. تُقرأ مرة لكل طلب (قراءة KV مجانية حتى 100 ألف يومياً)
+export async function loadConfig(env) {
+  let over = null;
+  try { over = env.CONFIG ? await env.CONFIG.get('cfg', 'json') : null; } catch (e) { over = null; }
+  return over && typeof over === 'object' ? { ...CFG, ...over, ABUSE: { ...CFG.ABUSE, ...(over.ABUSE || {}) } } : CFG;
+}

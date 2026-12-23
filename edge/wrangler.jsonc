@@ -1,0 +1,25 @@
+{
+  // خادم بانِي على Cloudflare Workers. الخطة المجانية فقط: لا R2 ولا خدمات تحتاج بطاقة.
+  "name": "banee-edge",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "banee-edge", "database_id": "c140189d-d61d-4b70-91e7-24a617656c0d", "migrations_dir": "migrations" }
+  ],
+  "kv_namespaces": [
+    { "binding": "CONFIG", "id": "38603907d6644ab6906c28b99998a0c8" }
+  ],
+  "vars": {
+    "PROJECT_ID": "bani-b28a0",
+    // مفتاح Firebase العام (ليس سراً، موجود أصلاً في التطبيق)
+    "FIREBASE_API_KEY": "AIzaSyADAJ2MGzx58Bh-8gudT_JUBmBExYLrn6Q",
+    "PACKAGE_NAME": "com.alloush.banee",
+    "IDT_BASE": "https://identitytoolkit.googleapis.com",
+    "GEMINI_BASE": "https://generativelanguage.googleapis.com",
+    "PLAY_BASE": "https://androidpublisher.googleapis.com",
+    "OAUTH_TOKEN_URL": "https://oauth2.googleapis.com/token"
+  }
+  // الأسرار (لا تُكتب هنا): GEMINI_KEY، و PLAY_SA_JSON اختياري للتحقق من اشتراكات Google Play
+}

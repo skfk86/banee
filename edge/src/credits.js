@@ -1,0 +1,89 @@
+// الرصيد: نفس منطق loadState / creditsView / chargeAndReturn في Code.gs، لكن على D1 بعبارات ذرّية بدل القفل
+import { PLANS } from './config.js';
+import { userPlan } from './play.js';
+import { utcDay, nowIso } from './util.js';
+
+// نافذة تجديد نقاط المجاني: كل ٤ ساعات بتوقيت UTC+3 (مطابقة لـ freeWindow في Code.gs)
+export function freeWindow(cfg, d = new Date()) {
+  const x = new Date(d.getTime() + 3 * 3600000);
+  return 'h' + x.toISOString().slice(0, 10) + '-' + Math.floor(x.getUTCHours() / cfg.FREE_REFILL_HOURS);
+}
+export function nextRefill(cfg) {
+  const x = new Date(Date.now() + 3 * 3600000), h = (Math.floor(x.getUTCHours() / cfg.FREE_REFILL_HOURS) + 1) * cfg.FREE_REFILL_HOURS;
+  x.setUTCHours(h, 0, 0, 0); return x.getTime() - 3 * 3600000;
+}
+export function planPoints(cfg, s) {
+  return s.plan === 'free' ? cfg.FREE_DAY_POINTS : s.plan === 'key' ? Math.max(cfg.FREE_DAY_POINTS, PLANS.key.points) : PLANS[s.plan].points;
+}
+
+export async function loadState(env, cfg, user) {
+  let s = await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(user.uid).first();
+  if (!s) {
+    s = await env.DB.prepare("INSERT INTO users (uid, email, no, joined) VALUES (?, ?, (SELECT COALESCE(MAX(no), 0) + 1 FROM users), ?) ON CONFLICT(uid) DO UPDATE SET email = excluded.email RETURNING *")
+      .bind(user.uid, user.email, nowIso()).first();
+  }
+  let plan = await userPlan(env, user);
+  if (plan.name === 'free' || plan.name === 'key') plan = { name: plan.name, period: freeWindow(cfg), why: plan.why };
+  if (s.period !== plan.period || s.plan !== plan.name) {
+    // تجديد الفترة = رصيد جديد (الشرط على الفترة القديمة يمنع تصفير مزدوج من طلبين متزامنين)
+    const r = await env.DB.prepare('UPDATE users SET used = CASE WHEN period = ? THEN used ELSE 0 END, period = ?, plan = ? WHERE uid = ? RETURNING *')
+      .bind(plan.period, plan.period, plan.name, user.uid).first();
+    if (r) s = r;
+  }
+  s.plan = plan.name; s.planWhy = plan.why || '';
+  s.founder = s.no <= cfg.FOUNDERS;
+  return s;
+}
+
+export function creditsView(cfg, s) {
+  const allow = planPoints(cfg, s), today = utcDay();
+  return {
+    planWhy: s.planWhy || '', adsLeft: s.plan === 'free' ? Math.max(0, cfg.AD_PER_DAY - (s.ad_day === today ? s.ad_n || 0 : 0)) : 0, adPoints: cfg.AD_POINTS,
+    plan: s.plan, founder: !!s.founder, no: s.no || 0, allowance: allow, used: Math.round(s.used), bonus: Math.round(s.bonus || 0),
+    remaining: Math.max(0, Math.round(allow - s.used + (s.bonus || 0))), blocked: !!s.blocked, refillAt: s.plan === 'free' ? nextRefill(cfg) : 0, at: Date.now()
+  };
+}
+
+export async function counter(env, key) {
+  const r = await env.DB.prepare('SELECT value FROM counters WHERE key = ?').bind(key).first();
+  return r ? Number(r.value) : 0;
+}
+
+// حدود الغش: عدّاد الدقيقة والساعة في عبارة واحدة (SQLite يقرأ القيم القديمة في كل تعبيرات SET)
+export async function tickAbuse(env, cfg, user, s) {
+  const iso = nowIso(), mk = iso.slice(0, 16), hk = iso.slice(0, 13);
+  const r = await env.DB.prepare('UPDATE users SET mc = CASE WHEN mk = ? THEN mc + 1 ELSE 1 END, mk = ?, hc = CASE WHEN hk = ? THEN hc + 1 ELSE 1 END, hk = ? WHERE uid = ? RETURNING mc, hc, used')
+    .bind(mk, mk, hk, hk, user.uid).first();
+  if (r.mc > cfg.ABUSE.perMinute || r.hc > cfg.ABUSE.perHour || r.used > cfg.ABUSE.monthPoints) {
+    const why = 'min=' + r.mc + ' hour=' + r.hc + ' used=' + Math.round(r.used);
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET blocked = 1, blocked_at = ?, block_reason = ? WHERE uid = ?').bind(iso, why, user.uid),
+      env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(iso, user.uid, 'BLOCKED', why)
+    ]);
+    return false;
+  }
+  return true;
+}
+
+// الخصم بعد الرد: من رصيد الخطة أولاً ثم من الرصيد الإضافي (bonus)، في عبارة واحدة
+export async function charge(env, cfg, user, s, model, role, inT, outT, usd) {
+  const pts = usd / cfg.POINT_USD, allow = planPoints(cfg, s), iso = nowIso(), day = utcDay();
+  const stmts = [
+    env.DB.prepare(`UPDATE users SET
+        used = used + min(?1, max(0, ?2 - used)),
+        bonus = max(0, bonus - max(0, ?1 - max(0, ?2 - used))),
+        total = total + 1, email = ?3, last = ?4
+      WHERE uid = ?5 RETURNING *`).bind(pts, allow, user.email, iso, user.uid),
+    env.DB.prepare('INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated').bind('day:' + day, usd, iso),
+    env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, in_t, out_t, usd) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(iso, user.uid, model, String(role || '').slice(0, 40), inT, outT, usd)
+  ];
+  const fromPlan = Math.min(pts, Math.max(0, allow - s.used));
+  if (s.plan === 'free' && fromPlan > 0) {
+    const freeUsd = usd * fromPlan / pts;
+    const up = 'INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated';
+    stmts.push(env.DB.prepare(up).bind('free:total', freeUsd, iso), env.DB.prepare(up).bind('freeday:' + day, freeUsd, iso));
+  }
+  const res = await env.DB.batch(stmts);
+  const row = res[0].results[0];
+  return { ...s, ...row, plan: s.plan, planWhy: s.planWhy, founder: s.founder, pts };
+}

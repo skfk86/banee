@@ -1,0 +1,14 @@
+{
+  "name": "banee-edge",
+  "private": true,
+  "type": "module",
+  "description": "خادم بانِي على Cloudflare Workers (المرحلة الأولى: الرصيد وطلبات Gemini)",
+  "scripts": {
+    "dev": "wrangler dev",
+    "test": "node --test --test-concurrency=1 test/edge.test.mjs",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

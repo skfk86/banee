@@ -3,6 +3,7 @@
 /* eslint-disable */
 export function createEngine(host) {
   var window = host.window || {}, document = host.document || null, localStorage = host.localStorage, navigator = host.navigator || {};
+  var __newFunction = host.newFunction || function(){ return Function.apply(null, arguments); };
   var Ads = host.Ads,
     agentFix = host.agentFix,
     ask = host.ask,
@@ -512,7 +513,7 @@ function validateSpec(sp, s, plan){
     if (b.type === 'stats') (b.items || []).forEach(function(it){ if (!cols[it.collection]) errs.push(w + ': المجموعة ' + it.collection + ' غير موجودة'); });
     if (b.type === 'links') (b.items || []).forEach(function(it){ route(it.go, w); });
     if (b.type === 'hero' && b.button) route(b.button.go, w);
-    if (b.type === 'custom' && b.js) { try { new Function('el', 'params', 'App', 'DB', 'Data', 'UI', 'Auth', 'Store', b.js); } catch(e){ errs.push(w + ': خطأ صياغة في js: ' + e.message); } }
+    if (b.type === 'custom' && b.js) { try { __newFunction('el', 'params', 'App', 'DB', 'Data', 'UI', 'Auth', 'Store', b.js); } catch(e){ errs.push(w + ': خطأ صياغة في js: ' + e.message); } }
   });
   return errs;
 }
@@ -540,7 +541,7 @@ ROLES.specwriter =
 function checkScreen(js, s, plan){
   var errs = [];
   if (/^\s*Spec\.screen\(/.test(js || '')) { var spx = specOf(js); return spx ? validateSpec(spx, s, plan) : ['مواصفات Spec.screen غير صالحة (JSON)']; }
-  try { new Function('App','DB','Auth','UI','Store', js); }
+  try { __newFunction('App','DB','Auth','UI','Store', js); }
   catch(e){ errs.push('خطأ صياغة JavaScript: ' + e.message); return errs; }
   if (js.indexOf('App.screen(') < 0) errs.push('الكود لا يستدعي App.screen');
   if (js.indexOf("route: '"+s.route+"'") < 0 && js.indexOf('route: "'+s.route+'"') < 0 && js.indexOf("route:'"+s.route+"'") < 0) errs.push('المسار يجب أن يكون "'+s.route+'" حرفياً');

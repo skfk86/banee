@@ -1,5 +1,13 @@
 // جولة واحدة من محرك البناء بلا شاشة (بلا اعتماد على Cloudflare، فبتتجرّب في Node كمان)
 import { createEngine } from './core/engine.gen.js';
+import { parse } from 'acorn';
+
+// بديل new Function للفحص فقط: يتأكد من صياغة الكود بدون تشغيله (Workers ما بيسمح بتوليد كود من نص)
+export function syntaxOnly(...args) {
+  const body = String(args.pop() || ''), params = args.join(', ');
+  parse('(function(' + params + '){\n' + body + '\n})', { ecmaVersion: 'latest', sourceType: 'script' });
+  return function () {};
+}
 
 const yieldErr = () => new Error('__yield');
 const pauseErr = () => new Error('__pause');
@@ -25,6 +33,7 @@ export async function runRound(env, cfg, user, app, opts = {}) {
   const host = {
     localStorage: { getItem: () => null, setItem() {}, removeItem() {} },
     getKey: () => 'SERVER',
+    newFunction: syntaxOnly,
     specMode: a => !!(a && a.ck && a.ck.spec),
     async ask(key, role, input, json, level) {
       if (asks >= max) { state = state || 'yield'; throw yieldErr(); }

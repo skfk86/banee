@@ -63,13 +63,15 @@ for (let changed = true; changed;) {
 }
 // اكتب العقد بترتيبها الأصلي (التعريفات المتغيرة بتعتمد على الترتيب)
 const nodes = [...new Set([...need].map(k => decl.get(k)).concat([...extra]))].sort((a, b) => a.start - b.start);
-const body = nodes.map(n => js.slice(n.start, n.end)).join('\n');
+// Workers ما بيسمح بـ new Function: فحص الصياغة بيمر بالمضيف (التلفون: Function الأصلية، الخادم: acorn)
+const body = nodes.map(n => js.slice(n.start, n.end)).join('\n').replace(/\bnew Function\(/g, '__newFunction(');
 const hostList = [...hostUsed].sort();
 const out = `// ملف مولَّد تلقائياً من www/index.html بواسطة tools/extract-core.mjs — لا تعدّله يدوياً
 // ${need.size} تعريف من كود التطبيق نفسه، والواجهة من المضيف: ${hostList.join(', ')}
 /* eslint-disable */
 export function createEngine(host) {
   var window = host.window || {}, document = host.document || null, localStorage = host.localStorage, navigator = host.navigator || {};
+  var __newFunction = host.newFunction || function(){ return Function.apply(null, arguments); };
   var ${hostList.map(h => `${h} = host.${h}`).join(',\n    ')};
 ${body}
   return { ${ENTRY.join(", ")}, S: typeof S !== 'undefined' ? S : null, _names: ${JSON.stringify([...need])} };

@@ -5,12 +5,14 @@
   "description": "خادم بانِي على Cloudflare Workers (المرحلة الأولى: الرصيد وطلبات Gemini)",
   "scripts": {
     "dev": "wrangler dev",
-    "test": "node --test --test-concurrency=1 test/edge.test.mjs test/sa.test.mjs",
+    "test": "node --test --test-concurrency=1 test/edge.test.mjs test/sa.test.mjs test/cloud.test.mjs",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "acorn": "^8.19.2",
     "acorn-walk": "^8.3.5",
     "wrangler": "4.177.0"
+  },
+  "dependencies": {
+    "acorn": "^8.19.2"
   }
 }

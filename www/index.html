@@ -967,6 +967,77 @@
     .sitem > .i { color: var(--text3); width: 18px; height: 18px; }
 
     /* ── MODALS ── */
+    /* ══ محرّك الذكاء المجاني: اختيار المزوّد بحالة حيّة ══ */
+    .eng-chip { display: inline-flex; align-items: center; gap: 7px; margin: 10px 0 0 6px; height: 32px; padding: 0 12px 0 10px; border-radius: 100px; border: 1px solid var(--border); background: var(--surface); color: var(--text2); font: 600 13px var(--font, inherit); cursor: pointer; box-shadow: 0 1px 2px rgba(14,21,37,.04); transition: transform .18s cubic-bezier(.2,.8,.2,1), border-color .2s; }
+    .eng-chip[hidden] { display: none; }
+    .eng-chip:active { transform: scale(.96); }
+    .eng-chip b { color: var(--text); font-weight: 700; }
+    .eng-chip .eng-mini { width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; color: #fff; font: 800 10px var(--font, inherit); background: linear-gradient(135deg, var(--ec, #2C64DD), color-mix(in srgb, var(--ec, #2C64DD) 55%, #000)); }
+    .eng-dot { width: 7px; height: 7px; border-radius: 50%; background: #16A34A; box-shadow: 0 0 0 0 rgba(22,163,74,.5); animation: engPulse 2s infinite; flex: none; }
+    .eng-dot.busy { background: #F59E0B; animation-name: engPulseA; }
+    .eng-dot.out { background: #DC2626; animation: none; }
+    .eng-dot.unknown { background: var(--text3); animation: none; }
+    @keyframes engPulse { 0% { box-shadow: 0 0 0 0 rgba(22,163,74,.45); } 70% { box-shadow: 0 0 0 7px rgba(22,163,74,0); } 100% { box-shadow: 0 0 0 0 rgba(22,163,74,0); } }
+    @keyframes engPulseA { 0% { box-shadow: 0 0 0 0 rgba(245,158,11,.45); } 70% { box-shadow: 0 0 0 7px rgba(245,158,11,0); } 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); } }
+
+    #eng-modal .modal-sheet { padding-top: 10px; background: radial-gradient(120% 220px at 100% 0%, color-mix(in srgb, var(--primary) 10%, var(--surface)) 0%, var(--surface) 70%); }
+    .eng-hero { display: flex; gap: 14px; align-items: center; margin: 2px 0 14px; }
+    .eng-orb { position: relative; width: 54px; height: 54px; border-radius: 18px; flex: none; display: grid; place-items: center; color: #fff; overflow: hidden; isolation: isolate; box-shadow: 0 10px 28px -10px rgba(66,133,244,.7); }
+    .eng-orb::before { content: ''; position: absolute; inset: -40%; z-index: -2; background: conic-gradient(from 0deg, #4285F4, #F05A28, #76B900, #6467F2, #4285F4); animation: engSpin 6s linear infinite; }
+    .eng-orb::after { content: ''; position: absolute; inset: 2.5px; z-index: -1; border-radius: 15.5px; background: linear-gradient(150deg, #1E3A8A, #0B1220); }
+    .eng-orb .i { width: 24px; height: 24px; filter: drop-shadow(0 0 6px rgba(147,197,253,.8)); }
+    @keyframes engSpin { to { transform: rotate(360deg); } }
+    .eng-hero h3 { font-size: 20px; font-weight: 800; letter-spacing: -.2px; margin: 0 0 2px; }
+    .eng-hero p { margin: 0; font-size: 13.5px; color: var(--text2); line-height: 1.6; }
+    .eng-live { display: flex; align-items: center; gap: 8px; padding: 9px 12px; margin-bottom: 12px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--border); font-size: 13px; color: var(--text2); }
+    .eng-live b { color: var(--text); }
+    .eng-live .spacer { flex: 1; }
+    .eng-refresh { width: 30px; height: 30px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text2); display: grid; place-items: center; cursor: pointer; }
+    .eng-refresh .i { width: 15px; height: 15px; }
+    .eng-refresh.spin .i { animation: engSpin .8s linear infinite; }
+
+    .eng-card { --i: 0; position: relative; width: 100%; display: flex; align-items: center; gap: 12px; text-align: right; padding: 13px 14px; margin-bottom: 9px; border-radius: 18px; border: 1.5px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer;
+      box-shadow: 0 1px 2px rgba(14,21,37,.04), 0 6px 18px -10px rgba(14,21,37,.14); opacity: 0; transform: translateY(10px); animation: engIn .42s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i) * 45ms); transition: border-color .2s, background .2s, transform .15s; }
+    .eng-card:active { transform: scale(.985); }
+    @keyframes engIn { to { opacity: 1; transform: none; } }
+    .eng-card.on { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 7%, var(--surface)); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent), 0 10px 26px -14px color-mix(in srgb, var(--primary) 70%, transparent); }
+    .eng-card.is-out { opacity: .62; }
+    .eng-card.is-out.on { opacity: 1; }
+    .eng-logo { width: 44px; height: 44px; border-radius: 14px; flex: none; display: grid; place-items: center; color: #fff; font: 800 17px var(--font, inherit); letter-spacing: -.5px;
+      background: radial-gradient(120% 120% at 20% 10%, rgba(255,255,255,.35), transparent 50%), linear-gradient(140deg, var(--pc), color-mix(in srgb, var(--pc) 50%, #000)); box-shadow: 0 6px 16px -8px var(--pc), inset 0 0 0 1px rgba(255,255,255,.18); }
+    .eng-body { flex: 1; min-width: 0; }
+    .eng-name { display: flex; align-items: baseline; gap: 6px; font-size: 15.5px; font-weight: 800; }
+    .eng-name small { font-size: 12px; font-weight: 500; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .eng-tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+    .eng-tag { display: inline-flex; align-items: center; gap: 3px; height: 21px; padding: 0 8px; border-radius: 100px; font-size: 11px; font-weight: 700; background: var(--surface2); color: var(--text2); }
+    .eng-tag.t-best { background: #EEF2FF; color: #3730A3; } .eng-tag.t-fast { background: #FFF1E6; color: #B4400C; } .eng-tag.t-big { background: #E8F7EF; color: #0B7A52; } .eng-tag.t-vision { background: #F3E8FF; color: #7E22CE; }
+    :root[data-theme="dark"] .eng-tag.t-best { background: #1E1B4B; color: #C7D2FE; } :root[data-theme="dark"] .eng-tag.t-fast { background: #3A1A08; color: #FDBA74; } :root[data-theme="dark"] .eng-tag.t-big { background: #0C2A1F; color: #6EE7B7; } :root[data-theme="dark"] .eng-tag.t-vision { background: #2E1065; color: #D8B4FE; }
+    .eng-lim { margin-top: 6px; font-size: 12px; color: var(--text3); display: flex; align-items: center; gap: 5px; }
+    .eng-lim .i { width: 13px; height: 13px; }
+    .eng-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+    .eng-state { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 100px; font-size: 11.5px; font-weight: 700; background: #E8F7EF; color: #0B7A52; white-space: nowrap; }
+    .eng-state.busy { background: #FDF3E3; color: #A85A06; } .eng-state.out { background: #FDECEC; color: #B42318; } .eng-state.unknown { background: var(--surface2); color: var(--text3); }
+    :root[data-theme="dark"] .eng-state { background: #0C2A1F; color: #6EE7B7; } :root[data-theme="dark"] .eng-state.busy { background: #2A1E0B; color: #FBBF24; } :root[data-theme="dark"] .eng-state.out { background: #2A1214; color: #FCA5A5; }
+    .eng-radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border-strong); display: grid; place-items: center; transition: all .2s; }
+    .eng-card.on .eng-radio { border-color: var(--primary); background: var(--primary); box-shadow: 0 4px 12px -4px var(--primary); }
+    .eng-radio .i { width: 13px; height: 13px; color: #fff; stroke-width: 3; transform: scale(0); transition: transform .25s cubic-bezier(.3,1.6,.5,1); }
+    .eng-card.on .eng-radio .i { transform: scale(1); }
+
+    .eng-auto { padding: 15px 14px; border-radius: 20px; background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 10%, var(--surface)), var(--surface)); }
+    .eng-auto .eng-logo { background: conic-gradient(from 200deg, #4285F4, #F05A28, #76B900, #6467F2, #4285F4); }
+    .eng-auto .eng-logo .i { width: 22px; height: 22px; }
+    .eng-stack { display: flex; margin-top: 9px; align-items: center; }
+    .eng-stack span { width: 26px; height: 26px; border-radius: 9px; margin-inline-start: -8px; border: 2px solid var(--surface); display: grid; place-items: center; color: #fff; font: 800 11px/1 var(--font, inherit); background: linear-gradient(140deg, var(--pc), color-mix(in srgb, var(--pc) 60%, #000)); box-shadow: 0 3px 8px -4px rgba(0,0,0,.4); }
+    .eng-stack span:first-child { margin-inline-start: 0; }
+    .eng-stack em { font-style: normal; font-size: 12px; color: var(--text2); margin-inline-start: 8px; }
+    .eng-rec { position: absolute; top: -9px; left: 14px; height: 20px; padding: 0 9px; border-radius: 100px; background: linear-gradient(135deg, #6366F1, #2C64DD); color: #fff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; box-shadow: 0 6px 14px -6px #2C64DD; }
+    .eng-sec { display: flex; align-items: center; gap: 8px; margin: 16px 2px 9px; font-size: 12.5px; font-weight: 800; color: var(--text3); letter-spacing: .2px; }
+    .eng-sec::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .eng-sk { height: 74px; border-radius: 18px; margin-bottom: 9px; background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%); background-size: 200% 100%; animation: engSh 1.2s infinite; }
+    @keyframes engSh { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    .eng-foot { display: flex; gap: 9px; align-items: flex-start; margin: 14px 2px 4px; padding: 12px; border-radius: 14px; background: var(--surface2); font-size: 12.5px; color: var(--text2); line-height: 1.7; }
+    .eng-foot .i { width: 17px; height: 17px; flex: none; margin-top: 2px; color: var(--primary); }
+    @media (prefers-reduced-motion: reduce) { .eng-card, .eng-orb::before, .eng-dot { animation: none !important; opacity: 1; transform: none; } }
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(6,10,20,.55); backdrop-filter: blur(4px); z-index: 300; align-items: flex-end; justify-content: center; }
     .modal-bg.on { display: flex; }
     .modal-sheet { background: var(--surface); border-radius: 22px 22px 0 0; padding: 12px 18px calc(20px + env(safe-area-inset-bottom, 0px)); width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; animation: slideUp .28s cubic-bezier(.2,.8,.2,1); }
@@ -1332,6 +1403,7 @@
           <span class="eyebrow"><svg class="i i-sm"><use href="#i-sparkles"/></svg>٤ وكلاء ذكاء اصطناعي</span>
           <h1>ماذا تريد أن تبني اليوم؟</h1>
           <button class="credit-chip" id="credit-chip" hidden onclick="openUpgrade()"><svg class="i i-sm"><use href="#i-zap"/></svg>رصيدك <b>٠</b> نقطة</button>
+          <button class="eng-chip" id="eng-chip" hidden onclick="openEngine()" aria-label="محرّك الذكاء"></button>
           <p>صف فكرتك بكلماتك، وسيخطط الفريق ويبني ويراجع تطبيقك كاملاً.</p>
         </div>
 
@@ -1457,6 +1529,11 @@
           <button class="sitem" onclick="openPlayLink()">
             <span class="sico g"><svg class="i"><use href="#i-link"/></svg></span>
             <span class="slbl">ربط حساب Google Play<small>ارفع تطبيقاتك إلى حسابك بضغطة</small></span>
+            <svg class="i"><use href="#i-chev"/></svg>
+          </button>
+          <button class="sitem" onclick="openEngine()">
+            <span class="sico b"><svg class="i"><use href="#i-zap"/></svg></span>
+            <span class="slbl">محرّك الذكاء المجاني<small id="eng-sub">تلقائي · محركات مجانية متعددة</small></span>
             <svg class="i"><use href="#i-chev"/></svg>
           </button>
           <button class="sitem" id="key-item" onclick="openKeyModal()">
@@ -1880,6 +1957,19 @@
     <button class="btn btn-primary" id="kmod-btn" onclick="saveKeyModal()">حفظ المفتاح</button>
     <button class="btn btn-ghost" id="kmod-rm" hidden style="margin-top:8px;color:#C42D33" onclick="removeKey()">حذف المفتاح والرجوع للنقاط</button>
     <button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal('key-modal')">إلغاء</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="eng-modal" style="z-index:462" onclick="if(event.target===this)closeModal('eng-modal')">
+  <div class="modal-sheet" role="radiogroup" aria-label="محرّك الذكاء">
+    <div class="mhandle"></div>
+    <div class="eng-hero">
+      <div class="eng-orb"><svg class="i"><use href="#i-zap"/></svg></div>
+      <div><h3>محرّك الذكاء</h3><p>كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.</p></div>
+    </div>
+    <div class="eng-live" id="eng-live"></div>
+    <div id="eng-list"></div>
+    <div class="eng-foot"><svg class="i"><use href="#i-shield"/></svg><span>لو المحرك اللي اخترته خلصت حصته أو ازدحم، بانِي بيكمل تلقائياً بأقرب محرك متاح، ومشروعك ما بيقيف. النقاط نفسها في كل المحركات.</span></div>
   </div>
 </div>
 
@@ -4244,10 +4334,11 @@ function askProxy(role, input, json, level){
   function once(){
     var cfg = thinkCfg(role, MODELS[mi], { temperature: json ? 0.4 : 0.5, maxOutputTokens: 12000 }, level);
     if (json) cfg.responseMimeType = 'application/json';
-    return proxyCall({ op: 'ask', role: role, model: MODELS[mi], systemInstruction: { parts: [{ text: ROLES[role] }] },
+    return proxyCall({ op: 'ask', role: role, model: MODELS[mi], provider: freeEngine(), systemInstruction: { parts: [{ text: ROLES[role] }] },
       contents: [{ role: 'user', parts: partsOf(input) }], generationConfig: cfg })
     .then(function(r){
       if (r.credits) setCredits(r.credits);
+      if (r.ok) engNote(r);
       if (!r.ok) {
         var c = r.error && r.error.code;
         if (c === 'busy') throw { retry: true, swap: true, code: r.error.status || 503, msg: r.error.message };
@@ -5280,6 +5371,116 @@ function ownKeyOn(){ return !!(PROXY_URL && localKey() && paidUser() && keyMode(
 function getKey(){ if (ownKeyOn()) return localKey(); if (proxyMode()) return 'PROXY'; var k = null; try { k = localStorage.getItem('bgkey'); } catch(e){} return k; }
 
 // ── الاتصال بخادم بانِي ──
+// ══ محرّك الذكاء المجاني: عدة مزوّدين على خادم بانِي، يختار المستخدم منها أو «تلقائي» ══
+// القائمة وحالتها الحيّة من الخادم (GET /providers)، ونسخة محفوظة للعرض الفوري وعند انقطاع الشبكة
+var ENG_STATIC = [
+  { id: 'gemini', name: 'Gemini', by: 'Google', color: '#4285F4', tags: ['best'], vision: true, limits: { day: 'حوالي ٥٠٠ طلب يومياً' } },
+  { id: 'cerebras', name: 'Cerebras', by: 'الأسرع استجابة', color: '#F05A28', tags: ['fast', 'big'], limits: { day: 'بلا حد يومي للنموذج الأساسي' } },
+  { id: 'nvidia', name: 'NVIDIA', by: 'نماذج مفتوحة قوية', color: '#76B900', tags: ['big'], limits: { day: 'بلا حد يومي معلن' } },
+  { id: 'groq', name: 'Groq', by: 'سرعة عالية', color: '#F55036', tags: ['fast'], limits: { day: 'حوالي ١٠٠ طلب يومياً لكل نموذج' } },
+  { id: 'openrouter', name: 'OpenRouter', by: 'نماذج مجانية متعددة', color: '#6467F2', tags: [], limits: { day: '٥٠ طلباً يومياً' } },
+  { id: 'gemma', name: 'Gemma', by: 'نموذج Google المفتوح', color: '#1A73E8', tags: ['big'], vision: true, limits: { day: 'حوالي ١٤٬٤٠٠ طلب يومياً' } },
+  { id: 'workersai', name: 'Workers AI', by: 'Cloudflare', color: '#F38020', tags: [], limits: { day: 'حوالي ١٥ طلباً كبيراً يومياً' } }
+];
+var ENG_TAG = { best: ['الأذكى في الكود', 't-best'], fast: ['سريع جداً', 't-fast'], big: ['حصة كبيرة', 't-big'] };
+var ENG = { list: null, at: 0, auto: '', loading: null, warned: {} };
+try { ENG.pick = localStorage.getItem('beng') || 'auto'; } catch(e){ ENG.pick = 'auto'; }
+try { var _ec = JSON.parse(localStorage.getItem('beng_list') || 'null'); if (_ec && _ec.providers) { ENG.list = _ec.providers.map(function(p){ return Object.assign({}, p, { state: 'unknown' }); }); } } catch(e){}
+function freeEngine(){ return ENG.pick || 'auto'; }
+function engById(id){ return (ENG.list || ENG_STATIC).filter(function(p){ return p.id === id; })[0] || null; }
+function engVisible(){ return !!(EDGE_URL && CLOUD && FB && FB.auth && FB.auth.currentUser && !ownKeyOn()); }
+function engLoad(force){
+  if (!EDGE_URL) return Promise.resolve(null);
+  if (!force && ENG.list && Date.now() - ENG.at < 30000) return Promise.resolve(ENG.list);
+  if (ENG.loading) return ENG.loading;
+  var ctrl = new AbortController(), t = setTimeout(function(){ ctrl.abort(); }, 8000);
+  ENG.loading = fetch(EDGE_URL + '/providers', { signal: ctrl.signal }).then(function(r){ return r.json(); }).then(function(d){
+    clearTimeout(t); ENG.loading = null;
+    if (!d || !d.ok || !d.providers || !d.providers.length) throw new Error('empty');
+    ENG.list = d.providers; ENG.at = Date.now(); ENG.auto = d.auto || '';
+    try { localStorage.setItem('beng_list', JSON.stringify({ providers: d.providers.map(function(p){ return { id: p.id, name: p.name, by: p.by, color: p.color, tags: p.tags, vision: p.vision, limits: p.limits }; }) })); } catch(e){}
+    if (ENG.pick !== 'auto' && !engById(ENG.pick)) ENG.pick = 'auto'; // المزوّد لم يعد متاحاً على الخادم
+    engChip(); return ENG.list;
+  }).catch(function(){ clearTimeout(t); ENG.loading = null; if (!ENG.list) ENG.list = ENG_STATIC.map(function(p){ return Object.assign({ state: 'unknown' }, p); }); engChip(); return ENG.list; });
+  return ENG.loading;
+}
+function engBack(ts){
+  if (!ts) return '';
+  var d = new Date(ts), h = d.getHours(), m = d.getMinutes(), pm = h >= 12, hh = h % 12 || 12;
+  var same = new Date().toDateString() === d.toDateString();
+  return (same ? '' : 'غداً ') + toAr(hh) + (m ? ':' + toAr(String(m).padStart(2, '0')) : '') + (pm ? ' م' : ' ص');
+}
+function engStateHtml(p){
+  var s = p.state || 'unknown';
+  if (s === 'ok') return '<span class="eng-state"><i class="eng-dot"></i>متاح الآن</span>';
+  if (s === 'busy') return '<span class="eng-state busy"><i class="eng-dot busy"></i>مزدحم لحظياً</span>';
+  if (s === 'out') return '<span class="eng-state out"><i class="eng-dot out"></i>ترجع ' + esc(engBack(p.back)) + '</span>';
+  return '<span class="eng-state unknown"><i class="eng-dot unknown"></i>يتحقق…</span>';
+}
+function engLetter(p){ return esc((p.name || '?').replace(/^Workers /, 'W').charAt(0)); }
+function engCard(p, i){
+  var tags = (p.tags || []).map(function(t){ var x = ENG_TAG[t]; return x ? '<span class="eng-tag ' + x[1] + '">' + x[0] + '</span>' : ''; }).join('') + (p.vision ? '<span class="eng-tag t-vision">يقرأ الصور</span>' : '');
+  return '<button class="eng-card' + (ENG.pick === p.id ? ' on' : '') + (p.state === 'out' ? ' is-out' : '') + '" style="--i:' + (i + 1) + ';--pc:' + esc(p.color || '#64748B') + '" onclick="engPick(\'' + esc(p.id) + '\')" role="radio" aria-checked="' + (ENG.pick === p.id) + '">' +
+    '<span class="eng-logo">' + engLetter(p) + '</span>' +
+    '<span class="eng-body"><span class="eng-name">' + esc(p.name) + '<small>' + esc(p.by || '') + '</small></span>' +
+    (tags ? '<span class="eng-tags">' + tags + '</span>' : '') +
+    '<span class="eng-lim"><svg class="i"><use href="#i-clock"/></svg>' + esc((p.limits && p.limits.day) || '') + '</span></span>' +
+    '<span class="eng-side">' + engStateHtml(p) + '<span class="eng-radio"><svg class="i"><use href="#i-check"/></svg></span></span></button>';
+}
+function engRender(){
+  var box = document.getElementById('eng-list'); if (!box) return;
+  var list = ENG.list, live = document.getElementById('eng-live');
+  if (!list) { box.innerHTML = '<div class="eng-sk"></div><div class="eng-sk"></div><div class="eng-sk"></div>'; return; }
+  var ok = list.filter(function(p){ return p.state === 'ok' || p.state === 'busy'; }), known = list.some(function(p){ return p.state && p.state !== 'unknown'; });
+  var now = engById(ENG.auto) || ok[0];
+  if (live) live.innerHTML = '<i class="eng-dot' + (known ? (ok.length ? '' : ' out') : ' unknown') + '"></i>' +
+    (known ? '<span><b>' + toAr(ok.length) + '</b> من ' + toAr(list.length) + ' محركات متاحة الآن</span>' : '<span>يتحقق من حالة المحركات…</span>') +
+    '<span class="spacer"></span><button class="eng-refresh" id="eng-ref" onclick="engRefresh()" aria-label="تحديث"><svg class="i"><use href="#i-rotate"/></svg></button>';
+  var stack = list.slice(0, 5).map(function(p){ return '<span style="--pc:' + esc(p.color) + '">' + engLetter(p) + '</span>'; }).join('');
+  box.innerHTML =
+    '<button class="eng-card eng-auto' + (ENG.pick === 'auto' ? ' on' : '') + '" style="--i:0" onclick="engPick(\'auto\')" role="radio" aria-checked="' + (ENG.pick === 'auto') + '">' +
+      '<span class="eng-rec">مستحسن</span>' +
+      '<span class="eng-logo"><svg class="i"><use href="#i-sparkles"/></svg></span>' +
+      '<span class="eng-body"><span class="eng-name">تلقائي</span>' +
+      '<span class="eng-lim" style="margin-top:3px">نبدأ بالأذكى، ولو خلصت حصته نكمل بالتالي فوراً بدون ما يقيف مشروعك</span>' +
+      '<span class="eng-stack">' + stack + (now ? '<em>يعمل الآن: <b>' + esc(now.name) + '</b></em>' : '') + '</span></span>' +
+      '<span class="eng-side"><span class="eng-radio"><svg class="i"><use href="#i-check"/></svg></span></span></button>' +
+    '<div class="eng-sec">أو اختر محركاً بعينه</div>' +
+    list.map(engCard).join('');
+}
+function engRefresh(){ var b = document.getElementById('eng-ref'); if (b) b.classList.add('spin'); engLoad(true).then(function(){ engRender(); }); }
+function openEngine(){ engRender(); openModal('eng-modal'); engLoad(true).then(engRender); }
+function engPick(id){
+  ENG.pick = id; try { localStorage.setItem('beng', id); } catch(e){}
+  engRender(); engChip();
+  var p = engById(id);
+  if (id === 'auto') toast('تلقائي: بانِي يختار أسرع محرك متاح', 'suc');
+  else if (p && p.state === 'out') toast(p.name + ' خلصت حصته اليوم، بنكمل بالتالي لحدّ ما ترجع', 'suc');
+  else if (p) toast('بانِي حيبني بـ ' + p.name, 'suc');
+  setTimeout(function(){ closeModal('eng-modal'); }, 420);
+}
+function engChip(){
+  var el = document.getElementById('eng-chip'), si = document.getElementById('eng-sub');
+  var p = ENG.pick === 'auto' ? null : engById(ENG.pick), list = ENG.list || ENG_STATIC;
+  var st = p ? (p.state || 'unknown') : (list.some(function(x){ return x.state === 'ok' || x.state === 'busy'; }) ? 'ok' : list.some(function(x){ return x.state === 'out'; }) ? 'out' : 'unknown');
+  var nm = p ? p.name : 'تلقائي';
+  if (si) si.textContent = nm + ' · ' + toAr(list.length) + ' محركات مجانية';
+  if (!el) return;
+  el.hidden = !engVisible();
+  el.style.setProperty('--ec', p ? p.color : '#2C64DD');
+  el.innerHTML = '<span class="eng-mini">' + (p ? engLetter(p) : '✦') + '</span>المحرك <b>' + esc(nm) + '</b><i class="eng-dot ' + (st === 'ok' ? '' : st) + '"></i>';
+}
+// بعد كل رد: لو انتقل الخادم لمحرك غير المختار نخبر المستخدم مرة واحدة في الجلسة لكل محرك
+function engNote(r){
+  if (!r || !r.provider) return;
+  ENG.auto = r.provider;
+  if (r.fellBack && !ENG.warned[ENG.pick]) {
+    ENG.warned[ENG.pick] = 1;
+    var a = engById(ENG.pick);
+    toast((a ? a.name : 'المحرك المختار') + ' مزدحم الآن، كمّلنا بـ ' + (r.providerName || r.provider) + ' بدون توقف', 'suc');
+    engLoad(true);
+  }
+}
 function proxyCall(body){
   return FB.auth.currentUser.getIdToken().then(function(tok){
     body.idToken = tok;
@@ -5348,6 +5549,7 @@ function setCredits(c){
     el.classList.toggle('pro', pro); el.classList.toggle('low', !pro && c.remaining < 300);
     el.innerHTML = '<svg class="i i-sm"><use href="#i-' + (pro ? 'crown' : 'zap') + '"/></svg>' + (ownKeyOn() ? 'مشترك · <b>∞</b> غير محدود' : (pro ? 'مشترك · ' : 'رصيدك ') + '<b>' + toAr(c.remaining) + '</b> نقطة'); }
   updatePlan();
+  try { engChip(); engLoad(); } catch(e){}
 }
 function refreshCredits(force){
   if (!proxyMode()) return Promise.resolve();

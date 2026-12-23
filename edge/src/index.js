@@ -10,6 +10,7 @@ import { WorkflowEntrypoint } from 'cloudflare:workers';
 import { legacyCall } from './legacy.js';
 import { ask } from './ask.js';
 import { memGet, memPut } from './util.js';
+import { providersStatus, providerList, configured } from './providers.js';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
@@ -35,6 +36,7 @@ export default {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'h:%' AND updated < ?").bind(d3),
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'dead:%' AND updated < ?").bind(d3),
+      env.DB.prepare("DELETE FROM counters WHERE key LIKE 'pdead:%' AND value < ?").bind(Date.now()),
       env.DB.prepare('DELETE FROM client_errors WHERE at < ?').bind(d90),
       env.DB.prepare('DELETE FROM usage_log WHERE at < ?').bind(d90)
     ]);
@@ -56,7 +58,14 @@ export default {
           }
           out.gemini = v.status === 200 ? 'valid' : 'error_' + v.status;
         }
+        out.providers = providerList(await loadConfig(env)).filter(p => configured(env, p)).map(p => p.id);
         return json(out);
+      }
+      // قائمة المحركات المجانية وحالتها الآن (للتطبيق، بلا أسرار)، محفوظة 30 ثانية داخل العزلة
+      if (url.pathname === '/providers') {
+        let v = memGet('prov-status');
+        if (!v) { v = await providersStatus(env, await loadConfig(env)); memPut('prov-status', v, 30); }
+        return new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=30', ...CORS } });
       }
       return json({ ok: false, error: { code: 'not_found', message: 'غير موجود' } }, 404);
     }

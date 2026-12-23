@@ -2,7 +2,7 @@
 import http from 'node:http';
 
 export function startMock(port) {
-  const state = { mode: 'ok', calls: [], legacy: [], tokens: new Set(), fs: [], gh: [] };
+  const state = { mode: 'ok', calls: [], oai: [], legacy: [], tokens: new Set(), fs: [], gh: [] };
   const srv = http.createServer((req, res) => {
     let body = '';
     req.on('data', c => body += c);
@@ -34,6 +34,17 @@ export function startMock(port) {
       if (req.url.startsWith('/repos/skfk86/banee/dispatches')) { state.gh.push(JSON.parse(body)); res.writeHead(204); return res.end(); }
       if (req.url.startsWith('/repos/skfk86/banee/releases/tags/')) return send(404, { message: 'Not Found' });
       if (req.url.startsWith('/repos/skfk86/banee/actions/runs')) return send(200, { workflow_runs: [{ display_title: 'apk aaaaaaaaaaaaaaaaaaab', status: 'in_progress' }] });
+      // مزوّد متوافق مع OpenAI (Cerebras في الاختبار)
+      if (req.url === '/oai/models') return send(200, { data: [{ id: 'llama-3.1-8b' }, { id: 'gpt-oss-120b' }, { id: 'qwen-3.8-27b' }] });
+      if (req.url === '/oai/chat/completions') {
+        const b = JSON.parse(body || '{}');
+        state.oai.push({ auth: req.headers.authorization, body: b });
+        const mode = typeof state.mode === 'function' ? state.mode(b.model) : state.mode;
+        if (mode === 'dayquota') return send(429, { error: { message: 'Tokens per day (TPD) limit reached' } });
+        if (mode === 'minute') return send(429, { error: { message: 'Rate limit reached: requests per minute (RPM)' } });
+        if (mode === 'busy') return send(503, { error: { message: 'overloaded' } });
+        return send(200, { choices: [{ message: { role: 'assistant', content: '<think>خطة</think>مرحبا من ' + b.model }, finish_reason: 'stop' }], usage: { prompt_tokens: 1000, completion_tokens: 500 } });
+      }
       const g = /^\/v1beta\/models\/([^:]+):generateContent/.exec(req.url);
       if (g) {
         state.calls.push({ model: g[1], key: req.headers['x-goog-api-key'], body: JSON.parse(body) });

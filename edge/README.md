@@ -17,6 +17,21 @@
 - KV `BANEE_CONFIG` (تعديل الإعدادات بلا نشر: المفتاح `cfg` بقيمة JSON)
 - لا R2 ولا أي خدمة تحتاج بطاقة.
 
+## المحركات المجانية المتعددة (الخطة المجانية وخطة «مفتاحك» على المفتاح العام)
+`src/providers.js`: كل مزوّد له حصته المجانية المستقلة. المستخدم يختار محركاً من التطبيق أو «تلقائي»، ولو خلصت حصة المحرك (أو ازدحم في الدقيقة) ينتقل الخادم فوراً للتالي. الطلب والرد بصيغة Gemini فلا يتغير شيء في التطبيق.
+- `GET /providers`: قائمة المحركات المهيأة وحالتها الآن (متاح، مزدحم، خلصت حصته وموعد عودتها). بلا أسرار.
+- المزوّد بلا سر يُتخطى ولا يظهر في التطبيق، فتُضاف المفاتيح واحداً واحداً.
+- تعديل بلا نشر عبر KV (`cfg`): `{"PROVIDERS": {"groq": {"off": true}}, "AUTO_ORDER": ["cerebras", "gemini"], "GEMINI_ONLY": true}`.
+
+| السر | المحرك | من أين |
+|---|---|---|
+| `GEMINI_KEY` | Gemini وGemma (نفس المفتاح، حصص منفصلة) | aistudio.google.com |
+| `CEREBRAS_KEY` | Cerebras | cloud.cerebras.ai |
+| `GROQ_KEY` | Groq | console.groq.com/keys |
+| `NVIDIA_KEY` | NVIDIA | build.nvidia.com |
+| `OPENROUTER_KEY` | OpenRouter (النماذج المجانية فقط) | openrouter.ai/keys |
+| `CF_ACCOUNT_ID` و `CF_AI_TOKEN` | Workers AI | لوحة Cloudflare ← AI ← Workers AI ← Use REST API |
+
 ## الأسرار
 - `GEMINI_KEY` مطلوب لطلبات الذكاء.
 - `GOOGLE_SA_JSON` و `GH_TOKEN`: انظر الجدول أعلاه.

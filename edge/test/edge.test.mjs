@@ -20,10 +20,10 @@ const d1 = sql => execFileSync('npx', ['wrangler', 'd1', 'execute', 'banee-edge'
 before(async () => {
   try { await fetch(BASE + '/health'); throw new Error('port ' + PORT + ' already in use: stop the old wrangler dev first'); } catch (e) { if (/already in use/.test(e.message)) throw e; }
   mock = await startMock(MOCK);
-  writeFileSync('.dev.vars', 'GEMINI_KEY=test-key\n');
+  writeFileSync('.dev.vars', 'GEMINI_KEY=test-key\nCEREBRAS_KEY=csk-test\n');
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'banee-edge', '--local', '--persist-to', persist], { stdio: 'ignore', env: ENV });
   wr = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', persist,
-    '--var', 'IDT_BASE:http://127.0.0.1:' + MOCK, '--var', 'GEMINI_BASE:http://127.0.0.1:' + MOCK, '--var', 'PLAY_BASE:http://127.0.0.1:' + MOCK, '--var', 'LEGACY_URL:http://127.0.0.1:' + MOCK + '/legacy', '--var', 'FS_BASE:http://127.0.0.1:' + MOCK, '--var', 'GH_API:http://127.0.0.1:' + MOCK, '--var', 'GH_TOKEN:test-gh'], { stdio: ['ignore', openSync(join(persist, 'wrangler.log'), 'w'), openSync(join(persist, 'wrangler.log'), 'a')], env: ENV, detached: true });
+    '--var', 'IDT_BASE:http://127.0.0.1:' + MOCK, '--var', 'GEMINI_BASE:http://127.0.0.1:' + MOCK, '--var', 'PLAY_BASE:http://127.0.0.1:' + MOCK, '--var', 'LEGACY_URL:http://127.0.0.1:' + MOCK + '/legacy', '--var', 'FS_BASE:http://127.0.0.1:' + MOCK, '--var', 'GH_API:http://127.0.0.1:' + MOCK, '--var', 'GH_TOKEN:test-gh', '--var', 'BASE_CEREBRAS:http://127.0.0.1:' + MOCK + '/oai'], { stdio: ['ignore', openSync(join(persist, 'wrangler.log'), 'w'), openSync(join(persist, 'wrangler.log'), 'a')], env: ENV, detached: true });
   for (let i = 0; i < 120; i++) {
     try { if ((await fetch(BASE + '/health')).ok) return; } catch (e) {}
     await new Promise(r => setTimeout(r, 500));
@@ -227,4 +227,62 @@ test('Play link: stored here, old links still read from Apps Script', async () =
   assert.equal(st.email, 'legacy@sa.iam.gserviceaccount.com');
   const bad = await post({ op: 'playLink', idToken: tok('alice'), key: '{}' });
   assert.equal(bad.error.code, 'bad_key');
+});
+
+// ═════ المحركات المجانية المتعددة ═════
+test('providers: user picks Cerebras, reply converted to Gemini shape and charged', async () => {
+  mock.state.mode = 'ok'; mock.state.oai.length = 0;
+  const r = await post(askBody('erin', { provider: 'cerebras' }));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.provider, 'cerebras'); assert.equal(r.fellBack, false);
+  assert.equal(r.model, 'qwen-3.8-27b', 'picked from GET /models by preference');
+  assert.equal(r.data.candidates[0].content.parts[0].text, 'مرحبا من qwen-3.8-27b', 'think block removed');
+  assert.equal(mock.state.oai[0].auth, 'Bearer csk-test');
+  assert.equal(mock.state.oai[0].body.messages[0].role, 'user');
+  assert.ok(r.cost.points >= 1);
+});
+
+test('providers: JSON mode and system instruction are passed to OpenAI-style providers', async () => {
+  mock.state.oai.length = 0;
+  const r = await post(askBody('erin', { provider: 'cerebras', systemInstruction: { parts: [{ text: 'أنت مخطط' }] }, generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 99999 } }));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const b = mock.state.oai[0].body;
+  assert.deepEqual(b.messages[0], { role: 'system', content: 'أنت مخطط' });
+  assert.deepEqual(b.response_format, { type: 'json_object' });
+  assert.ok(b.max_tokens <= 12000);
+});
+
+test('providers: images skip providers that cannot see them', async () => {
+  mock.state.mode = 'ok'; mock.state.oai.length = 0; mock.state.calls.length = 0;
+  const r = await post(askBody('erin', { provider: 'cerebras', contents: [{ role: 'user', parts: [{ text: 'قيّم' }, { inline_data: { mime_type: 'image/jpeg', data: 'AAAA' } }] }] }));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.provider, 'gemini'); assert.equal(mock.state.oai.length, 0);
+});
+
+test('providers: per-minute limit on the picked provider moves on right away', async () => {
+  mock.state.mode = m => /qwen|gpt-oss/.test(m) ? 'minute' : 'ok';
+  const r = await post(askBody('frank', { provider: 'cerebras' }));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.notEqual(r.provider, 'cerebras'); assert.equal(r.fellBack, true);
+});
+
+test('providers: when every Gemini model is out for the day, auto continues on Cerebras and /providers shows it', async () => {
+  mock.state.mode = m => /^gem/.test(m) ? 'dayquota' : 'ok';
+  await new Promise(r => setTimeout(r, 46000)); // انتهاء تهدئة الدقيقة من الاختبار السابق
+  const r = await post(askBody('gina'));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(r.provider, 'cerebras'); assert.equal(r.fellBack, false);
+  const st = await (await fetch(BASE + '/providers')).json();
+  assert.equal(st.ok, true);
+  const g = st.providers.find(p => p.id === 'gemini'), c = st.providers.find(p => p.id === 'cerebras');
+  assert.equal(g.state, 'out'); assert.ok(g.back > Date.now());
+  assert.equal(c.state, 'ok'); assert.equal(st.auto, 'cerebras');
+  assert.ok(!JSON.stringify(st).includes('csk-test') && !JSON.stringify(st).includes('test-key'), 'no secrets');
+});
+
+test('providers: everything out for the day gives the free-server message', async () => {
+  mock.state.mode = 'dayquota';
+  const r = await post(askBody('gina'));
+  assert.equal(r.ok, false); assert.equal(r.error.code, 'free_day');
+  mock.state.mode = 'ok';
 });

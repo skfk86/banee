@@ -3,6 +3,8 @@ name: بناء تطبيق أندرويد
 on:
   push:
     branches: [main]
+    # خادم Cloudflare (edge/) ينشر نفسه من Cloudflare، فتغييراته لا تحتاج بناء APK جديد
+    paths-ignore: ['edge/**']
   workflow_dispatch:
 
 permissions:

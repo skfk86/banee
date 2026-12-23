@@ -815,6 +815,14 @@
     .chat-tools { display: flex; align-items: center; gap: 6px; padding: 4px 6px 6px 8px; }
     .chat-tool { display: inline-flex; align-items: center; gap: 5px; height: 32px; padding: 0 10px; border-radius: 10px; border: 0; background: var(--surface2); color: var(--text2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
     .chat-tool:hover { color: var(--primary-ink); background: var(--primary-soft); }
+    .pv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; margin: 4px 0 10px; }
+    .pv-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); cursor: pointer; text-align: start; transition: border-color .15s, box-shadow .15s, transform .1s; font: inherit; color: var(--text); }
+    .pv-card:active { transform: scale(.97); }
+    .pv-card b { font-size: 13.5px; } .pv-card small { font-size: 11px; color: var(--text3); line-height: 1.4; }
+    .pv-card.on { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+    .pv-dot { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; margin-bottom: 4px; }
+    .pv-how { font-size: 12.5px; color: var(--text2); margin: 0 0 10px; }
+    .pv-mrow { display: flex; gap: 8px; } .pv-mrow select { flex: 1; min-width: 0; height: 42px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); padding: 0 10px; font: inherit; direction: ltr; }
     .chat-tool.on { background: var(--primary); color: #fff; }
     .chat-sugg button small { font-weight: 400; }
     .msg-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
@@ -1827,15 +1835,14 @@
   <div class="modal-sheet">
     <div class="mhandle"></div>
     <div class="mtitle"><svg class="i"><use href="#i-key"/></svg>مفتاح الذكاء الاصطناعي</div>
-    <p class="msub">بانِي يعمل بمفتاح Gemini المجاني. ويمكنك اختيارياً وضع مفتاح Claude (مدفوع وأقوى في كتابة الكود). يُحفظ على جهازك فقط.</p>
+    <p class="msub">اختر المزوّد والصق مفتاحك. Gemini مجاني وهو الأساس، والباقي اختياري. المفتاح يُحفظ على جهازك فقط والطلبات تذهب منه إلى المزوّد مباشرة.</p>
     <p class="msub" id="kmod-note"></p>
     <div id="engine-box"></div>
-    <ol class="msub" style="margin:0 0 12px;padding-inline-start:20px;line-height:1.9;font-size:13px">
-      <li><b>Gemini (مجاني):</b> افتح <bdi dir="ltr">aistudio.google.com</bdi> ← <bdi dir="ltr">Get API key</bdi> ← <bdi dir="ltr">Create API key</bdi>. يعمل في السودان وكل الدول العربية</li>
-      <li><b>Claude (اختياري، مدفوع):</b> من <bdi dir="ltr">console.anthropic.com</bdi> ← <bdi dir="ltr">API Keys</bdi>، يبدأ بـ <bdi dir="ltr">sk-ant-</bdi></li>
-      <li>انسخ المفتاح والصقه هنا، ويتعرّف بانِي على نوعه تلقائياً</li>
-    </ol>
-    <div class="field"><label for="kmod">المفتاح</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input type="password" id="kmod" placeholder="AIza... أو sk-ant-..."></div></div>
+    <div class="pv-grid" id="pv-grid"></div>
+    <p class="pv-how" id="pv-how"></p>
+    <div class="field"><label for="kmod">المفتاح</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input type="password" id="kmod" placeholder="الصق المفتاح هنا" oninput="pvDetect(this.value)" autocomplete="off"></div></div>
+    <div class="field" id="pv-base-f" hidden><label for="pv-base">عنوان الخادم (Base URL)</label><div class="input-wrap"><svg class="i"><use href="#i-link"/></svg><input id="pv-base" dir="ltr" placeholder="https://example.com/v1"></div></div>
+    <div class="field" id="pv-model-f" hidden><label for="pv-model">النموذج</label><div class="pv-mrow"><select id="pv-model"></select><button class="btn btn-ghost btn-sm" onclick="pvLoadModels()">تحديث القائمة</button></div><small class="hint" id="pv-mhint"></small></div>
     <button class="btn btn-primary" id="kmod-btn" onclick="saveKeyModal()">حفظ المفتاح</button>
     <button class="btn btn-ghost" id="kmod-rm" hidden style="margin-top:8px;color:#C42D33" onclick="removeKey()">حذف المفتاح والرجوع للنقاط</button>
     <button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal('key-modal')">إلغاء</button>
@@ -3330,7 +3337,7 @@ function showOffline(){
 }
 // نوع المفتاح: Gemini هو الأساس (مجاني)، وClaude اختياري لمن يضع مفتاحه
 function isClaudeKey(k){ return /^sk-ant-/.test(String(k || '')); }
-function engName(){ return isClaudeKey(localKey && localKey()) ? 'Claude' : 'Gemini'; }
+function engName(){ var k = localKey && localKey(); return k ? keyProv(k).name : 'Gemini'; }
 function verifyKey(k){
   if (isClaudeKey(k)) return fetch('https://api.anthropic.com/v1/models?limit=1', { headers: { 'x-api-key': k, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' } }).then(function(r){ if (r.status === 401 || r.status === 403) throw { bad: true }; });
   return fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=5', { headers: { 'x-goog-api-key': k } }).then(function(r){ if (r.status === 400 || r.status === 401 || r.status === 403) throw { bad: true }; });
@@ -3353,15 +3360,18 @@ function saveKey() {
 function keyItemSync(){
   var it = document.getElementById('key-item'); if (!it) return;
   it.hidden = false;
-  var sm = it.querySelector('small'); if (sm) sm.textContent = ownKeyOn() ? 'المحرّك: مفتاحك الخاص · بلا نقاط ولا حدود' : localKey() && paidUser() ? 'المحرّك: المفتاح العام · مفتاحك محفوظ للتبديل' : localKey() ? 'محفوظ، يعمل مع الاشتراك' : 'ابنِ بلا حدود بمفتاحك (للمشتركين)';
+  var sm = it.querySelector('small'); if (sm && localKey() && !PROXY_URL) { var kp = keyProv(localKey()), pcf = provCfg(); sm.textContent = 'المزوّد: ' + kp.name + (pcf && pcf.model && kp.base !== undefined ? ' · ' + pcf.model : ''); } else if (sm) sm.textContent = ownKeyOn() ? 'المحرّك: مفتاحك الخاص · بلا نقاط ولا حدود' : localKey() && paidUser() ? 'المحرّك: المفتاح العام · مفتاحك محفوظ للتبديل' : localKey() ? 'محفوظ، يعمل مع الاشتراك' : 'ابنِ بلا حدود بمفتاحك (للمشتركين)';
   var rm = document.getElementById('kmod-rm'); if (rm) rm.hidden = !localKey();
 }
 function openKeyModal(){
   document.getElementById('kmod').value = '';
   var n = document.getElementById('kmod-note');
-  if (n) n.innerHTML = PROXY_URL && !paidUser() ? 'هذه الميزة للمشتركين. أرخص خطة: <b>مفتاحك الخاص</b> <bdi dir="ltr">' + esc(Billing.price('key')) + '</bdi> شهرياً، بلا نقاط ولا حد يومي. <button class="link-btn" onclick="closeModal(\'key-modal\');Billing.buy(\'key\')">اشترك</button>' : 'الطلبات تذهب من جهازك إلى Google مباشرة، ولا يمر المفتاح على خوادم بانِي.';
+  if (n) n.innerHTML = PROXY_URL && !paidUser() ? 'هذه الميزة للمشتركين. أرخص خطة: <b>مفتاحك الخاص</b> <bdi dir="ltr">' + esc(Billing.price('key')) + '</bdi> شهرياً، بلا نقاط ولا حد يومي. <button class="link-btn" onclick="closeModal(\'key-modal\');Billing.buy(\'key\')">اشترك</button>' : 'الطلبات تذهب من جهازك إلى المزوّد مباشرة، ولا يمر المفتاح على خوادم بانِي.';
   if (n && PROXY_URL && paidUser() && !localKey()) n.innerHTML = '<b>خطوة أخيرة لتفعيل اشتراكك:</b> أضف مفتاح Gemini المجاني (أو Claude إن أردت)، فتبني بلا نقاط ولا حد يومي.<br>١. افتح <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> واشحن رصيداً.<br>٢. اضغط <b>Create Key</b> وانسخه.<br>٣. الصقه هنا واضغط حفظ.';
-  keyItemSync(); renderEngine(); openModal('key-modal');
+  var pc = provCfg(), lk = localKey(); PV.id = lk ? keyProv(lk).id : 'gemini'; PV.models = [];
+  keyItemSync(); renderEngine(); pvRender();
+  if (pc && pc.model) { var sl = document.getElementById('pv-model'); sl.innerHTML = '<option selected>' + esc(pc.model) + '</option>'; if (pc.base && PV.id === 'custom') document.getElementById('pv-base').value = pc.base; document.getElementById('pv-mhint').textContent = 'النموذج الحالي. الصق المفتاح من جديد لتغييره'; }
+  openModal('key-modal');
 }
 function renderEngine(){
   var b = document.getElementById('engine-box'); if (!b) return;
@@ -3372,14 +3382,48 @@ function renderEngine(){
     '<button class="' + (m === 'shared' ? 'on' : '') + '" onclick="setKeyMode(\'shared\')"><b>المفتاح العام</b><small>' + (rem ? 'رصيدك ' + rem + ' نقطة' : 'بالنقاط') + ' · مفيد عند نفاد حصة مفتاحك</small></button>' +
     '</div></div>';
 }
-function removeKey(){ try { localStorage.removeItem('bgkey'); } catch(e){} keyItemSync(); closeModal('key-modal'); toast('حُذف المفتاح، رجعت للبناء بالنقاط','suc'); }
+var PV = { id: 'gemini', models: [] };
+function pvRender(){
+  var g = document.getElementById('pv-grid'); if (!g) return;
+  g.innerHTML = PROVIDERS.map(function(p){ return '<button class="pv-card' + (PV.id === p.id ? ' on' : '') + '" onclick="pvSel(\'' + p.id + '\')"><span class="pv-dot" style="background:' + p.c + '">' + esc(p.name.charAt(0)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.tag || p.by) + '</small></button>'; }).join('');
+  var p = provById(PV.id);
+  document.getElementById('pv-how').innerHTML = p.keyUrl ? 'المفتاح من <bdi dir="ltr">' + esc(p.keyUrl) + '</bdi>' + (p.id === 'gemini' ? ' ← Get API key (مجاني، يعمل في السودان)' : p.id === 'openrouter' ? ' (فيه نماذج مجانية تنتهي بـ :free)' : '') : 'أي خادم متوافق مع واجهة OpenAI: Ollama أو LM Studio أو Together أو Fireworks...';
+  document.getElementById('pv-base-f').hidden = p.id !== 'custom';
+  document.getElementById('pv-model-f').hidden = !(p.base !== undefined);
+}
+function pvSel(id){ PV.id = id; PV.models = []; var sel = document.getElementById('pv-model'); if (sel) sel.innerHTML = ''; var h = document.getElementById('pv-mhint'); if (h) h.textContent = 'الصق المفتاح ثم اضغط «تحديث القائمة» لاختيار النموذج'; pvRender(); }
+function pvDetect(k){ var g = /^AIza/.test(k) ? 'gemini' : /^sk-ant-/.test(k) ? 'claude' : (provGuess(k) || {}).id; if (g && g !== PV.id && !(g === 'openai' && ['deepseek', 'custom'].indexOf(PV.id) > -1)) pvSel(g); }
+function pvLoadModels(){
+  var p = provById(PV.id), k = document.getElementById('kmod').value.trim(), base = p.id === 'custom' ? document.getElementById('pv-base').value.trim() : p.base, h = document.getElementById('pv-mhint');
+  if (!k) { toast('الصق المفتاح أولاً', 'err'); return Promise.reject(); }
+  if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)/.test(base || '')) { toast('اكتب عنوان خادم يبدأ بـ https://', 'err'); return Promise.reject(); }
+  h.textContent = 'يجلب النماذج المتاحة لمفتاحك…';
+  return provModels(p, k, base).then(function(list){
+    PV.models = list; var pick = provPick(p, list), sel = document.getElementById('pv-model');
+    sel.innerHTML = list.slice().sort().map(function(m){ return '<option' + (m === pick ? ' selected' : '') + '>' + esc(m) + '</option>'; }).join('');
+    h.textContent = list.length ? toAr(list.length) + ' نموذجاً متاحاً لمفتاحك. اخترنا الأنسب لكتابة الكود، وتستطيع تغييره' : 'لم يُرجع المزوّد قائمة نماذج';
+    return list;
+  }, function(e){ h.textContent = e && e.bad ? 'رفض ' + p.name + ' المفتاح' : 'تعذّر جلب النماذج' + (e && e.http ? ' (' + e.http + ')' : ' من المتصفح'); throw e; });
+}
+function removeKey(){ try { localStorage.removeItem('bgkey'); localStorage.removeItem('bprov'); } catch(e){} keyItemSync(); closeModal('key-modal'); toast('حُذف المفتاح، رجعت للبناء بالنقاط','suc'); }
 function saveKeyModal() {
   var k = document.getElementById('kmod').value.trim(), b = document.getElementById('kmod-btn');
   if (!/^[\w.-]{20,}$/.test(k)) { toast('المفتاح غير صحيح، انسخه كاملاً من Google AI Studio (أو console.anthropic.com لـ Claude)','err'); return; }
-  var nm = isClaudeKey(k) ? 'Claude' : 'Gemini';
+  var pv = provById(PV.id), nm = pv.name;
+  if (pv.base !== undefined) {
+    var model = document.getElementById('pv-model').value, base = pv.id === 'custom' ? document.getElementById('pv-base').value.trim().replace(/\/+$/, '') : pv.base;
+    if (b) { b.disabled = true; b.textContent = 'جارٍ التحقق…'; }
+    (model ? Promise.resolve() : pvLoadModels()).then(function(){
+      model = document.getElementById('pv-model').value; if (!model) throw { msg: 'اختر نموذجاً' };
+      try { localStorage.setItem('bgkey', k); localStorage.setItem('bprov', JSON.stringify({ id: pv.id, base: base, model: model, k: k.slice(-6) })); } catch(e){}
+      var na = document.getElementById('api-note'); if (na) na.style.display = 'none';
+      keyItemSync(); closeModal('key-modal'); toast('تم تفعيل ' + nm + ' · ' + model, 'suc');
+    }).catch(function(e){ if (e && e.msg) toast(e.msg, 'err'); }).then(function(){ if (b) { b.disabled = false; b.textContent = 'حفظ المفتاح'; } });
+    return;
+  }
   if (b) { b.disabled = true; b.textContent = 'جارٍ التحقق…'; }
   verifyKey(k).then(function(){
-    try { localStorage.setItem('bgkey', k); } catch(e){}
+    try { localStorage.setItem('bgkey', k); localStorage.removeItem('bprov'); } catch(e){}
     var na = document.getElementById('api-note'); if (na) na.style.display = 'none';
     keyItemSync(); closeModal('key-modal');
     toast('تم تفعيل مفتاح ' + nm + ': ابنِ بلا حدود','suc');
@@ -3946,6 +3990,81 @@ function claudeBlocks(input){
   if (typeof input === 'string') return input;
   return (input.images || []).map(function(b){ return { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b } }; }).concat([{ type: 'text', text: input.text || '' }]);
 }
+// ══ مزوّدو الذكاء الاصطناعي: Gemini (الأساس) وClaude، وكل مزوّد متوافق مع OpenAI بمفتاح المستخدم ══
+// الطلبات تذهب من جهاز المستخدم إلى المزوّد مباشرة. اسم النموذج يُختار من قائمة المزوّد نفسه (GET /models) فلا نثبّت أسماء تتقادم
+var PROVIDERS = [
+  { id: 'gemini', name: 'Gemini', by: 'Google', c: '#4285F4', tag: 'مجاني', keyUrl: 'aistudio.google.com', re: /^AIza/ },
+  { id: 'claude', name: 'Claude', by: 'Anthropic', c: '#D97757', tag: 'الأقوى في الكود', keyUrl: 'console.anthropic.com', re: /^sk-ant-/ },
+  { id: 'openai', name: 'OpenAI', by: 'GPT', c: '#10A37F', base: 'https://api.openai.com/v1', keyUrl: 'platform.openai.com/api-keys', re: /^sk-(proj-|svcacct-)?[A-Za-z0-9_-]{20,}$/, pref: [/^gpt-5(\.\d)?$/, /^gpt-5/, /^gpt-4\.1$/, /^gpt-4o$/] },
+  { id: 'openrouter', name: 'OpenRouter', by: 'مئات النماذج', c: '#6467F2', tag: 'نماذج مجانية', base: 'https://openrouter.ai/api/v1', keyUrl: 'openrouter.ai/keys', re: /^sk-or-/, pref: [/claude.*sonnet/, /gpt-5/, /gemini.*pro/, /deepseek/, /:free$/] },
+  { id: 'groq', name: 'Groq', by: 'سريع جداً', c: '#F55036', tag: 'مجاني', base: 'https://api.groq.com/openai/v1', keyUrl: 'console.groq.com/keys', re: /^gsk_/, pref: [/kimi/, /gpt-oss-120b/, /llama-?4.*maverick/, /llama.*70b/, /qwen/] },
+  { id: 'deepseek', name: 'DeepSeek', by: 'رخيص وقوي', c: '#4D6BFE', base: 'https://api.deepseek.com/v1', keyUrl: 'platform.deepseek.com', pref: [/deepseek-chat/, /deepseek/] },
+  { id: 'mistral', name: 'Mistral', by: 'أوروبي', c: '#FA520F', base: 'https://api.mistral.ai/v1', keyUrl: 'console.mistral.ai', pref: [/mistral-large-latest/, /codestral-latest/, /mistral-medium/] },
+  { id: 'xai', name: 'Grok', by: 'xAI', c: '#111111', base: 'https://api.x.ai/v1', keyUrl: 'console.x.ai', re: /^xai-/, pref: [/grok-4/, /grok-code/, /grok-3/] },
+  { id: 'cerebras', name: 'Cerebras', by: 'سريع ومجاني', c: '#F05A28', tag: 'مجاني', base: 'https://api.cerebras.ai/v1', keyUrl: 'cloud.cerebras.ai', re: /^csk-/, pref: [/qwen-3-coder/, /gpt-oss/, /llama/] },
+  { id: 'custom', name: 'مخصّص', by: 'أي خادم متوافق مع OpenAI', c: '#64748B', base: '', keyUrl: '' }
+];
+function provById(id){ return PROVIDERS.filter(function(p){ return p.id === id; })[0] || null; }
+function provCfg(){ try { return JSON.parse(localStorage.getItem('bprov') || 'null'); } catch(e){ return null; } }
+function provGuess(k){ k = String(k || ''); var hit = PROVIDERS.filter(function(p){ return p.re && p.re.test(k); }); return hit.filter(function(p){ return p.id !== 'openai'; })[0] || hit[0] || null; }
+// مزوّد المفتاح المحفوظ: الإعداد الصريح أولاً، ثم التعرّف من شكل المفتاح، والأساس Gemini
+function keyProv(k){
+  var c = provCfg(); if (c && c.id && provById(c.id) && (!c.k || c.k === String(k || '').slice(-6))) return provById(c.id);
+  if (/^sk-ant-/.test(k || '')) return provById('claude'); if (/^AIza/.test(k || '')) return provById('gemini');
+  return provGuess(k) || provById('gemini');
+}
+function provModels(p, key, base){
+  var b = (base || p.base || '').replace(/\/+$/, '');
+  return fetch(b + '/models', { headers: { Authorization: 'Bearer ' + key } }).then(function(r){
+    if (r.status === 401 || r.status === 403) throw { bad: true };
+    if (!r.ok) throw { http: r.status };
+    return r.json();
+  }).then(function(d){ return ((d && d.data) || d.models || []).map(function(m){ return m.id || m.name; }).filter(Boolean); });
+}
+function provPick(p, list){
+  var chat = list.filter(function(id){ return !/embed|whisper|tts|audio|image|dall|moderation|realtime|transcribe|search|guard|vision-preview|rerank|ocr/i.test(id); });
+  for (var i = 0; i < (p.pref || []).length; i++) { var m = chat.filter(function(id){ return p.pref[i].test(id); }).sort().reverse()[0]; if (m) return m; }
+  return chat[0] || list[0] || '';
+}
+function oaiContent(input){
+  if (typeof input === 'string') return input;
+  return [{ type: 'text', text: input.text || '' }].concat((input.images || []).map(function(b){ return { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b } }; }));
+}
+function askOAI(key, role, input, json){
+  var c = provCfg() || {}, p = provById(c.id) || provById('openai'), base = (c.base || p.base || '').replace(/\/+$/, ''), model = c.model, attempt = 0, noImg = false, noJson = false;
+  if (!base || !model) return Promise.reject(new Error('اختر النموذج من إعدادات المفتاح أولاً'));
+  function once(){
+    var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 600000);
+    var body = { model: model, messages: [{ role: 'system', content: ROLES[role] + (json ? '\n\nأعد JSON صالحاً فقط، بلا أي نص قبله أو بعده وبلا ```.' : '') }, { role: 'user', content: noImg && typeof input !== 'string' ? (input.text || '') : oaiContent(input) }] };
+    if (json && !noJson) body.response_format = { type: 'json_object' };
+    var h = { 'content-type': 'application/json', Authorization: 'Bearer ' + key };
+    if (p.id === 'openrouter') { h['HTTP-Referer'] = 'https://skfk86.github.io/banee/'; h['X-Title'] = 'Banee'; }
+    return fetch(base + '/chat/completions', { method: 'POST', signal: ctrl.signal, headers: h, body: JSON.stringify(body) }).then(function(r){
+      clearTimeout(timer);
+      return r.json().catch(function(){ return {}; }).then(function(d){
+        if (r.ok) {
+          var ch = (d.choices || [])[0] || {}, m = ch.message || {}, t = typeof m.content === 'string' ? m.content : (m.content || []).map(function(x){ return x.text || ''; }).join('');
+          if (!t) throw { retry: true, msg: 'رد فارغ' };
+          return t;
+        }
+        var msg = (d.error && (d.error.message || d.error)) || d.message || ('HTTP ' + r.status); msg = String(msg);
+        if (r.status === 401 || r.status === 403) throw { fatal: true, msg: 'مفتاح ' + p.name + ' غير صحيح أو بلا صلاحية. راجعه من الإعدادات ← مفتاح الذكاء الاصطناعي' };
+        if (r.status === 402 || /credit|billing|balance|insufficient|quota/i.test(msg) && r.status !== 429) throw { fatal: true, msg: 'رصيد حسابك في ' + p.name + ' لا يكفي. اشحنه أو اختر نموذجاً مجانياً' };
+        if (r.status === 400 && !noImg && typeof input !== 'string' && (input.images || []).length && /image|vision|multimodal|content/i.test(msg)) { noImg = true; throw { retry: true, now: true, msg: msg }; }
+        if (r.status === 400 && json && !noJson && /response_format|json/i.test(msg)) { noJson = true; throw { retry: true, now: true, msg: msg }; }
+        if ([408, 409, 429, 500, 502, 503, 504, 529].indexOf(r.status) > -1) throw { retry: true, msg: msg };
+        throw { fatal: true, msg: p.name + ': ' + msg.slice(0, 300) };
+      });
+    }, function(e){ clearTimeout(timer); throw { retry: true, cors: !(e && e.name === 'AbortError'), msg: (e && e.message) || 'network' }; })
+    .catch(function(e){
+      if (e && e.retry && e.now) return once();
+      if (e && e.retry && attempt++ < 4) return sleep(4000 * attempt).then(once);
+      if (e && e.cors) throw new Error('تعذّر الوصول إلى ' + p.name + ' من المتصفح (قد يمنع الاتصال المباشر). تحقق من الإنترنت، أو استخدم OpenRouter الذي يدعمه');
+      throw new Error((e && e.msg) || String(e));
+    });
+  }
+  return once();
+}
 function askClaude(key, role, input, json){
   var attempt = 0;
   function once(){
@@ -3982,6 +4101,7 @@ function ask(key, role, input, json, level){
   var attempt = 0, mi = firstAlive();
   if (key === 'PROXY') return askProxy(role, input, json, level);
   if (/^sk-ant-/.test(key)) return askClaude(key, role, input, json);
+  if (key && key === localKey() && keyProv(key).base !== undefined) return askOAI(key, role, input, json);
   function once(){ return coolDown().then(send); }
   function send(){
     var ctrl = new AbortController();

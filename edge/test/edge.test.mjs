@@ -35,6 +35,9 @@ after(() => { try { process.kill(-wr.pid, 'SIGTERM'); } catch (e) {} mock && moc
 test('health', async () => {
   const r = await (await fetch(BASE + '/health')).json();
   assert.equal(r.ok, true);
+  assert.equal(r.gemini, 'set');
+  const c = await (await fetch(BASE + '/health?check=1')).json();
+  assert.equal(c.gemini, 'error_404');
 });
 
 test('CORS preflight', async () => {

@@ -5,6 +5,7 @@ import { loadConfig, MSG } from './config.js';
 import { verifyUser } from './auth.js';
 import { loadState, creditsView } from './credits.js';
 import { ask } from './ask.js';
+import { memGet, memPut } from './util.js';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
@@ -15,7 +16,21 @@ export default {
     const t0 = Date.now(), url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (request.method === 'GET') {
-      if (url.pathname === '/' || url.pathname === '/health') return json({ ok: true, service: 'banee-edge', time: new Date().toISOString() });
+      if (url.pathname === '/' || url.pathname === '/health') {
+        const out = { ok: true, service: 'banee-edge', time: new Date().toISOString(), gemini: env.GEMINI_KEY ? 'set' : 'missing' };
+        // ?check=1 يتأكد إن مفتاح Gemini صالح بطلب معلومات موديل (مجاني، بلا توكنز)، والنتيجة محفوظة 10 دقائق
+        if (url.searchParams.get('check') === '1' && env.GEMINI_KEY) {
+          let v = memGet('gemini-check');
+          if (!v) {
+            const cfg = await loadConfig(env);
+            const r = await fetch(env.GEMINI_BASE + '/v1beta/models/' + cfg.FREE_MODEL, { headers: { 'x-goog-api-key': env.GEMINI_KEY } }).catch(() => null);
+            v = { status: r ? r.status : 0 };
+            memPut('gemini-check', v, 600);
+          }
+          out.gemini = v.status === 200 ? 'valid' : 'error_' + v.status;
+        }
+        return json(out);
+      }
       return json({ ok: false, error: { code: 'not_found', message: 'غير موجود' } }, 404);
     }
     if (request.method !== 'POST') return json({ ok: false, error: { code: 'bad_request', message: 'غير مسموح' } }, 405);

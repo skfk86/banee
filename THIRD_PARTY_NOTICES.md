@@ -71,3 +71,8 @@ PERFORMANCE OF THIS SOFTWARE.
 
 - المصدر: https://github.com/Aider-AI/aider
 - الرخصة: Apache-2.0
+
+## @modelcontextprotocol/sdk 1.32.3 — MIT
+Copyright (c) 2024 Anthropic, PBC. https://github.com/modelcontextprotocol/typescript-sdk
+حزمة العميل مضمّنة في `www/vendor/mcp-sdk.js` (أُعيد بناؤها بـ `tools/vendor.sh`)، وتشمل اعتمادياتها المرخّصة بـ MIT
+(ajv، zod، pkce-challenge، eventsource-parser وغيرها؛ نصوص تراخيصها في نهاية الملف).

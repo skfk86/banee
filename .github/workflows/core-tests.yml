@@ -2,7 +2,7 @@ name: اختبارات نواة الوكيل
 # يعمل على كل دفع وطلب دمج يمس النواة أو اختباراتها. لا ينشر شيئاً ولا يحتاج أسراراً.
 on:
   push:
-    paths: ['www/core/**', 'tests/core/**', '.github/workflows/core-tests.yml']
+    paths: ['www/core/**', 'www/vendor/mcp-sdk.js', 'tests/core/**', '.github/workflows/core-tests.yml']
   pull_request:
     paths: ['www/core/**', 'tests/core/**']
 permissions:
@@ -17,5 +17,7 @@ jobs:
         with: { node-version: 22 }
       - name: فحص صياغة وحدات النواة
         run: for f in www/core/*.js; do node --check "$f"; done
+      - name: تثبيت أدوات الاختبار (SDK الرسمي لخادم MCP تجريبي)
+        run: npm install --prefix tests/core --no-audit --no-fund
       - name: الاختبارات
         run: node --test tests/core/*.test.mjs

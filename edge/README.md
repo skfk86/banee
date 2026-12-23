@@ -18,6 +18,9 @@
 - `GEMINI_KEY` مطلوب لـ `ask`.
 - `PLAY_SA_JSON` اختياري (حساب خدمة للتحقق من اشتراكات Google Play). بدونه يعامل الجميع كخطة مجانية، مع مهلة 3 أيام لمن عنده اشتراك معروف.
 
+## النشر
+النشر عن طريق Cloudflare Workers Builds المربوط بالمستودع: الـ Worker اسمه `banee-edge`، والمجلد `/edge`، وفرع الإنتاج حالياً `claude/edge-phase1` (يرجع لـ main بعد الدمج). مفتاح Gemini يُضاف من لوحة Cloudflare كسر باسم `GEMINI_KEY`.
+
 ## التشغيل
 ```
 npm install

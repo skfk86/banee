@@ -1204,6 +1204,208 @@
     #st-preview .phone.full iframe { border-radius: 0; }
     #st-preview .phone.full .pv-close { display: grid; place-items: center; position: absolute; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); left: 14px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(15,20,35,.82); color: #fff; box-shadow: 0 6px 18px rgba(0,0,0,.3); cursor: pointer; z-index: 2; }
 .osrv-steps{margin:4px 0 12px;padding-inline-start:20px;display:grid;gap:8px;font-size:13.5px;line-height:1.7;color:var(--text2)}.osrv-steps b{color:var(--text)}
+    /* ══════ طبقة التصميم v3: الرئيسية، البناء، تفاصيل التطبيق، الاستوديو (المحرر والملفات والمساعد) ══════ */
+    :root { --g1: #2563EB; --g2: #7C3AED; --g3: #EC4899; --ink-2: #0B1220; --ease-out: cubic-bezier(.2,.8,.2,1); --spring: cubic-bezier(.34,1.56,.64,1); }
+    @keyframes v3In { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    @keyframes v3Spin { to { transform: rotate(360deg); } }
+    @keyframes v3Shimmer { from { transform: translateX(120%); } to { transform: translateX(-120%); } }
+    @keyframes v3Stripes { to { background-position: -40px 0; } }
+    @keyframes v3Ring { 0% { transform: scale(.85); opacity: .7; } 100% { transform: scale(1.7); opacity: 0; } }
+    @keyframes v3Float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+
+    /* ── الرئيسية ── */
+    #s-build .home-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: 28px; padding: 20px 18px 16px; margin: 2px 0 16px; color: #fff; animation: v3In .5s var(--ease-out) both;
+      background: radial-gradient(120% 140% at 100% 0%, #3B82F6 0%, transparent 55%), radial-gradient(90% 120% at 0% 100%, #8B5CF6 0%, transparent 60%), linear-gradient(160deg, #1E3A8A, #0B1220);
+      box-shadow: 0 26px 50px -26px rgba(30,58,138,.75); }
+    .hh-aurora { position: absolute; inset: -40%; z-index: -2; background: conic-gradient(from 0deg, rgba(56,189,248,.38), rgba(167,139,250,.32), rgba(244,114,182,.26), rgba(56,189,248,.38)); filter: blur(46px); animation: v3Spin 22s linear infinite; }
+    .home-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; opacity: .18; pointer-events: none; background-image: radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.3px); background-size: 16px 16px; -webkit-mask-image: linear-gradient(210deg, #000 0%, transparent 65%); mask-image: linear-gradient(210deg, #000 0%, transparent 65%); }
+    .hh-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .home-hero .eyebrow { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(8px); margin: 0; }
+    .hh-greet { font-size: 12.5px; color: rgba(255,255,255,.78); font-weight: 600; white-space: nowrap; }
+    .home-hero h1 { color: #fff; font-size: 27px; font-weight: 800; line-height: 1.3; letter-spacing: -.4px; margin: 14px 0 6px; text-shadow: 0 2px 18px rgba(0,0,0,.25); }
+    .home-hero > p { color: rgba(255,255,255,.8); font-size: 14px; margin: 0; }
+    .hh-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+    .home-hero .credit-chip, .home-hero .eng-chip { margin: 0; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.24); color: rgba(255,255,255,.86); backdrop-filter: blur(10px); box-shadow: none; }
+    .home-hero .credit-chip b, .home-hero .eng-chip b { color: #fff; }
+    .home-hero .credit-chip .i { color: #FCD34D; }
+    .home-hero .credit-chip.low { border-color: #FCD34D; background: rgba(252,211,77,.16); }
+    .hh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+    .hh-stats div { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; min-width: 0; }
+    .hh-stats b { display: block; font-size: 21px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .hh-stats span { font-size: 11.5px; color: rgba(255,255,255,.72); font-weight: 600; white-space: nowrap; }
+    .hh-last { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(14,21,37,.04), 0 10px 26px -16px rgba(14,21,37,.25); cursor: pointer; animation: v3In .5s .08s var(--ease-out) both; transition: transform .18s var(--ease-out); width: 100%; text-align: right; font: inherit; color: var(--text); }
+    .hh-last:active { transform: scale(.985); }
+    .hh-last[hidden] { display: none; }
+    .hh-last .hl-ico { width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; color: #fff; flex: none; box-shadow: 0 8px 18px -8px rgba(37,99,235,.6); }
+    .hh-last .hl-b { flex: 1; min-width: 0; }
+    .hh-last .hl-k { font-size: 11.5px; color: var(--text3); font-weight: 700; }
+    .hh-last .hl-n { font-size: 15.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hh-last .hl-s { font-size: 12.5px; color: var(--text2); }
+    .hh-last .hl-bar { height: 5px; border-radius: 5px; background: var(--surface2); overflow: hidden; margin-top: 6px; }
+    .hh-last .hl-bar i { display: block; height: 100%; border-radius: 5px; background: linear-gradient(90deg, var(--g1), var(--g2)); }
+    .hh-last .hl-go { height: 34px; padding: 0 12px; border-radius: 11px; display: inline-flex; align-items: center; gap: 4px; background: color-mix(in srgb, var(--primary) 10%, var(--surface)); color: var(--primary-ink); font-weight: 800; font-size: 12.5px; flex: none; }
+
+    #s-build .build-main > .card { border-radius: 26px; padding: 18px; box-shadow: 0 1px 2px rgba(14,21,37,.04), 0 16px 40px -24px rgba(14,21,37,.3); animation: v3In .5s .12s var(--ease-out) both; }
+    #s-build .card-title { display: flex; align-items: center; gap: 8px; font-size: 17px; font-weight: 800; }
+    #s-build .card-title::before { content: ''; width: 8px; height: 22px; border-radius: 6px; background: linear-gradient(180deg, var(--g1), var(--g2)); }
+    #s-build .desc { border-radius: 18px; min-height: 132px; padding: 14px 16px; background: color-mix(in srgb, var(--surface2) 65%, var(--surface)); border: 1.5px solid var(--border); transition: border-color .2s, box-shadow .25s, background .2s; font-size: 15px; line-height: 1.8; }
+    #s-build .desc:focus { outline: none; background: var(--surface); border-color: color-mix(in srgb, var(--primary) 70%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 14%, transparent), 0 12px 30px -18px color-mix(in srgb, var(--primary) 80%, transparent); }
+    #s-build .desc-wrap .desc-count { display: inline-flex; float: left; margin-top: 8px; padding: 2px 10px; border-radius: 100px; background: var(--surface2); font-size: 11.5px; font-weight: 700; }
+    #s-build .chips-label { clear: both; display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--text2); font-size: 13px; margin-top: 18px; }
+    #s-build .chips:has(.kit) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    #s-build .chip.kit { height: auto; min-height: 104px; padding: 12px; border-radius: 18px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 3px; text-align: right; white-space: normal; line-height: 1.35; font-weight: 800; color: var(--text); background: var(--surface); border: 1.5px solid var(--border); transition: transform .18s var(--ease-out), border-color .2s, box-shadow .2s; }
+    #s-build .chip.kit .i { width: 38px; height: 38px; padding: 9px; margin-bottom: 6px; border-radius: 12px; color: #fff; background: linear-gradient(140deg, var(--kc, #2563EB), color-mix(in srgb, var(--kc, #2563EB) 55%, #000)); box-shadow: 0 6px 14px -8px var(--kc, #2563EB); }
+    #s-build .chip.kit small { font-size: 11.5px; font-weight: 600; color: var(--text3); line-height: 1.4; }
+    #s-build .chip.kit:active { transform: scale(.97); }
+    #s-build .chip.kit.on { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); border-color: var(--primary); color: var(--text); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 14%, transparent); }
+    #s-build .chip.kit.on small { color: var(--text2); }
+    #s-build .chip.kit[data-kit="store"] { --kc: #F97316; } #s-build .chip.kit[data-kit="booking"] { --kc: #0EA5E9; } #s-build .chip.kit[data-kit="delivery"] { --kc: #10B981; } #s-build .chip.kit[data-kit="edu"] { --kc: #8B5CF6; }
+    #s-build .chips:not(:has(.kit)) { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -18px; padding: 2px 18px 6px; scroll-snap-type: x proximity; }
+    #s-build .chips:not(:has(.kit))::-webkit-scrollbar { display: none; }
+    #s-build .chips:not(:has(.kit)) .chip { flex: none; white-space: nowrap; scroll-snap-align: start; border-radius: 14px; height: 40px; background: var(--surface); }
+    #s-build #bld-btn { height: 58px; border-radius: 19px; font-size: 16.5px; font-weight: 800; color: #fff; position: relative; overflow: hidden; isolation: isolate; border: 0;
+      background: linear-gradient(110deg, var(--g1), var(--g2) 60%, var(--g3)); box-shadow: 0 16px 32px -14px rgba(124,58,237,.75), inset 0 1px 0 rgba(255,255,255,.25); }
+    #s-build #bld-btn::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%); animation: v3Shimmer 3.2s ease-in-out infinite; }
+    #s-build #bld-btn .i { animation: v3Float 2.6s ease-in-out infinite; }
+
+    /* ── تطبيقاتي ── */
+    #s-apps .page-head h1 { font-size: 28px; font-weight: 800; letter-spacing: -.4px; }
+    .app-card { border-radius: 22px; padding: 14px; gap: 12px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 1px 2px rgba(14,21,37,.04), 0 10px 26px -18px rgba(14,21,37,.28); transition: transform .18s var(--ease-out), box-shadow .2s; animation: v3In .45s var(--ease-out) both; }
+    .app-card:nth-child(2) { animation-delay: .05s; } .app-card:nth-child(3) { animation-delay: .1s; } .app-card:nth-child(4) { animation-delay: .15s; }
+    .app-card:active { transform: scale(.985); }
+    .app-card .app-ico { width: 56px; height: 56px; border-radius: 18px; box-shadow: 0 10px 20px -10px rgba(14,21,37,.45), inset 0 0 0 1px rgba(255,255,255,.18); }
+    .app-card .app-name { font-size: 16px; font-weight: 800; }
+    .app-card .app-meta { gap: 6px; }
+    .app-appr { padding: 2px 9px; border-radius: 100px; background: color-mix(in srgb, currentColor 12%, transparent); }
+    .app-card.building { border-color: color-mix(in srgb, var(--primary) 35%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 6%, var(--surface)), var(--surface)); }
+    .app-card .mini-bar { height: 6px; border-radius: 6px; }
+    .app-card .mini-bar > div { background: linear-gradient(90deg, var(--g1), var(--g2)) !important; background-size: 40px 100%; position: relative; overflow: hidden; }
+    .app-card .mini-bar > div::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(120deg, rgba(255,255,255,.28) 0 8px, transparent 8px 20px); animation: v3Stripes 1s linear infinite; }
+
+    /* ── شاشة البناء ── */
+    #job-modal .modal-sheet { background: radial-gradient(130% 260px at 100% 0%, color-mix(in srgb, var(--g2) 12%, var(--surface)) 0%, var(--surface) 70%); }
+    .bld-top { gap: 14px; align-items: center; }
+    .bld-top h3 { font-size: 20px; font-weight: 800; }
+    .bld-orb { width: 58px; height: 58px; border-radius: 20px; position: relative; isolation: isolate; background: linear-gradient(140deg, var(--g1), var(--g2) 60%, var(--g3)); box-shadow: 0 14px 30px -12px rgba(124,58,237,.8); overflow: visible; }
+    .bld-orb::before, .bld-orb::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; border: 2px solid color-mix(in srgb, var(--g2) 60%, transparent); animation: v3Ring 2.2s ease-out infinite; }
+    .bld-orb::after { animation-delay: 1.1s; }
+    .bld-orb.still::before, .bld-orb.still::after { display: none; }
+    .bld-orb .i { width: 26px; height: 26px; animation: v3Float 2.4s ease-in-out infinite; }
+    .bld-top .pct { font-size: 26px; font-weight: 800; background: linear-gradient(110deg, var(--g1), var(--g2)); -webkit-background-clip: text; background-clip: text; color: transparent; font-variant-numeric: tabular-nums; }
+    #job-modal .bar-wrap { height: 10px; border-radius: 10px; background: var(--surface2); overflow: hidden; }
+    #job-modal .bar-fill { height: 100%; border-radius: 10px; position: relative; overflow: hidden; background: linear-gradient(90deg, var(--g1), var(--g2), var(--g3)); transition: width .6s var(--ease-out); }
+    #job-modal .bar-fill::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(120deg, rgba(255,255,255,.3) 0 10px, transparent 10px 24px); animation: v3Stripes .9s linear infinite; }
+    .bld-steps { position: relative; padding-inline-start: 2px; }
+    .bld-steps .bstep { position: relative; padding: 10px 12px; margin-bottom: 2px; border-radius: 16px; font-size: 14.5px; }
+    .bld-steps .bstep:not(:last-child)::before { content: ''; position: absolute; top: 40px; bottom: -10px; right: 26px; width: 2px; border-radius: 2px; background: var(--border); }
+    .bld-steps .bstep.done:not(:last-child)::before { background: linear-gradient(180deg, #10B981, color-mix(in srgb, #10B981 30%, var(--border))); }
+    .bld-steps .bstep .dot { width: 30px; height: 30px; background: var(--surface); position: relative; z-index: 1; }
+    .bld-steps .bstep.done .dot { background: linear-gradient(140deg, #10B981, #059669); border-color: transparent; box-shadow: 0 6px 14px -6px #10B981; }
+    .bld-steps .bstep.cur { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 12%, var(--surface)), color-mix(in srgb, var(--g2) 8%, var(--surface))); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 35%, transparent); overflow: hidden; }
+    .bld-steps .bstep.cur::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%); animation: v3Shimmer 2.4s ease-in-out infinite; pointer-events: none; }
+    :root[data-theme="dark"] .bld-steps .bstep.cur::after { background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.07) 50%, transparent 70%); }
+    #job-modal .scr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+    #job-modal .scr-chip { justify-content: flex-start; height: 42px; border-radius: 14px; padding: 0 12px; font-weight: 700; border: 1px solid var(--border); background: var(--surface); color: var(--text2); }
+    #job-modal .scr-chip.done { background: color-mix(in srgb, #10B981 10%, var(--surface)); border-color: color-mix(in srgb, #10B981 35%, transparent); color: #047857; }
+    :root[data-theme="dark"] #job-modal .scr-chip.done { color: #6EE7B7; }
+    #job-modal .scr-chip.run { border-style: dashed; border-color: color-mix(in srgb, var(--primary) 55%, transparent); color: var(--primary-ink); background: color-mix(in srgb, var(--primary) 5%, var(--surface)); }
+    #job-modal .scr-chip.run .i { animation: v3Float 1s ease-in-out infinite; }
+
+    /* ── تفاصيل التطبيق (المخطط) ── */
+    .bp-hero { position: relative; overflow: hidden; isolation: isolate; border-radius: 24px; padding: 16px; color: #fff; background: radial-gradient(120% 140% at 100% 0%, #3B82F6 0%, transparent 55%), radial-gradient(90% 120% at 0% 100%, #8B5CF6 0%, transparent 60%), linear-gradient(160deg, #1E3A8A, #0B1220); box-shadow: 0 20px 40px -24px rgba(30,58,138,.7); }
+    .bp-hero h3, .bp-hero b { color: #fff; }
+    .bp-hero p, .bp-hero .bp-sub { color: rgba(255,255,255,.8); }
+    .bp-hero .bp-logo { background: rgba(255,255,255,.16) !important; box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); color: #fff; }
+    .bp-stats { gap: 8px; }
+    .bp-stat { border-radius: 18px; border: 1px solid var(--border); background: var(--surface); box-shadow: 0 8px 20px -16px rgba(14,21,37,.35); animation: v3In .45s var(--ease-out) both; }
+    .bp-stat b { font-size: 24px; font-weight: 800; background: linear-gradient(110deg, var(--g1), var(--g2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+    .bp-stat:nth-child(2) { animation-delay: .05s; } .bp-stat:nth-child(3) { animation-delay: .1s; } .bp-stat:nth-child(4) { animation-delay: .15s; }
+    .bp-card { border-radius: 22px; box-shadow: 0 1px 2px rgba(14,21,37,.04), 0 12px 30px -22px rgba(14,21,37,.35); animation: v3In .5s .1s var(--ease-out) both; }
+    .bp-ic { border-radius: 12px; background: linear-gradient(140deg, color-mix(in srgb, var(--primary) 16%, var(--surface)), color-mix(in srgb, var(--g2) 12%, var(--surface))); }
+    .bp-note { border-radius: 16px; border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent); }
+    .bp-actions { z-index: 3; }
+    .bp-actions .btn-primary { height: 54px; border-radius: 17px; font-weight: 800; background: linear-gradient(110deg, var(--g1), var(--g2)); box-shadow: 0 14px 28px -14px rgba(124,58,237,.75); }
+
+    /* ── الاستوديو ── */
+    .studio .st-top { background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: saturate(1.6) blur(18px); }
+    .st-top .st-ico { width: 40px; height: 40px; border-radius: 13px; box-shadow: 0 8px 18px -10px rgba(14,21,37,.5), inset 0 0 0 1px rgba(255,255,255,.2); }
+    .st-top .st-title b { font-size: 17px; font-weight: 800; }
+    .st-top .st-approve:not(.ok) { background: linear-gradient(110deg, var(--g1), var(--g2)); color: #fff; border: 0; box-shadow: 0 8px 18px -10px rgba(124,58,237,.8); border-radius: 13px; }
+    .st-tabs { position: relative; isolation: isolate; border-radius: 18px !important; padding: 5px !important; box-shadow: 0 1px 2px rgba(14,21,37,.04), 0 8px 22px -16px rgba(14,21,37,.35); }
+    .st-tabs::before { content: ''; position: absolute; z-index: -1; top: 5px; bottom: 5px; width: calc((100% - 10px - 12px) / 4); right: 5px; border-radius: 13px; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 8px 18px -8px rgba(124,58,237,.7); transition: right .38s var(--spring); }
+    .studio[data-tab="editor"] .st-tabs::before { right: calc(5px + (100% - 10px - 12px) / 4 + 4px); }
+    .studio[data-tab="preview"] .st-tabs::before { right: calc(5px + 2 * ((100% - 10px - 12px) / 4 + 4px)); }
+    .studio[data-tab="chat"] .st-tabs::before { right: calc(5px + 3 * ((100% - 10px - 12px) / 4 + 4px)); }
+    .st-tabs button.on { background: transparent !important; box-shadow: none !important; color: #fff !important; }
+    .st-tabs button { transition: color .25s; }
+    .st-tabs button.on .i { animation: v3Float 2.4s ease-in-out infinite; }
+    .st-pane { animation: v3In .35s var(--ease-out) both; }
+
+    /* المحرر */
+    #st-editor { border-radius: 22px; overflow: hidden; background: #0A0F1C; box-shadow: 0 20px 44px -26px rgba(2,6,23,.85), inset 0 0 0 1px rgba(255,255,255,.06); }
+    #st-editor .ed-head { background: linear-gradient(180deg, #111827, #0D1424); border-bottom: 1px solid rgba(255,255,255,.06); padding: 8px 10px; gap: 8px; }
+    #st-editor .ed-head::before { content: ''; width: 46px; height: 12px; flex: none; background: radial-gradient(circle at 6px 6px, #FF5F57 5px, transparent 5.5px), radial-gradient(circle at 23px 6px, #FEBC2E 5px, transparent 5.5px), radial-gradient(circle at 40px 6px, #28C840 5px, transparent 5.5px); order: 9; }
+    #st-editor .ed-tab { background: rgba(255,255,255,.06); border-radius: 10px; padding: 6px 10px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); }
+    #st-editor .ed-name { color: #E5E7EB; font-weight: 700; }
+    #st-editor .ed-state { font-size: 11.5px; color: #64748B; }
+    #st-editor #ed-save { border-radius: 11px; background: linear-gradient(110deg, var(--g1), var(--g2)); border: 0; box-shadow: 0 6px 14px -6px rgba(124,58,237,.8); }
+    #st-editor .ed { background: #0A0F1C; }
+    #st-editor .ed-gut-w { background: #0A0F1C; border-left: 1px solid rgba(255,255,255,.05); }
+    #st-editor .ed-gut { color: #3B4660; }
+    #st-editor .ed-status { background: #0D1424; border-top: 1px solid rgba(255,255,255,.06); color: #7A869E; font-size: 11.5px; }
+    #st-editor .ed-ta { caret-color: #A78BFA; }
+
+    /* الملفات */
+    #st-files { padding: 12px; background: transparent !important; border: 0 !important; }
+    .fl-search { position: relative; margin: 2px 0 6px; }
+    .fl-search input { width: 100%; height: 44px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); padding: 0 42px 0 12px; font: inherit; font-size: 14px; color: var(--text); transition: border-color .2s, box-shadow .2s; }
+    .fl-search input:focus { outline: none; border-color: color-mix(in srgb, var(--primary) 60%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 12%, transparent); }
+    .fl-search .i { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 17px; height: 17px; color: var(--text3); }
+    .fl-sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0 4px; }
+    .fl-sum div { padding: 10px 12px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+    .fl-sum b { display: block; font-size: 19px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; }
+    .fl-sum span { font-size: 11.5px; color: var(--text3); font-weight: 700; }
+    .fl-group { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 6px; box-shadow: 0 1px 2px rgba(14,21,37,.04), 0 10px 24px -20px rgba(14,21,37,.35); animation: v3In .4s var(--ease-out) both; }
+    .fl-head { display: flex; align-items: center; gap: 6px; padding: 14px 6px 8px !important; font-size: 12px !important; font-weight: 800 !important; color: var(--text2) !important; }
+    .fl-head em { font-style: normal; font-size: 11px; padding: 1px 8px; border-radius: 100px; background: var(--surface2); color: var(--text3); }
+    .fl-item { padding: 10px !important; border-radius: 14px !important; gap: 12px !important; }
+    .fl-item .fl-ic { width: 38px !important; height: 38px !important; border-radius: 12px !important; display: grid; place-items: center; flex: none; }
+    .fl-item > span { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-weight: 700; font-size: 13.5px; }
+    .fl-item small { margin-inline-start: auto; }
+    .fl-item.on { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 12%, var(--surface)), color-mix(in srgb, var(--g2) 7%, var(--surface))) !important; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--primary) 40%, transparent); }
+    .fl-item.on::before { display: none !important; }
+    .fl-item[hidden] { display: none !important; }
+
+    /* المساعد */
+    #st-chat { border-radius: 22px; overflow: hidden; }
+    #st-chat .chat-head { background: linear-gradient(135deg, color-mix(in srgb, var(--g1) 10%, var(--surface)), color-mix(in srgb, var(--g2) 8%, var(--surface))); border-bottom: 1px solid var(--border); }
+    #st-chat .chat-head .msg-av { position: relative; background: linear-gradient(140deg, var(--g1), var(--g2) 60%, var(--g3)); box-shadow: 0 8px 18px -8px rgba(124,58,237,.8); }
+    #st-chat .chat-head .msg-av::after { content: ''; position: absolute; bottom: -2px; left: -2px; width: 11px; height: 11px; border-radius: 50%; background: #22C55E; border: 2px solid var(--surface); }
+    #st-chat .chat-log { background: radial-gradient(120% 60% at 0% 100%, color-mix(in srgb, var(--g2) 5%, transparent), transparent 60%); }
+    #st-chat .msg { animation: v3In .35s var(--ease-out) both; }
+    #st-chat .msg-av { background: linear-gradient(140deg, var(--g1), var(--g2) 60%, var(--g3)); }
+    #st-chat .msg.ai .msg-b { border-radius: 20px 20px 20px 6px; box-shadow: 0 1px 2px rgba(14,21,37,.04), 0 8px 20px -16px rgba(14,21,37,.35); }
+    #st-chat .msg.me .msg-b { background: linear-gradient(135deg, var(--g1), var(--g2)); border-radius: 20px 20px 6px 20px; box-shadow: 0 10px 22px -12px rgba(124,58,237,.75); }
+    #st-chat .msg-acts { gap: 6px; }
+    #st-chat .msg-act { border-radius: 12px; }
+    #st-chat .msg-act.pri { background: linear-gradient(110deg, var(--g1), var(--g2)); color: #fff; border: 0; }
+    #st-chat .v-badge { background: color-mix(in srgb, #10B981 12%, var(--surface)); color: #047857; border: 1px solid color-mix(in srgb, #10B981 30%, transparent); }
+    :root[data-theme="dark"] #st-chat .v-badge { color: #6EE7B7; }
+    #st-chat .chat-sugg { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 8px 14px; gap: 8px; }
+    #st-chat .chat-sugg::-webkit-scrollbar { display: none; }
+    #st-chat .chat-sugg button { flex: none; white-space: nowrap; border-radius: 14px; height: 38px; padding: 0 14px; font-weight: 700; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 4px 12px -10px rgba(14,21,37,.4); transition: transform .15s; }
+    #st-chat .chat-sugg button::before { content: '✦ '; color: var(--g2); }
+    #st-chat .chat-sugg button:active { transform: scale(.96); }
+    #st-chat .chat-box { padding: 8px 12px 12px; background: transparent; border: 0; }
+    #st-chat .chat-field { border-radius: 22px; border: 1.5px solid var(--border); background: var(--surface); box-shadow: 0 14px 34px -20px rgba(14,21,37,.45); transition: border-color .2s, box-shadow .25s; }
+    #st-chat .chat-field:focus-within { border-color: color-mix(in srgb, var(--primary) 55%, transparent); box-shadow: 0 0 0 5px color-mix(in srgb, var(--primary) 12%, transparent), 0 14px 34px -20px rgba(14,21,37,.45); }
+    #st-chat .chat-tools { flex-wrap: nowrap; gap: 6px; min-width: 0; }
+    @media (max-width: 440px) { #st-chat .chat-tool:not(:first-child) span { display: none; } #st-chat .chat-tool:not(:first-child) { width: 34px; padding: 0; justify-content: center; } }
+    #st-chat .chat-tool { flex: none; white-space: nowrap; height: 34px; border-radius: 11px; padding: 0 10px; font-size: 12.5px; font-weight: 700; }
+    #st-chat .chat-tool span { white-space: nowrap; }
+    #st-chat .send { width: 44px; height: 44px; flex: none; border-radius: 15px; background: linear-gradient(135deg, var(--g1), var(--g2)); box-shadow: 0 10px 20px -10px rgba(124,58,237,.85); transition: transform .15s var(--spring); }
+    #st-chat .send:active { transform: scale(.9); }
+    @media (prefers-reduced-motion: reduce) { .hh-aurora, #bld-btn::after, #bld-btn .i, .bld-orb::before, .bld-orb::after, .bld-orb .i, .bstep.cur::after, .st-tabs button.on .i { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -1399,13 +1601,18 @@
       <!-- BUILD -->
       <div class="scr on" id="s-build">
         <div class="local-note" id="local-note" hidden><svg class="i i-sm"><use href="#i-info"/></svg><span>وضع تجريبي: الحساب والمشاريع محفوظة على هذا الجهاز فقط لأن Firebase غير متاح هنا.</span></div>
-        <div class="page-head">
-          <span class="eyebrow"><svg class="i i-sm"><use href="#i-sparkles"/></svg>٤ وكلاء ذكاء اصطناعي</span>
+        <div class="page-head home-hero">
+          <div class="hh-aurora" aria-hidden="true"></div>
+          <div class="hh-top"><span class="eyebrow"><svg class="i i-sm"><use href="#i-sparkles"/></svg>٤ وكلاء ذكاء اصطناعي</span><span class="hh-greet" id="hh-greet"></span></div>
           <h1>ماذا تريد أن تبني اليوم؟</h1>
-          <button class="credit-chip" id="credit-chip" hidden onclick="openUpgrade()"><svg class="i i-sm"><use href="#i-zap"/></svg>رصيدك <b>٠</b> نقطة</button>
-          <button class="eng-chip" id="eng-chip" hidden onclick="openEngine()" aria-label="محرّك الذكاء"></button>
           <p>صف فكرتك بكلماتك، وسيخطط الفريق ويبني ويراجع تطبيقك كاملاً.</p>
+          <div class="hh-chips">
+            <button class="credit-chip" id="credit-chip" hidden onclick="openUpgrade()"><svg class="i i-sm"><use href="#i-zap"/></svg>رصيدك <b>٠</b> نقطة</button>
+            <button class="eng-chip" id="eng-chip" hidden onclick="openEngine()" aria-label="محرّك الذكاء"></button>
+          </div>
+          <div class="hh-stats"><div><b id="hh-apps">٠</b><span>تطبيقاتك</span></div><div><b id="hh-scr">٠</b><span>شاشة مبنية</span></div><div><b>٤</b><span>وكلاء يعملون</span></div></div>
         </div>
+        <button class="hh-last" id="hh-last" hidden></button>
 
         <div class="build-grid"><div class="build-main">
         <div class="api-note" id="api-note" style="display:none">
@@ -1429,10 +1636,10 @@
           </div>
           <div class="chips-label">أنظمة جاهزة (أدوار وصلاحيات ولوحات كاملة)</div>
           <div class="chips">
-            <button class="chip kit" data-kit="store" onclick="pickKit(this)"><svg class="i"><use href="#i-bag"/></svg>متجر بعدة بائعين</button>
-            <button class="chip kit" data-kit="booking" onclick="pickKit(this)"><svg class="i"><use href="#i-calendar"/></svg>حجوزات ومواعيد</button>
-            <button class="chip kit" data-kit="delivery" onclick="pickKit(this)"><svg class="i"><use href="#i-map-pin"/></svg>توصيل طلبات</button>
-            <button class="chip kit" data-kit="edu" onclick="pickKit(this)"><svg class="i"><use href="#i-cap"/></svg>منصة تعليمية</button>
+            <button class="chip kit" data-kit="store" onclick="pickKit(this)"><svg class="i"><use href="#i-bag"/></svg>متجر بعدة بائعين<small>بائعين ومشترين ولوحة إدارة</small></button>
+            <button class="chip kit" data-kit="booking" onclick="pickKit(this)"><svg class="i"><use href="#i-calendar"/></svg>حجوزات ومواعيد<small>مواعيد وتذكيرات وتقويم</small></button>
+            <button class="chip kit" data-kit="delivery" onclick="pickKit(this)"><svg class="i"><use href="#i-map-pin"/></svg>توصيل طلبات<small>طلبات وسائقين وتتبع</small></button>
+            <button class="chip kit" data-kit="edu" onclick="pickKit(this)"><svg class="i"><use href="#i-cap"/></svg>منصة تعليمية<small>دورات ودروس واختبارات</small></button>
           </div>
           <div class="chips-label">أو ابدأ من مثال</div>
           <div class="chips">
@@ -7630,19 +7837,27 @@ function stRender(){
 
 function stFiles(){
   var app = stApp(), plan = app.ck.plan;
-  var html = '<div class="fl-head">ملفات التطبيق</div>' +
-    '<button class="fl-item'+(ST.file==='plan'?' on':'')+'" onclick="stOpenFile(\'plan\')"><i class="fl-ic j">'+ic('layers','i-sm')+'</i><span>plan.json</span><small>الخطة والبيانات</small></button>' +
-    '<div class="fl-head">الشاشات</div>' +
+  var nLines = plan.screens.reduce(function(n, s){ return n + String(app.ck.screens[s.id] || '').split('\n').length; }, 0);
+  var nWarn = plan.screens.reduce(function(n, s){ return n + checkScreen(app.ck.screens[s.id]||'', s, plan).length; }, 0);
+  var html = '<div class="fl-search">'+ic('search')+'<input id="fl-q" placeholder="ابحث في الملفات" oninput="flFilter(this.value)" autocomplete="off"></div>' +
+    '<div class="fl-sum"><div><b>'+toAr(plan.screens.length)+'</b><span>شاشة</span></div><div><b>'+toAr(nLines)+'</b><span>سطر كود</span></div><div><b>'+(nWarn ? toAr(nWarn) : '✓')+'</b><span>'+(nWarn ? 'تنبيه' : 'بلا أخطاء')+'</span></div></div>' +
+    '<div class="fl-head">ملفات التطبيق</div><div class="fl-group">' +
+    '<button class="fl-item'+(ST.file==='plan'?' on':'')+'" data-q="plan.json الخطة والبيانات" onclick="stOpenFile(\'plan\')"><i class="fl-ic j">'+ic('layers','i-sm')+'</i><span>plan.json</span><small>الخطة والبيانات</small></button></div>' +
+    '<div class="fl-head">الشاشات<em>'+toAr(plan.screens.length)+'</em></div><div class="fl-group">' +
     plan.screens.map(function(s){
       var errs = checkScreen(app.ck.screens[s.id]||'', s, plan);
-      return '<button class="fl-item'+(ST.file===s.id?' on':'')+'" onclick="stOpenFile(\''+s.id+'\')"><i class="fl-ic s">'+ic('code','i-sm')+'</i><span>'+esc(s.id)+'.js</span><small>'+esc(s.title)+'</small>' +
+      return '<button class="fl-item'+(ST.file===s.id?' on':'')+'" data-q="'+esc(s.id+'.js '+s.title)+'" onclick="stOpenFile(\''+s.id+'\')"><i class="fl-ic s">'+ic('code','i-sm')+'</i><span>'+esc(s.id)+'.js</span><small>'+esc(s.title)+'</small>' +
         (errs.length ? '<em class="fl-warn" title="'+esc(errs[0])+'">'+toAr(errs.length)+'</em>' : '') + '</button>';
-    }).join('') +
-    '<div class="fl-head">الناتج</div>' +
-    '<button class="fl-item'+(ST.file==='index'?' on':'')+'" onclick="stOpenFile(\'index\')"><i class="fl-ic h">'+ic('package','i-sm')+'</i><span>index.html</span><small>للقراءة فقط</small></button>';
+    }).join('') + '</div>' +
+    '<div class="fl-head">الناتج</div><div class="fl-group">' +
+    '<button class="fl-item'+(ST.file==='index'?' on':'')+'" data-q="index.html للقراءة فقط" onclick="stOpenFile(\'index\')"><i class="fl-ic h">'+ic('package','i-sm')+'</i><span>index.html</span><small>للقراءة فقط</small></button></div>';
   document.getElementById('st-files').innerHTML = html;
 }
 
+function flFilter(q){
+  q = String(q || '').trim().toLowerCase();
+  document.querySelectorAll('#st-files .fl-item').forEach(function(b){ b.hidden = !!q && String(b.getAttribute('data-q') || '').toLowerCase().indexOf(q) < 0; });
+}
 function stFileText(app, f){
   if (f === 'plan') { var p = deepCopy(app.ck.plan); delete p.auth; return JSON.stringify(p, null, 2); }
   if (f === 'index') return appCode(app);
@@ -8504,6 +8719,7 @@ function pickIcon(a){
 function renderApps() {
   var el = document.getElementById('apps-list');
   if (!S.apps.length) {
+    try { hhRender(); } catch (e) {}
     el.innerHTML = '<div class="empty"><div class="ei">'+ic('grid','i-lg')+'</div><p>لا توجد تطبيقات بعد</p><span>تطبيقاتك ستظهر هنا بعد بنائها.</span><button class="btn btn-primary btn-sm" onclick="goTo(\'build\')">'+ic('wand')+'ابنِ تطبيقك الأول</button></div>';
     return;
   }
@@ -8531,6 +8747,27 @@ function renderApps() {
       (st==='building' ? '' : '<div class="app-desc">'+esc((a.desc||'').slice(0,70))+'</div>') + meta +
       '</div>' + (st === 'building' ? '' : '<button class="app-del" onclick="event.stopPropagation();askDeleteApp(\''+esc(a.id)+'\')" aria-label="حذف التطبيق" title="حذف">'+ic('trash')+'</button>') + ic('chev')+'</div>';
   }).join('');
+  try { hhRender(); } catch (e) {}
+}
+
+// الرئيسية: تحية حسب الوقت، أرقام المستخدم، وبطاقة «تابع من حيث توقفت» لآخر تطبيق
+function hhRender(){
+  var g = document.getElementById('hh-greet'); if (!g) return;
+  var h = new Date().getHours(), nm = (S.user && S.user.name && S.user.name !== 'المستخدم') ? '، ' + String(S.user.name).split(' ')[0] : '';
+  g.textContent = (h < 12 ? 'صباح الخير' : 'مساء الخير') + nm;
+  var apps = S.apps || [];
+  document.getElementById('hh-apps').textContent = toAr(apps.length);
+  document.getElementById('hh-scr').textContent = toAr(apps.reduce(function(n, a){ return n + (a.ck && a.ck.screens ? Object.keys(a.ck.screens).filter(function(k){ return a.ck.screens[k]; }).length : 0); }, 0));
+  var el = document.getElementById('hh-last'), a = apps.slice().sort(function(x, y){ return (y.status === 'building') - (x.status === 'building') || (+new Date(y.date || 0)) - (+new Date(x.date || 0)); })[0];
+  if (!a) { el.hidden = true; return; }
+  var p = pickIcon(a), st = a.status || 'ready', i = apps.indexOf(a);
+  var sub = st === 'building' ? esc(a.now || 'جارٍ البناء') + ' · ' + toAr(Math.round(a.progress || 0)) + '٪' : st === 'review' ? 'المخطط جاهز لمراجعتك' : st === 'failed' ? 'توقف البناء، تقدر تكمل من حيث توقف' : (a.approved ? 'معتمد وجاهز' : 'بانتظار اعتمادك');
+  el.hidden = false;
+  el.setAttribute('onclick', "reopenApp('" + i + "')");
+  el.innerHTML = '<span class="hl-ico" style="background:linear-gradient(140deg,' + p[1] + ',' + p[2] + ')">' + ic(p[0]) + '</span>' +
+    '<span class="hl-b"><span class="hl-k">' + (st === 'building' ? 'يُبنى الآن' : 'تابع من حيث توقفت') + '</span><span class="hl-n" style="display:block">' + esc(a.name || 'تطبيق') + '</span><span class="hl-s">' + sub + '</span>' +
+    (st === 'building' ? '<span class="hl-bar" style="display:block"><i style="width:' + Math.max(4, a.progress || 0) + '%"></i></span>' : '') + '</span>' +
+    '<span class="hl-go">' + (st === 'building' ? 'تابع' : 'افتح') + ic('chev', 'i-sm') + '</span>';
 }
 
 function reopenApp(i) {

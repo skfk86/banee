@@ -1,0 +1,1798 @@
+[
+ {
+  "tier": "strong",
+  "i": 0,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 19.9,
+  "fl_ok": 3,
+  "fl_all": 3,
+  "design": 6.3,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": null,
+  "g429": 7,
+  "g503": 4,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 10,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 26.5,
+  "fl_ok": 0,
+  "fl_all": 1,
+  "design": null,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "api.alquran.cloud"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 3
+  },
+  "live": {
+   "calls": 2,
+   "ok": 2,
+   "fail": 0,
+   "urls": [
+    "https://api.alquran.cloud/v1/surah",
+    "https://api.alquran.cloud/v1/surah"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": null,
+  "g429": 11,
+  "g503": 1,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 11,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 20.4,
+  "fl_ok": 0,
+  "fl_all": 2,
+  "design": null,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "restcountries.com",
+    "flagcdn.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": {
+   "calls": 2,
+   "ok": 2,
+   "fail": 0,
+   "urls": [
+    "https://restcountries.com/v3.1/all?fields=name,cca2,flags,population,area",
+    "https://restcountries.com/v3.1/all?fields=name,cca2,flags,population,area"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": null,
+  "g429": 18,
+  "g503": 1,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 12,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 5.0,
+  "fl_ok": 1,
+  "fl_all": 1,
+  "design": null,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "api.open-meteo.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 2
+  },
+  "live": {
+   "calls": 0,
+   "ok": 0,
+   "fail": 0,
+   "urls": [],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": null,
+  "g429": 8,
+  "g503": 2,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 13,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 16.5,
+  "fl_ok": 1,
+  "fl_all": 2,
+  "design": 5.0,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 3
+  },
+  "live": null,
+  "alt": null,
+  "g429": 15,
+  "g503": 3,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 14,
+  "kind": "auth",
+  "status": "failed",
+  "err": "انتهت الحصة اليومية لمفتاح Gemini. أكمل غداً من حيث توقفت، أو فعّل الفوترة لمفتاحك",
+  "mins": 42.6,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": null,
+  "g429": 17,
+  "g503": 0,
+  "quota": true,
+  "browseErr": null
+ },
+ {
+  "tier": "strong",
+  "i": 15,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 12.7,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 7.0,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": null,
+  "g429": 11,
+  "g503": 1,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 16,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 29.2,
+  "fl_ok": 0,
+  "fl_all": 3,
+  "design": 7.0,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": false,
+   "netHosts": [
+    "cdn-icons-png.flaticon.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 6
+  },
+  "live": null,
+  "alt": null,
+  "g429": 7,
+  "g503": 2,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 17,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 20.3,
+  "fl_ok": 0,
+  "fl_all": 2,
+  "design": 5.5,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": null,
+  "g429": 14,
+  "g503": 9,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 18,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 22.7,
+  "fl_ok": 1,
+  "fl_all": 2,
+  "design": 6.5,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 8
+  },
+  "live": null,
+  "alt": null,
+  "g429": 15,
+  "g503": 2,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 19,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 8.5,
+  "fl_ok": 0,
+  "fl_all": 1,
+  "design": 5.5,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": true,
+   "netHosts": [
+    "api.open-meteo.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 3
+  },
+  "live": {
+   "calls": 2,
+   "ok": 2,
+   "fail": 0,
+   "urls": [
+    "https://api.open-meteo.com/v1/forecast?latitude=24.77&longitude=46.73&current=temperature_2m,weather_code&timezone=auto",
+    "https://api.open-meteo.com/v1/forecast?latitude=24.77&longitude=46.73&current=temperature_2m,weather_code&timezone=auto"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": null,
+  "g429": 6,
+  "g503": 0,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 1,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 11.2,
+  "fl_ok": 3,
+  "fl_all": 3,
+  "design": 5.6,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [
+    "wird-app.example"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": null,
+  "g429": 7,
+  "g503": 9,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 2,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 41.0,
+  "fl_ok": 0,
+  "fl_all": 3,
+  "design": null,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 7
+  },
+  "live": null,
+  "alt": null,
+  "g429": 10,
+  "g503": 9,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 3,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 35.4,
+  "fl_ok": 1,
+  "fl_all": 2,
+  "design": 7.0,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": null,
+  "g429": 15,
+  "g503": 7,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 4,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 15.0,
+  "fl_ok": 0,
+  "fl_all": 2,
+  "design": 5.7,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": null,
+  "g429": 9,
+  "g503": 3,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 5,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 35.1,
+  "fl_ok": 1,
+  "fl_all": 2,
+  "design": null,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": null,
+  "g429": 10,
+  "g503": 3,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 6,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 20.1,
+  "fl_ok": 1,
+  "fl_all": 2,
+  "design": 6.0,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": null,
+  "g429": 10,
+  "g503": 6,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 7,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 12.8,
+  "fl_ok": 0,
+  "fl_all": 1,
+  "design": 6.0,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "api.open-meteo.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 2
+  },
+  "live": {
+   "calls": 2,
+   "ok": 2,
+   "fail": 0,
+   "urls": [
+    "https://api.open-meteo.com/v1/forecast?latitude=15.5007&longitude=32.5599&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,te",
+    "https://api.open-meteo.com/v1/forecast?latitude=15.5007&longitude=32.5599&current=temperature_2m,relative_humidity_2m,wind_speed_10m&daily=temperature_2m_max,te"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": null,
+  "g429": 8,
+  "g503": 2,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 8,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 2.7,
+  "fl_ok": 1,
+  "fl_all": 1,
+  "design": 4.5,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "api.aladhan.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 2
+  },
+  "live": {
+   "calls": 1,
+   "ok": 1,
+   "fail": 0,
+   "urls": [
+    "https://api.aladhan.com/v1/timingsByCity?city=%D8%A7%D9%84%D8%AE%D8%B1%D8%B7%D9%88%D9%85&country=%D8%A7%D9%84%D8%B3%D9%88%D8%AF%D8%A7%D9%86&method=4"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": null,
+  "g429": 8,
+  "g503": 2,
+  "quota": true,
+  "browseErr": 0
+ },
+ {
+  "tier": "strong",
+  "i": 9,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 2.7,
+  "fl_ok": 1,
+  "fl_all": 1,
+  "design": 4.0,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "open.er-api.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 2
+  },
+  "live": {
+   "calls": 2,
+   "ok": 2,
+   "fail": 0,
+   "urls": [
+    "https://open.er-api.com/v6/latest/USD",
+    "https://open.er-api.com/v6/latest/USD"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": null,
+  "g429": 7,
+  "g503": 0,
+  "quota": true,
+  "browseErr": 2
+ },
+ {
+  "tier": "weak-spec",
+  "i": 0,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 5.1,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 4.5,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 46809,
+   "out": 11132,
+   "calls": 26
+  },
+  "g429": 0,
+  "g503": 1,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 10,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 10.3,
+  "fl_ok": 1,
+  "fl_all": 1,
+  "design": 6.0,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [
+    "api.alquran.cloud"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 62839,
+   "out": 18541,
+   "calls": 26
+  },
+  "g429": 0,
+  "g503": 5,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 11,
+  "kind": "server",
+  "status": "building",
+  "err": "",
+  "mins": 45.0,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": {
+   "in": 4469,
+   "out": 957,
+   "calls": 3
+  },
+  "g429": 0,
+  "g503": 68,
+  "quota": false,
+  "browseErr": null
+ },
+ {
+  "tier": "weak-spec",
+  "i": 12,
+  "kind": "server",
+  "status": "building",
+  "err": "",
+  "mins": 45.0,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": {
+   "in": 11942,
+   "out": 5460,
+   "calls": 7
+  },
+  "g429": 0,
+  "g503": 74,
+  "quota": false,
+  "browseErr": null
+ },
+ {
+  "tier": "weak-spec",
+  "i": 13,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 4.4,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 7.0,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": false,
+   "needsData": true,
+   "screens": 3
+  },
+  "live": null,
+  "alt": {
+   "in": 55222,
+   "out": 11847,
+   "calls": 26
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 14,
+  "kind": "auth",
+  "status": "building",
+  "err": "",
+  "mins": 45.0,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": {
+   "in": 11853,
+   "out": 5123,
+   "calls": 6
+  },
+  "g429": 0,
+  "g503": 124,
+  "quota": false,
+  "browseErr": null
+ },
+ {
+  "tier": "weak-spec",
+  "i": 15,
+  "kind": "auth",
+  "status": "building",
+  "err": "",
+  "mins": 45.0,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": {
+   "in": 100001,
+   "out": 27145,
+   "calls": 26
+  },
+  "g429": 0,
+  "g503": 40,
+  "quota": false,
+  "browseErr": null
+ },
+ {
+  "tier": "weak-spec",
+  "i": 16,
+  "kind": "auth",
+  "status": "building",
+  "err": "",
+  "mins": 45.0,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": {
+   "in": 10796,
+   "out": 6369,
+   "calls": 7
+  },
+  "g429": 0,
+  "g503": 87,
+  "quota": false,
+  "browseErr": null
+ },
+ {
+  "tier": "weak-spec",
+  "i": 17,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 6.9,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 5.2,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": false,
+   "netHosts": [
+    "images.unsplash.com"
+   ],
+   "usesDB": false,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": {
+   "in": 72168,
+   "out": 18528,
+   "calls": 32
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 18,
+  "kind": "auth",
+  "status": "building",
+  "err": "",
+  "mins": 45.0,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": {
+   "in": 1156,
+   "out": 413,
+   "calls": 2
+  },
+  "g429": 0,
+  "g503": 56,
+  "quota": false,
+  "browseErr": null
+ },
+ {
+  "tier": "weak-spec",
+  "i": 19,
+  "kind": "auth",
+  "status": "building",
+  "err": "",
+  "mins": 45.0,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": {
+   "in": 0,
+   "out": 0,
+   "calls": 0
+  },
+  "g429": 0,
+  "g503": 82,
+  "quota": false,
+  "browseErr": null
+ },
+ {
+  "tier": "weak-spec",
+  "i": 1,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 5.3,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 6.8,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": false,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 62146,
+   "out": 17111,
+   "calls": 30
+  },
+  "g429": 0,
+  "g503": 1,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 2,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 13.5,
+  "fl_ok": 0,
+  "fl_all": 3,
+  "design": 6.0,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 413919,
+   "out": 37812,
+   "calls": 72
+  },
+  "g429": 0,
+  "g503": 2,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 3,
+  "kind": "local",
+  "status": "building",
+  "err": "",
+  "mins": 45.0,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": {
+   "in": 45013,
+   "out": 10812,
+   "calls": 26
+  },
+  "g429": 0,
+  "g503": 42,
+  "quota": false,
+  "browseErr": null
+ },
+ {
+  "tier": "weak-spec",
+  "i": 4,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 3.3,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 5.5,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": false,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 46639,
+   "out": 10771,
+   "calls": 24
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 5,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 5.9,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 4.6,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": {
+   "in": 62501,
+   "out": 12045,
+   "calls": 28
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 6,
+  "kind": "local",
+  "status": "building",
+  "err": "",
+  "mins": 45.0,
+  "design": null,
+  "k": null,
+  "live": null,
+  "alt": {
+   "in": 63240,
+   "out": 14334,
+   "calls": 28
+  },
+  "g429": 0,
+  "g503": 40,
+  "quota": false,
+  "browseErr": null
+ },
+ {
+  "tier": "weak-spec",
+  "i": 7,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 38.3,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 5.8,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [
+    "api.open-meteo.com"
+   ],
+   "usesDB": false,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 41357,
+   "out": 10923,
+   "calls": 20
+  },
+  "g429": 0,
+  "g503": 34,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 8,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 5.5,
+  "fl_ok": 1,
+  "fl_all": 1,
+  "design": 4.6,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [
+    "api.aladhan.com"
+   ],
+   "usesDB": false,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 54006,
+   "out": 14436,
+   "calls": 23
+  },
+  "g429": 0,
+  "g503": 1,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak-spec",
+  "i": 9,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 5.3,
+  "fl_ok": 1,
+  "fl_all": 1,
+  "design": 5.3,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 3
+  },
+  "live": null,
+  "alt": {
+   "in": 86280,
+   "out": 14807,
+   "calls": 28
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 0,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 8.1,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 5.1,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 113290,
+   "out": 33201,
+   "calls": 26
+  },
+  "g429": 0,
+  "g503": 2,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 10,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 4.7,
+  "fl_ok": 0,
+  "fl_all": 1,
+  "design": 4.7,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "api.alquran.cloud"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 3
+  },
+  "live": {
+   "calls": 3,
+   "ok": 3,
+   "fail": 0,
+   "urls": [
+    "https://api.alquran.cloud/v1/surah",
+    "https://api.alquran.cloud/v1/surah",
+    "https://api.alquran.cloud/v1/surah"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": {
+   "in": 119098,
+   "out": 27963,
+   "calls": 23
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 11,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 15.5,
+  "fl_ok": 2,
+  "fl_all": 3,
+  "design": 6.3,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "restcountries.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": {
+   "calls": 3,
+   "ok": 3,
+   "fail": 0,
+   "urls": [
+    "https://restcountries.com/v3.1/all?fields=name,capital,population,currencies,languages,flags,region,area,translations",
+    "https://restcountries.com/v3.1/all?fields=name,capital,population,currencies,languages,flags,region,area,translations",
+    "https://restcountries.com/v3.1/all?fields=name,capital,population,area,currencies,languages,flags,region"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": {
+   "in": 445540,
+   "out": 53940,
+   "calls": 71
+  },
+  "g429": 0,
+  "g503": 3,
+  "quota": false,
+  "browseErr": 1
+ },
+ {
+  "tier": "weak",
+  "i": 12,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 4.8,
+  "fl_ok": 1,
+  "fl_all": 1,
+  "design": 6.5,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "api.open-meteo.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": {
+   "calls": 3,
+   "ok": 3,
+   "fail": 0,
+   "urls": [
+    "https://api.open-meteo.com/v1/forecast?latitude=15.6&longitude=32.5&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&",
+    "https://api.open-meteo.com/v1/forecast?latitude=15.6&longitude=32.5&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&",
+    "https://api.open-meteo.com/v1/forecast?latitude=15.6&longitude=32.5&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=aut"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": {
+   "in": 113064,
+   "out": 30495,
+   "calls": 24
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 13,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 6.2,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 5.7,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 3
+  },
+  "live": null,
+  "alt": {
+   "in": 119434,
+   "out": 31417,
+   "calls": 30
+  },
+  "g429": 0,
+  "g503": 1,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 14,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 14.4,
+  "fl_ok": 1,
+  "fl_all": 4,
+  "design": 6.3,
+  "k": {
+   "auth": true,
+   "roles": 3,
+   "usesNet": false,
+   "netHosts": [
+    "images.unsplash.com",
+    "api.dicebear.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 7
+  },
+  "live": null,
+  "alt": {
+   "in": 446694,
+   "out": 63719,
+   "calls": 66
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 15,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 9.8,
+  "fl_ok": 3,
+  "fl_all": 3,
+  "design": 5.3,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 6
+  },
+  "live": null,
+  "alt": {
+   "in": 184029,
+   "out": 44672,
+   "calls": 32
+  },
+  "g429": 0,
+  "g503": 2,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 16,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 10.3,
+  "fl_ok": 0,
+  "fl_all": 3,
+  "design": 6.0,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": false,
+   "netHosts": [
+    "images.unsplash.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": {
+   "in": 369404,
+   "out": 76073,
+   "calls": 57
+  },
+  "g429": 0,
+  "g503": 1,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 17,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 10.0,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 6.0,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": {
+   "in": 190179,
+   "out": 45688,
+   "calls": 36
+  },
+  "g429": 0,
+  "g503": 4,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 18,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 14.5,
+  "fl_ok": 0,
+  "fl_all": 2,
+  "design": 5.5,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": false,
+   "netHosts": [
+    "example.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 6
+  },
+  "live": null,
+  "alt": {
+   "in": 395555,
+   "out": 86894,
+   "calls": 60
+  },
+  "g429": 0,
+  "g503": 2,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 19,
+  "kind": "auth",
+  "status": "ready",
+  "err": "",
+  "mins": 20.8,
+  "fl_ok": 1,
+  "fl_all": 2,
+  "design": 5.7,
+  "k": {
+   "auth": true,
+   "roles": 2,
+   "usesNet": true,
+   "netHosts": [
+    "api.open-meteo.com",
+    "images.unsplash.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 7
+  },
+  "live": {
+   "calls": 3,
+   "ok": 2,
+   "fail": 0,
+   "urls": [
+    "https://api.open-meteo.com/v1/forecast?latitude=24.7136&longitude=46.6753&current=temperature_2m,weather_code,relative_humidity_2m&timezone=auto",
+    "https://api.open-meteo.com/v1/forecast?latitude=24.7136&longitude=46.6753&current=temperature_2m,weather_code,relative_humidity_2m&timezone=auto",
+    "https://api.open-meteo.com/v1/forecast?latitude=24.7136&longitude=46.6753&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": {
+   "in": 442475,
+   "out": 108427,
+   "calls": 64
+  },
+  "g429": 0,
+  "g503": 13,
+  "quota": false,
+  "browseErr": 1
+ },
+ {
+  "tier": "weak",
+  "i": 1,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 10.3,
+  "fl_ok": 3,
+  "fl_all": 3,
+  "design": 6.5,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 122975,
+   "out": 32984,
+   "calls": 28
+  },
+  "g429": 0,
+  "g503": 3,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 2,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 4.3,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 6.3,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 81338,
+   "out": 22261,
+   "calls": 20
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 3,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 7.0,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 7.0,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 105881,
+   "out": 29476,
+   "calls": 37
+  },
+  "g429": 0,
+  "g503": 4,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 4,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 6.1,
+  "fl_ok": 3,
+  "fl_all": 3,
+  "design": 6.3,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 156300,
+   "out": 45435,
+   "calls": 30
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 5,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 5.6,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 6.5,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 109711,
+   "out": 31814,
+   "calls": 23
+  },
+  "g429": 0,
+  "g503": 1,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 6,
+  "kind": "local",
+  "status": "ready",
+  "err": "",
+  "mins": 12.5,
+  "fl_ok": 0,
+  "fl_all": 1,
+  "design": 5.7,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": false,
+   "netHosts": [],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 5
+  },
+  "live": null,
+  "alt": {
+   "in": 318097,
+   "out": 51969,
+   "calls": 58
+  },
+  "g429": 0,
+  "g503": 2,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 7,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 12.7,
+  "fl_ok": 1,
+  "fl_all": 1,
+  "design": 4.8,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "api.open-meteo.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 4
+  },
+  "live": null,
+  "alt": {
+   "in": 439164,
+   "out": 55336,
+   "calls": 68
+  },
+  "g429": 0,
+  "g503": 1,
+  "quota": false,
+  "browseErr": 3
+ },
+ {
+  "tier": "weak",
+  "i": 8,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 10.2,
+  "fl_ok": 1,
+  "fl_all": 1,
+  "design": 5.3,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "api.aladhan.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 3
+  },
+  "live": {
+   "calls": 2,
+   "ok": 2,
+   "fail": 0,
+   "urls": [
+    "https://api.aladhan.com/v1/timingsByCity?city=Khartoum&country=Sudan&method=4",
+    "https://api.aladhan.com/v1/timingsByCity?city=Khartoum&country=Sudan&method=4"
+   ],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": {
+   "in": 229602,
+   "out": 28043,
+   "calls": 40
+  },
+  "g429": 0,
+  "g503": 2,
+  "quota": false,
+  "browseErr": 0
+ },
+ {
+  "tier": "weak",
+  "i": 9,
+  "kind": "server",
+  "status": "ready",
+  "err": "",
+  "mins": 6.9,
+  "fl_ok": 2,
+  "fl_all": 2,
+  "design": 5.3,
+  "k": {
+   "auth": false,
+   "roles": 1,
+   "usesNet": true,
+   "netHosts": [
+    "open.er-api.com"
+   ],
+   "usesDB": true,
+   "needsData": true,
+   "screens": 3
+  },
+  "live": {
+   "calls": 0,
+   "ok": 0,
+   "fail": 0,
+   "urls": [],
+   "errScreens": [],
+   "pageErrors": []
+  },
+  "alt": {
+   "in": 161510,
+   "out": 46678,
+   "calls": 32
+  },
+  "g429": 0,
+  "g503": 0,
+  "quota": false,
+  "browseErr": 0
+ }
+]

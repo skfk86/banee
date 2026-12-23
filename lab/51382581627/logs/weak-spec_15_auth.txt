@@ -1,0 +1,45 @@
+[17:33:48] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[17:34:09] رسالة: مخطط «فنّي» جاهز للمراجعة
+[17:34:12] المخطط: {"name":"فنّي","roles":["العميل","الفني*"],"screens":["الرئيسية / [customer]","طلب فني /new [customer]","طلباتي /my [customer]","تفاصيل الطلب /request/:id [customer]","الطلبات /jobs [tech]","تنفيذ الطلب /job/:id [tech]"],"cols":["requests","technicians","members"],"flows":["طلب فني","تنفيذ الطلب","تقييم الفني"]}
+[17:36:08] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:38:20] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:39:41] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:40:33] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:41:26] Gemini 503 gemini-3.6-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:42:19] Gemini 503 gemini-3.5-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:43:13] Gemini 503 gemini-flash-latest {"error":{"code":503,"message":"alt provider error"}}
+[17:45:06] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:46:33] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:48:04] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:49:16] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:50:08] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:51:01] Gemini 503 gemini-3.6-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:51:55] Gemini 503 gemini-3.5-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:52:49] Gemini 503 gemini-flash-latest {"error":{"code":503,"message":"alt provider error"}}
+[17:54:07] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:54:59] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:55:52] Gemini 503 gemini-3.6-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:56:46] Gemini 503 gemini-3.5-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:57:40] Gemini 503 gemini-flash-latest {"error":{"code":503,"message":"alt provider error"}}
+[17:58:34] Gemini 503 gemini-3.5-flash-lite {"error":{"code":503,"message":"alt provider error"}}
+[17:59:29] Gemini 503 gemini-3.1-flash-lite {"error":{"code":503,"message":"alt provider error"}}
+[18:00:25] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:01:57] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:02:49] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:03:42] Gemini 503 gemini-3.6-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:04:36] Gemini 503 gemini-3.5-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:05:30] Gemini 503 gemini-flash-latest {"error":{"code":503,"message":"alt provider error"}}
+[18:06:24] Gemini 503 gemini-3.5-flash-lite {"error":{"code":503,"message":"alt provider error"}}
+[18:07:19] Gemini 503 gemini-3.1-flash-lite {"error":{"code":503,"message":"alt provider error"}}
+[18:08:14] Gemini 503 gemini-flash-lite-latest {"error":{"code":503,"message":"alt provider error"}}
+[18:09:25] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:10:37] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:11:49] Gemini 503 gemini-3.6-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:13:01] Gemini 503 gemini-3.5-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:14:14] Gemini 503 gemini-flash-latest {"error":{"code":503,"message":"alt provider error"}}
+[18:15:27] Gemini 503 gemini-3.5-flash-lite {"error":{"code":503,"message":"alt provider error"}}
+[18:16:41] Gemini 503 gemini-3.1-flash-lite {"error":{"code":503,"message":"alt provider error"}}
+[18:17:36] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:18:28] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[18:18:33] النتيجة: building  | الزمن: 45.0 دقيقة
+ALT usage {"in":100001,"out":27145,"calls":26}

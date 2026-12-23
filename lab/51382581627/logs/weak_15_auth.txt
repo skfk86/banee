@@ -1,0 +1,11 @@
+[16:54:13] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:55:12] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:55:28] رسالة: مخطط «فنّي» جاهز للمراجعة
+[16:55:28] المخطط: {"name":"فنّي","roles":["العميل","الفني*"],"screens":["الرئيسية / [customer]","طلب فني /new [customer]","طلباتي /my [customer]","تفاصيل الطلب /request/:id [customer]","الطلبات /jobs [tech]","تنفيذ الطلب /job/:id [tech]"],"cols":["requests","technicians","members"],"flows":["طلب فني","تنفيذ الطلب","تقييم الفني"]}
+[17:02:17] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:03:55] رسالة: تطبيق "فنّي" جاهز
+[17:03:56] النتيجة: ready  | الزمن: 9.8 دقيقة
+[17:04:12] نوع التطبيق: {"auth":true,"roles":2,"usesNet":false,"netHosts":[],"usesDB":true,"needsData":true,"screens":6}
+[17:04:12] أخطاء أثناء تصفح التطبيق: 0
+[17:16:27] التصميم: 5.3 / 10 (أضعف شاشة 3) {"home":6,"new":4,"my":7,"request":5,"jobs":3,"job":7}
+ALT usage {"in":184029,"out":44672,"calls":32}

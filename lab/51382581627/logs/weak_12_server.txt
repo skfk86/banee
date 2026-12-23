@@ -1,0 +1,10 @@
+[16:52:11] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:52:21] المخطط: {"name":"جوّي النقي","roles":["مستخدم"],"screens":["الرئيسية / [user,customer]","النصائح الإرشادية /advice [user,customer]","المدن /locations [user,customer]","الإشعارات /notifications [user,customer]"],"cols":["activity"],"flows":["استعراض حالة الطقس والجودة"]}
+[16:52:21] رسالة: مخطط «جوّي النقي» جاهز للمراجعة
+[16:56:51] رسالة: تطبيق "جوّي النقي" جاهز
+[16:56:53] النتيجة: ready  | الزمن: 4.8 دقيقة
+[16:57:19] بيانات حية: {"calls":3,"ok":3,"fail":0,"urls":["https://api.open-meteo.com/v1/forecast?latitude=15.6&longitude=32.5&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&","https://api.open-meteo.com/v1/forecast?latitude=15.6&longitude=32.5&current=temperature_2m,relative_humidity_2m,weather_code&hourly=temperature_2m,weather_code&","https://api.open-meteo.com/v1/forecast?latitude=15.6&longitude=32.5&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=aut"],"errScreens":[],"pageErrors":[]}
+[16:57:19] نوع التطبيق: {"auth":false,"roles":1,"usesNet":true,"netHosts":["api.open-meteo.com"],"usesDB":true,"needsData":true,"screens":4}
+[16:57:19] أخطاء أثناء تصفح التطبيق: 0
+[17:03:13] التصميم: 6.5 / 10 (أضعف شاشة 6) {"home":7,"advice":6,"locations":6,"notifications":7}
+ALT usage {"in":113064,"out":30495,"calls":24}

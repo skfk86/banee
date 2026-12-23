@@ -1,0 +1,10 @@
+[17:00:27] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[17:01:20] رسالة: مخطط «إعلانات الحي» جاهز للمراجعة
+[17:01:22] المخطط: {"name":"إعلانات الحي","roles":["ساكن الحي"],"screens":["الرئيسية / [resident]","إضافة إعلان /add [resident]","الإشعارات /notifications [resident]"],"cols":["ads","activity"],"flows":["نشر إعلان جديد","البحث والتصفح"]}
+[17:02:16] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:06:30] النتيجة: ready  | الزمن: 6.2 دقيقة
+[17:06:30] رسالة: تطبيق "إعلانات الحي" جاهز
+[17:06:37] نوع التطبيق: {"auth":false,"roles":1,"usesNet":false,"netHosts":[],"usesDB":true,"needsData":true,"screens":3}
+[17:06:37] أخطاء أثناء تصفح التطبيق: 0
+[17:07:02] التصميم: 5.7 / 10 (أضعف شاشة 5) {"home":5,"addAd":6,"notifications":6}
+ALT usage {"in":119434,"out":31417,"calls":30}

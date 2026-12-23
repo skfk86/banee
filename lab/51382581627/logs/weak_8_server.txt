@@ -1,0 +1,12 @@
+[16:32:52] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:33:17] رسالة: مخطط «مواقيت الصلاة» جاهز للمراجعة
+[16:33:19] المخطط: {"name":"مواقيت الصلاة","roles":["المستخدم"],"screens":["الرئيسية / [user,guest]","المدن /cities [user,guest]","الإعدادات /settings [user,guest]"],"cols":["activity"],"flows":["متابعة أوقات الصلاة"]}
+[16:39:01] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:40:14] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:42:53] رسالة: تطبيق "مواقيت الصلاة" جاهز
+[16:42:55] النتيجة: ready  | الزمن: 10.2 دقيقة
+[16:43:16] بيانات حية: {"calls":2,"ok":2,"fail":0,"urls":["https://api.aladhan.com/v1/timingsByCity?city=Khartoum&country=Sudan&method=4","https://api.aladhan.com/v1/timingsByCity?city=Khartoum&country=Sudan&method=4"],"errScreens":[],"pageErrors":[]}
+[16:43:16] نوع التطبيق: {"auth":false,"roles":1,"usesNet":true,"netHosts":["api.aladhan.com"],"usesDB":true,"needsData":true,"screens":3}
+[16:43:16] أخطاء أثناء تصفح التطبيق: 0
+[16:51:39] التصميم: 5.3 / 10 (أضعف شاشة 4) {"home":5,"cities":7,"settings":4}
+ALT usage {"in":229602,"out":28043,"calls":40}

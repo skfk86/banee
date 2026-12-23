@@ -1,0 +1,11 @@
+[16:54:51] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:55:33] رسالة: مخطط «فرص عمل» جاهز للمراجعة
+[16:55:34] المخطط: {"name":"فرص عمل","roles":["الباحث عن عمل","الشركة*"],"screens":["الوظائف / [seeker]","تفاصيل الوظيفة /job/:id [seeker]","إرسال السيرة الذاتية /apply [seeker]","طلباتي /applications [seeker]","إدارة الوظائف /company [company]","المتقدمون /company/job/:id/applicants [company]"],"cols":["jobs","applications","favorites","members"],"flows":["التقديم على وظيفة","إدارة الوظائف والمتقدمين"]}
+[17:02:35] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:05:12] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:09:11] النتيجة: ready  | الزمن: 14.5 دقيقة
+[17:09:12] رسالة: تطبيق "فرص عمل" جاهز
+[17:09:28] نوع التطبيق: {"auth":true,"roles":2,"usesNet":false,"netHosts":["example.com"],"usesDB":true,"needsData":true,"screens":6}
+[17:09:28] أخطاء أثناء تصفح التطبيق: 0
+[17:15:58] التصميم: 5.5 / 10 (أضعف شاشة 4) {"home":4,"jobDetail":6,"applyCheckout":4,"applications":7,"companyHome":5,"applicants":7}
+ALT usage {"in":395555,"out":86894,"calls":60}

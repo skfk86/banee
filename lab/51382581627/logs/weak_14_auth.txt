@@ -1,0 +1,9 @@
+[16:53:57] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:54:36] المخطط: {"name":"فصلي","roles":["الطالب","المعلم*","ولي الأمر"],"screens":["الواجبات / [student]","تفاصيل الواجب /assignment/:id [student]","درجاتي /grades [student]","الواجبات المنشورة /teach [teacher]","واجب جديد /new [teacher]","تصحيح التسليمات /grade/:id [teacher]","متابعة الابن /parent [parent]"],"cols":["assignments","submissions","links","members"],"flows":["نشر واجب","تسليم واجب","تصحيح واجب","متابعة ولي الأمر"]}
+[16:54:36] رسالة: مخطط «فصلي» جاهز للمراجعة
+[17:08:17] رسالة: تطبيق "فصلي" جاهز
+[17:08:20] النتيجة: ready  | الزمن: 14.4 دقيقة
+[17:08:38] نوع التطبيق: {"auth":true,"roles":3,"usesNet":false,"netHosts":["images.unsplash.com","api.dicebear.com"],"usesDB":true,"needsData":true,"screens":7}
+[17:08:38] أخطاء أثناء تصفح التطبيق: 0
+[17:12:17] التصميم: 6.3 / 10 (أضعف شاشة 5) {"home":7,"assignment":7,"grades":7,"teach":6,"new":5,"grade":5,"parent_home":7}
+ALT usage {"in":446694,"out":63719,"calls":66}

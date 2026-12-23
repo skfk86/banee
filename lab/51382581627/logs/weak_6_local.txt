@@ -1,0 +1,11 @@
+[16:32:46] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:33:39] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:33:52] رسالة: مخطط «مُحدي العقول» جاهز للمراجعة
+[16:33:53] المخطط: {"name":"مُحدي العقول","roles":["المستخدم"],"screens":["الرئيسية / [user,admin]","المسابقة /quiz [user,admin]","النتيجة /result [user,admin]","السجل /scores [user,admin]","الإشعارات /notifications [user,admin]"],"cols":["questions","results"],"flows":["لعب مسابقة جديدة"]}
+[16:38:07] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:45:05] النتيجة: ready  | الزمن: 12.5 دقيقة
+[16:45:05] رسالة: تطبيق "مُحدي العقول" جاهز
+[16:45:16] نوع التطبيق: {"auth":false,"roles":1,"usesNet":false,"netHosts":[],"usesDB":true,"needsData":true,"screens":5}
+[16:45:16] أخطاء أثناء تصفح التطبيق: 0
+[17:03:28] التصميم: 5.7 / 10 (أضعف شاشة 4.5) {"home":6,"quiz":6,"result":5,"scores":4.5,"notifications":7}
+ALT usage {"in":318097,"out":51969,"calls":58}

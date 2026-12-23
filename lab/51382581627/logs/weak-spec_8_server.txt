@@ -1,0 +1,10 @@
+[17:18:48] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[17:19:47] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:20:05] رسالة: مخطط «مواقيت الصلاة» جاهز للمراجعة
+[17:20:06] المخطط: {"name":"مواقيت الصلاة","roles":["المستخدم"],"screens":["الرئيسية / [user,*]","المدن /cities [user,*]","الشهري /monthly [user,*]","الإعدادات /settings [user,*]"],"cols":["activity"],"flows":["متابعة أوقات الصلاة"]}
+[17:24:08] رسالة: تطبيق "مواقيت الصلاة" جاهز
+[17:24:10] النتيجة: ready  | الزمن: 5.5 دقيقة
+[17:24:19] نوع التطبيق: {"auth":false,"roles":1,"usesNet":false,"netHosts":["api.aladhan.com"],"usesDB":false,"needsData":true,"screens":4}
+[17:24:19] أخطاء أثناء تصفح التطبيق: 0
+[17:31:14] التصميم: 4.6 / 10 (أضعف شاشة 4) {"home":4.5,"cities":5,"monthly":5,"settings":4}
+ALT usage {"in":54006,"out":14436,"calls":23}

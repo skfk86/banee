@@ -1,0 +1,10 @@
+[16:44:52] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:45:18] المخطط: {"name":"القرآن الكريم","roles":["قارئ"],"screens":["الرئيسية / [reader]","قراءة السورة /surah/:id [reader]","البحث /search [reader]"],"cols":["bookmarks"],"flows":["قراءة سورة"]}
+[16:45:19] رسالة: مخطط «القرآن الكريم» جاهز للمراجعة
+[16:49:34] رسالة: تطبيق "القرآن الكريم" جاهز
+[16:49:34] النتيجة: ready  | الزمن: 4.7 دقيقة
+[16:49:51] بيانات حية: {"calls":3,"ok":3,"fail":0,"urls":["https://api.alquran.cloud/v1/surah","https://api.alquran.cloud/v1/surah","https://api.alquran.cloud/v1/surah"],"errScreens":[],"pageErrors":[]}
+[16:49:51] نوع التطبيق: {"auth":false,"roles":1,"usesNet":true,"netHosts":["api.alquran.cloud"],"usesDB":true,"needsData":true,"screens":3}
+[16:49:51] أخطاء أثناء تصفح التطبيق: 0
+[16:50:03] التصميم: 4.7 / 10 (أضعف شاشة 4) {"home":4,"reader":4,"search":6}
+ALT usage {"in":119098,"out":27963,"calls":23}

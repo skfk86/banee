@@ -1,0 +1,13 @@
+[16:51:34] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:52:02] رسالة: مخطط «دليل الدول العالمي» جاهز للمراجعة
+[16:52:03] المخطط: {"name":"دليل الدول العالمي","roles":["المستخدم"],"screens":["الرئيسية / [user]","تفاصيل الدولة /country/:name [user]","مقارنة الدول /compare [user]","المفضلة /favorites [user]"],"cols":["favorites"],"flows":["البحث عن دولة","مقارنة دولتين","حفظ دولة في المفضلة"]}
+[16:54:09] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:00:59] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:05:50] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:06:55] رسالة: تطبيق "دليل الدول العالمي" جاهز
+[17:06:56] النتيجة: ready  | الزمن: 15.5 دقيقة
+[17:07:19] بيانات حية: {"calls":3,"ok":3,"fail":0,"urls":["https://restcountries.com/v3.1/all?fields=name,capital,population,currencies,languages,flags,region,area,translations","https://restcountries.com/v3.1/all?fields=name,capital,population,currencies,languages,flags,region,area,translations","https://restcountries.com/v3.1/all?fields=name,capital,population,area,currencies,languages,flags,region"],"errScreens":[],"pageErrors":[]}
+[17:07:19] نوع التطبيق: {"auth":false,"roles":1,"usesNet":true,"netHosts":["restcountries.com"],"usesDB":true,"needsData":true,"screens":4}
+[17:07:19] أخطاء أثناء تصفح التطبيق: 1
+[17:08:19] التصميم: 6.3 / 10 (أضعف شاشة 5) {"home":6,"countryDetail":6,"compare":5,"favorites":8}
+ALT usage {"in":445540,"out":53940,"calls":71}

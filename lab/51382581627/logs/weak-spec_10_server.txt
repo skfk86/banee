@@ -1,0 +1,14 @@
+[17:20:45] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[17:21:15] المخطط: {"name":"القرآن الكريم","roles":["القارئ"],"screens":["الرئيسية / [user,customer]","قراءة السورة /reader/:surahNumber [user,customer]","المفضلة /bookmarks [user,customer]","الإعدادات /settings [user,customer]"],"cols":["bookmarks"],"flows":["تصفح وقراءة سورة"]}
+[17:21:15] رسالة: مخطط «القرآن الكريم» جاهز للمراجعة
+[17:23:36] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:25:31] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:26:23] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:28:04] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:30:32] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:30:59] رسالة: تطبيق "القرآن الكريم" جاهز
+[17:30:59] النتيجة: ready  | الزمن: 10.3 دقيقة
+[17:31:09] نوع التطبيق: {"auth":false,"roles":1,"usesNet":false,"netHosts":["api.alquran.cloud"],"usesDB":true,"needsData":true,"screens":4}
+[17:31:09] أخطاء أثناء تصفح التطبيق: 0
+[17:37:35] التصميم: 6 / 10 (أضعف شاشة 4) {"home":4,"reader":7,"bookmarks":7}
+ALT usage {"in":62839,"out":18541,"calls":26}

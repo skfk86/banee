@@ -1,0 +1,13 @@
+[16:54:38] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:55:33] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:55:55] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:56:35] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:56:56] رسالة: مخطط «مذاق طازج» جاهز للمراجعة
+[16:56:58] المخطط: {"name":"مذاق طازج","roles":["العميل","المطبخ*"],"screens":["المحلات / [customer]","المحل /store/:id [customer]","إتمام الطلب /checkout [customer]","طلباتي /orders [customer]","لوحة المطبخ /kitchen [kitchen]"],"cols":["stores","items","orders","members"],"flows":["طلب توصيل","إدارة طلبات المطبخ"]}
+[16:58:00] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:04:29] رسالة: تطبيق "مذاق طازج" جاهز
+[17:04:31] النتيجة: ready  | الزمن: 10.0 دقيقة
+[17:04:46] نوع التطبيق: {"auth":true,"roles":2,"usesNet":false,"netHosts":[],"usesDB":true,"needsData":true,"screens":5}
+[17:04:46] أخطاء أثناء تصفح التطبيق: 0
+[17:15:46] التصميم: 6 / 10 (أضعف شاشة 4) {"home":7,"store":7,"checkout":4,"track":6,"kitchen":6}
+ALT usage {"in":190179,"out":45688,"calls":36}

@@ -1,0 +1,12 @@
+[16:32:47] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:33:14] المخطط: {"name":"الورد اليومي","roles":["المستخدم"],"screens":["الرئيسية / [user]","الأذكار /adhkar/:category [user]","المسبحة /tasbeeh [user]","إنجازي /progress [user]"],"cols":["adhkar","dailyProgress","tasbeehLog"],"flows":["قراءة أذكار الصباح والمساء","استخدام المسبحة الإلكترونية","متابعة الإنجاز اليومي"]}
+[16:33:15] رسالة: مخطط «الورد اليومي» جاهز للمراجعة
+[16:34:20] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:37:39] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:39:57] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:42:38] رسالة: تطبيق "الورد اليومي" جاهز
+[16:42:39] النتيجة: ready  | الزمن: 10.3 دقيقة
+[16:42:48] نوع التطبيق: {"auth":false,"roles":1,"usesNet":false,"netHosts":[],"usesDB":true,"needsData":true,"screens":4}
+[16:42:48] أخطاء أثناء تصفح التطبيق: 0
+[16:51:45] التصميم: 6.5 / 10 (أضعف شاشة 6) {"home":6,"adhkarList":7,"tasbeeh":7,"progress":6}
+ALT usage {"in":122975,"out":32984,"calls":28}

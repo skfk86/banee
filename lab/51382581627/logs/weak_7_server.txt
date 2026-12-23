@@ -1,0 +1,11 @@
+[16:32:35] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:32:54] المخطط: {"name":"طقس السودان","roles":["مستخدم"],"screens":["الرئيسية / [user,admin]","تفاصيل الطقس /city/:name [user,admin]","الإشعارات /notifications [user,admin]","الإعدادات /settings [user,admin]"],"cols":["cities","activity"],"flows":["استعراض الطقس"]}
+[16:32:54] رسالة: مخطط «طقس السودان» جاهز للمراجعة
+[16:40:58] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:45:11] النتيجة: ready  | الزمن: 12.7 دقيقة
+[16:45:11] رسالة: تطبيق "طقس السودان" جاهز
+[16:45:33] بيانات حية: {"calls":10,"ok":10,"fail":0,"urls":["https://api.open-meteo.com/v1/forecast?latitude=15.5007&longitude=32.5599&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&daily=weather_","https://api.open-meteo.com/v1/forecast?latitude=19.6175&longitude=37.2164&current=temperature_2m","https://api.open-meteo.com/v1/forecast?latitude=14.4012&longitude=33.5199&current=temperature_2m","https://api.open-meteo.com/v1/forecast?latitude=13.1833&longitude=30.2167&current=temperature_2m","https://api.open-meteo.com/v1/forecast?latitude=15.451&longitude=36.4&
+[16:45:33] نوع التطبيق: {"auth":false,"roles":1,"usesNet":true,"netHosts":["api.open-meteo.com"],"usesDB":true,"needsData":true,"screens":4}
+[16:45:33] أخطاء أثناء تصفح التطبيق: 3
+[16:51:29] التصميم: 4.8 / 10 (أضعف شاشة 3) {"home":4,"cityDetail":3,"notifications":6,"settings":6}
+ALT usage {"in":439164,"out":55336,"calls":68}

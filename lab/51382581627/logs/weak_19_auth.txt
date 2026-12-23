@@ -1,0 +1,23 @@
+[17:00:13] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[17:01:13] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:02:09] رسالة: مخطط «حصاد» جاهز للمراجعة
+[17:02:11] المخطط: {"name":"حصاد","roles":["التاجر","المزارع*"],"screens":["الرئيسية / [merchant,farmer]","تفاصيل المحصول /product/:id [merchant]","السلة /cart [merchant]","إتمام الطلب /checkout [merchant]","الطلبات /orders [merchant,farmer]","الطقس الزراعي /weather [farmer,merchant]","إضافة محصول /product/add [farmer]"],"cols":["categories","products","orders","members"],"flows":["طلب محصول زراعي","إدارة طلبات المزارع"]}
+[17:03:33] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:03:41] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:03:52] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:14:18] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:14:18] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:15:10] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:15:10] Gemini 503 gemini-3.7-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:16:03] Gemini 503 gemini-3.6-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:16:57] Gemini 503 gemini-3.5-flash {"error":{"code":503,"message":"alt provider error"}}
+[17:17:51] Gemini 503 gemini-flash-latest {"error":{"code":503,"message":"alt provider error"}}
+[17:18:45] Gemini 503 gemini-3.5-flash-lite {"error":{"code":503,"message":"alt provider error"}}
+[17:19:40] Gemini 503 gemini-3.1-flash-lite {"error":{"code":503,"message":"alt provider error"}}
+[17:21:01] النتيجة: ready  | الزمن: 20.8 دقيقة
+[17:21:01] رسالة: تطبيق "حصاد" جاهز
+[17:21:43] بيانات حية: {"calls":3,"ok":2,"fail":0,"urls":["https://api.open-meteo.com/v1/forecast?latitude=24.7136&longitude=46.6753&current=temperature_2m,weather_code,relative_humidity_2m&timezone=auto","https://api.open-meteo.com/v1/forecast?latitude=24.7136&longitude=46.6753&current=temperature_2m,weather_code,relative_humidity_2m&timezone=auto","https://api.open-meteo.com/v1/forecast?latitude=24.7136&longitude=46.6753&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather"],"errScreens":[],"pageErrors":[]}
+[17:21:43] نوع التطبيق: {"auth":true,"roles":2,"usesNet":true,"netHosts":["api.open-meteo.com","images.unsplash.com"],"usesDB":true,"needsData":true,"screens":7}
+[17:21:43] أخطاء أثناء تصفح التطبيق: 1
+[17:33:55] التصميم: 5.7 / 10 (أضعف شاشة 4) {"home":4,"product_detail":7,"cart":7,"checkout":4,"orders":5,"weather":7}
+ALT usage {"in":442475,"out":108427,"calls":64}

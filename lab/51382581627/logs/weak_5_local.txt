@@ -1,0 +1,10 @@
+[16:35:37] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:36:30] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:36:58] رسالة: مخطط «دفتر ديون المحل» جاهز للمراجعة
+[16:36:58] المخطط: {"name":"دفتر ديون المحل","roles":["صاحب المحل"],"screens":["الرئيسية / [owner]","العملاء /customers [owner]","تفاصيل العميل /customer/:id [owner]","التنبيهات /notifications [owner]"],"cols":["customers","transactions","activity"],"flows":["إضافة عميل جديد","تسجيل دين أو تسديد"]}
+[16:41:03] النتيجة: ready  | الزمن: 5.6 دقيقة
+[16:41:03] رسالة: تطبيق "دفتر ديون المحل" جاهز
+[16:41:12] نوع التطبيق: {"auth":false,"roles":1,"usesNet":false,"netHosts":[],"usesDB":true,"needsData":true,"screens":4}
+[16:41:12] أخطاء أثناء تصفح التطبيق: 0
+[16:51:33] التصميم: 6.5 / 10 (أضعف شاشة 5) {"home":5,"customersList":7,"customerDetail":7,"notifications":7}
+ALT usage {"in":109711,"out":31814,"calls":23}

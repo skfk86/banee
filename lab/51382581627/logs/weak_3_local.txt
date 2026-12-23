@@ -1,0 +1,13 @@
+[16:34:34] رسالة: بدأ البناء، يمكنك التنقل بحرية
+[16:34:46] المخطط: {"name":"لياقة منزلية","roles":["المستخدم"],"screens":["الرئيسية / [user,customer]","تفاصيل التمرين /workout/:id [user,customer]","تتبع الوزن /weight [user,customer]","السجل /history [user,customer]"],"cols":["workouts","workoutLogs","weightLogs"],"flows":["تسجيل تمرين مكتمل","تتبع الوزن والتطور"]}
+[16:34:46] رسالة: مخطط «لياقة منزلية» جاهز للمراجعة
+[16:35:39] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:35:45] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:37:00] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:37:01] Gemini 503 gemini-3.8-flash {"error":{"code":503,"message":"alt provider error"}}
+[16:41:30] رسالة: تطبيق "لياقة منزلية" جاهز
+[16:41:30] النتيجة: ready  | الزمن: 7.0 دقيقة
+[16:41:39] نوع التطبيق: {"auth":false,"roles":1,"usesNet":false,"netHosts":[],"usesDB":true,"needsData":true,"screens":4}
+[16:41:39] أخطاء أثناء تصفح التطبيق: 0
+[16:42:02] التصميم: 7 / 10 (أضعف شاشة 6) {"home":7,"workoutDetail":7,"weightTracker":6,"history":8}
+ALT usage {"in":105881,"out":29476,"calls":37}

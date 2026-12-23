@@ -42,8 +42,8 @@ export function startMock(port) {
       if (req.url.startsWith('/repos/skfk86/banee/dispatches')) { state.gh.push(JSON.parse(body)); res.writeHead(204); return res.end(); }
       if (req.url.startsWith('/repos/skfk86/banee/releases/tags/')) return send(404, { message: 'Not Found' });
       if (req.url.startsWith('/repos/skfk86/banee/actions/runs')) return send(200, { workflow_runs: [{ display_title: 'apk aaaaaaaaaaaaaaaaaaab', status: 'in_progress' }] });
-      // مزوّد متوافق مع OpenAI (Cerebras في الاختبار)
-      if (req.url === '/oai/models') return send(200, { data: [{ id: 'llama-3.1-8b' }, { id: 'gpt-oss-120b' }, { id: 'qwen-3.8-27b' }] });
+      // مزوّد متوافق مع OpenAI (Groq في الاختبار)
+      if (req.url === '/oai/models') return send(200, { data: [{ id: 'llama-3.1-8b' }, { id: 'openai/gpt-oss-120b' }, { id: 'qwen/qwen3.8-27b' }] });
       if (req.url === '/oai/chat/completions') {
         const b = JSON.parse(body || '{}');
         state.oai.push({ auth: req.headers.authorization, body: b });

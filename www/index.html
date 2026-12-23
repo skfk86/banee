@@ -4630,7 +4630,7 @@ var PROVIDERS = [
   { id: 'deepseek', name: 'DeepSeek', by: 'رخيص وقوي', c: '#4D6BFE', base: 'https://api.deepseek.com/v1', keyUrl: 'platform.deepseek.com', pref: [/deepseek-chat/, /deepseek/] },
   { id: 'mistral', name: 'Mistral', by: 'أوروبي', c: '#FA520F', base: 'https://api.mistral.ai/v1', keyUrl: 'console.mistral.ai', pref: [/mistral-large-latest/, /codestral-latest/, /mistral-medium/] },
   { id: 'xai', name: 'Grok', by: 'xAI', c: '#111111', base: 'https://api.x.ai/v1', keyUrl: 'console.x.ai', re: /^xai-/, pref: [/grok-4/, /grok-code/, /grok-3/] },
-  { id: 'cerebras', name: 'Cerebras', by: 'سريع ومجاني', c: '#F05A28', tag: 'مجاني', base: 'https://api.cerebras.ai/v1', keyUrl: 'cloud.cerebras.ai', re: /^csk-/, pref: [/qwen-3-coder/, /gpt-oss/, /llama/] },
+  { id: 'cerebras', name: 'Cerebras', by: 'سريع، رصيد تجريبي ٥$ ثم مدفوع', c: '#F05A28', base: 'https://api.cerebras.ai/v1', keyUrl: 'cloud.cerebras.ai', re: /^csk-/, pref: [/qwen-3-coder/, /gpt-oss/, /llama/] },
   { id: 'custom', name: 'مخصّص', by: 'أي خادم متوافق مع OpenAI', c: '#64748B', base: '', keyUrl: '' }
 ];
 function provById(id){ return PROVIDERS.filter(function(p){ return p.id === id; })[0] || null; }
@@ -5826,8 +5826,7 @@ function getKey(){ if (ownKeyOn()) return localKey(); if (proxyMode()) return 'P
 // القائمة وحالتها الحيّة من الخادم (GET /providers)، ونسخة محفوظة للعرض الفوري وعند انقطاع الشبكة
 var ENG_STATIC = [
   { id: 'gemini', name: 'Gemini', by: 'Google', color: '#4285F4', tags: ['best'], vision: true, limits: { day: 'حوالي ٥٠٠ طلب يومياً' } },
-  { id: 'cerebras', name: 'Cerebras', by: 'الأسرع استجابة', color: '#F05A28', tags: ['fast', 'big'], limits: { day: 'بلا حد يومي للنموذج الأساسي' } },
-  { id: 'nvidia', name: 'NVIDIA', by: 'نماذج مفتوحة قوية', color: '#76B900', tags: ['big'], limits: { day: 'بلا حد يومي معلن' } },
+  { id: 'nvidia', name: 'NVIDIA', by: 'نماذج مفتوحة قوية', color: '#76B900', tags: ['big'], limits: { day: 'بلا حد يومي معلن، وشروطه للتجربة والتطوير' } },
   { id: 'groq', name: 'Groq', by: 'سرعة عالية', color: '#F55036', tags: ['fast'], limits: { day: 'حوالي ١٠٠ طلب يومياً لكل نموذج' } },
   { id: 'openrouter', name: 'OpenRouter', by: 'نماذج مجانية متعددة', color: '#6467F2', tags: [], limits: { day: '٥٠ طلباً يومياً' } },
   { id: 'gemma', name: 'Gemma', by: 'نموذج Google المفتوح', color: '#1A73E8', tags: ['big'], vision: true, limits: { day: 'حوالي ١٤٬٤٠٠ طلب يومياً' } },
@@ -5837,7 +5836,7 @@ var ENG_TAG = { best: ['الأذكى في الكود', 't-best'], fast: ['سري
 var ENG = { list: null, at: 0, auto: '', loading: null, warned: {} };
 try { ENG.pick = localStorage.getItem('beng') || 'auto'; } catch(e){ ENG.pick = 'auto'; }
 try { var _ec = JSON.parse(localStorage.getItem('beng_list') || 'null'); if (_ec && _ec.providers) { ENG.list = _ec.providers.map(function(p){ return Object.assign({}, p, { state: 'unknown' }); }); } } catch(e){}
-function freeEngine(){ return ENG.pick || 'auto'; }
+function freeEngine(){ var p = ENG.pick || 'auto'; if (p !== 'auto' && !ENG_STATIC.some(function(e){ return e.id === p; })) { p = ENG.pick = 'auto'; try { localStorage.setItem('beng', 'auto'); } catch(e){} } return p; }
 function engById(id){ return (ENG.list || ENG_STATIC).filter(function(p){ return p.id === id; })[0] || null; }
 function engVisible(){ return !!(EDGE_URL && CLOUD && FB && FB.auth && FB.auth.currentUser && !ownKeyOn()); }
 function engLoad(force){

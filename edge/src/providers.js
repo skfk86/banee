@@ -16,12 +16,6 @@ export const PROVIDERS = [
     tags: ['best'], limits: { day: 'حوالي ٥٠٠ طلب يومياً', minute: '١٥ في الدقيقة' }
   },
   {
-    id: 'cerebras', name: 'Cerebras', by: 'الأسرع استجابة', color: '#F05A28', kind: 'openai', key: 'CEREBRAS_KEY',
-    base: 'https://api.cerebras.ai/v1', models: ['qwen-3.8-27b', 'gpt-oss-120b'], pref: ['qwen-3\\.\\d+-27b', 'qwen', 'gpt-oss-120b', 'gpt-oss'],
-    json: true, maxOut: 12000, maxIn: 60000,
-    tags: ['fast', 'big'], limits: { day: 'بلا حد يومي للنموذج الأساسي', minute: '٣٠٠ في الدقيقة' }
-  },
-  {
     id: 'groq', name: 'Groq', by: 'سرعة عالية', color: '#F55036', kind: 'openai', key: 'GROQ_KEY',
     base: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'], pref: ['gpt-oss-120b', 'qwen3', 'kimi', 'gpt-oss-20b'],
     json: true, maxOut: 8000, maxIn: 7000,
@@ -31,7 +25,7 @@ export const PROVIDERS = [
     id: 'nvidia', name: 'NVIDIA', by: 'نماذج مفتوحة قوية', color: '#76B900', kind: 'openai', key: 'NVIDIA_KEY',
     base: 'https://integrate.api.nvidia.com/v1', models: ['qwen/qwen3-coder-480b-a35b-instruct', 'openai/gpt-oss-120b'], pref: ['qwen3-coder', 'gpt-oss-120b', 'kimi', 'deepseek', 'qwen3'],
     json: true, maxOut: 12000, maxIn: 100000,
-    tags: ['big'], limits: { day: 'بلا حد يومي معلن', minute: '٤٠ في الدقيقة' }
+    tags: ['big'], limits: { day: 'بلا حد يومي معلن، وشروطه للتجربة والتطوير', minute: '٤٠ في الدقيقة' }
   },
   {
     id: 'openrouter', name: 'OpenRouter', by: 'نماذج مجانية متعددة', color: '#6467F2', kind: 'openai', key: 'OPENROUTER_KEY',
@@ -54,7 +48,7 @@ export const PROVIDERS = [
 ];
 
 // ترتيب «تلقائي»: الأذكى أولاً، ثم الأكبر حصة، والأصغر حصة في الآخر
-export const AUTO_ORDER = ['gemini', 'cerebras', 'nvidia', 'groq', 'openrouter', 'gemma', 'workersai'];
+export const AUTO_ORDER = ['gemini', 'nvidia', 'groq', 'openrouter', 'gemma', 'workersai'];
 
 // يدمج تعديلات KV فوق القائمة الافتراضية
 export function providerList(cfg) {

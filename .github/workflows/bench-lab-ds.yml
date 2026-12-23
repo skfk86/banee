@@ -3,7 +3,7 @@ name: مختبر بانِي - DeepSeek المجاني
 # عند حد 429 المجاني ينتقل لنموذج DeepSeek مجاني آخر، ثم لـ Gemini Flash Lite كبديل أخير،
 # ويُسجَّل عدد طلبات البديل في report.json (alt.fallback) حتى لا تُنسب نتيجة البديل لـ DeepSeek.
 # يحتاج سر OPENROUTER_KEY (حساب OpenRouter مجاني). بدونه يتوقف بملاحظة واضحة.
-# الحد المجاني: ٥٠ طلباً يومياً للحساب (١٠٠٠ بعد شحن ١٠ رصيد مرة واحدة)، لذلك الافتراضي ٣ أفكار فقط: واحدة من كل نوع.
+# الحد المجاني: ٥٠ طلباً يومياً للحساب (١٠٠٠ بعد شحن ١٠ رصيد مرة واحدة)، لذلك الافتراضي فكرتان (محلية وبخادم) تحت الحد تقريباً.
 # النتائج في فرع e2e-lab تحت lab/<run>/ds/<i>/ فقط.
 on:
   push:
@@ -11,12 +11,12 @@ on:
     paths: ['e2e/**', '.github/workflows/bench-lab-ds.yml']
   workflow_dispatch:
     inputs:
-      ideas: { description: 'أرقام الأفكار من lab20 مفصولة بفاصلة', default: '0,7,14' }
+      ideas: { description: 'أرقام الأفكار من lab20 مفصولة بفاصلة', default: '2,12' }
 permissions:
   contents: write
 concurrency: bench-lab-ds
 env:
-  DS_IDEAS: ${{ github.event.inputs.ideas || '0,7,14' }}
+  DS_IDEAS: ${{ github.event.inputs.ideas || '2,12' }}
 jobs:
   plan:
     runs-on: ubuntu-latest

@@ -37,6 +37,7 @@ jobs:
               [ "$c" = "200" ] && any=1
             done
             echo "ok=$any" >> $GITHUB_OUTPUT
+            curl -s https://openrouter.ai/api/v1/models | python3 -c "import json,sys;d=json.load(sys.stdin)['data'];f=[m['id']+' ctx='+str(m.get('context_length')) for m in d if m['id'].endswith(':free')];print('free models',len(f));[print('FREE',x) for x in f]" || true
             curl -s https://openrouter.ai/api/v1/key -H "Authorization: Bearer $K" | python3 -c "import json,sys;d=json.load(sys.stdin).get('data',{});print('key info',{k:d.get(k) for k in ('is_free_tier','limit','usage','rate_limit','limit_remaining')})" || true
           fi
           echo "m=$(node -e "const s=require('./e2e/bench-ideas.json').lab20;console.log(JSON.stringify(process.env.DS_IDEAS.split(',').map(Number).map(i=>({t:'ds',i,kind:s[i].kind,auth:s[i].auth}))))")" >> $GITHUB_OUTPUT

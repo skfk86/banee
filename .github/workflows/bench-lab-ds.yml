@@ -1,0 +1,87 @@
+name: مختبر بانِي - DeepSeek المجاني
+# مستوى إضافي للاختبار: DeepSeek المجاني عبر OpenRouter (نماذج :free) بنفس واجهة openai-bridge.js
+# عند حد 429 المجاني ينتقل لنموذج DeepSeek مجاني آخر، ثم لـ Gemini Flash Lite كبديل أخير،
+# ويُسجَّل عدد طلبات البديل في report.json (alt.fallback) حتى لا تُنسب نتيجة البديل لـ DeepSeek.
+# يحتاج سر OPENROUTER_KEY (حساب OpenRouter مجاني). بدونه يتوقف بملاحظة واضحة.
+# الحد المجاني: ٥٠ طلباً يومياً للحساب (١٠٠٠ بعد شحن ١٠ رصيد مرة واحدة)، لذلك الافتراضي ٣ أفكار فقط: واحدة من كل نوع.
+# النتائج في فرع e2e-lab تحت lab/<run>/ds/<i>/ فقط.
+on:
+  push:
+    branches: [claude/agent-lab-ds]
+    paths: ['e2e/**', '.github/workflows/bench-lab-ds.yml']
+  workflow_dispatch:
+    inputs:
+      ideas: { description: 'أرقام الأفكار من lab20 مفصولة بفاصلة', default: '0,7,14' }
+permissions:
+  contents: write
+concurrency: bench-lab-ds
+env:
+  DS_IDEAS: ${{ github.event.inputs.ideas || '0,7,14' }}
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.p.outputs.m }}
+      ok: ${{ steps.p.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: p
+        env: { K: '${{ secrets.OPENROUTER_KEY }}' }
+        run: |
+          if [ -z "$K" ]; then echo "ok=0" >> $GITHUB_OUTPUT; echo "## لم يُشغَّل: سر OPENROUTER_KEY غير موجود في المستودع" >> $GITHUB_STEP_SUMMARY; else echo "ok=1" >> $GITHUB_OUTPUT; fi
+          echo "m=$(node -e "const s=require('./e2e/bench-ideas.json').lab20;console.log(JSON.stringify(process.env.DS_IDEAS.split(',').map(Number).map(i=>({t:'ds',i,kind:s[i].kind,auth:s[i].auth}))))")" >> $GITHUB_OUTPUT
+  build:
+    needs: plan
+    if: needs.plan.outputs.ok == '1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        it: ${{ fromJson(needs.plan.outputs.m) }}
+    name: ds ${{ matrix.it.i }} ${{ matrix.it.kind }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm i --no-save playwright@1.48.2
+          npx playwright install --with-deps chromium
+      - run: sed "s#^var PROXY_URL = '[^']*';#var PROXY_URL = '';#" www/index.html > e2e.html && mkdir -p vendor && cp www/vendor/html2canvas.min.js vendor/
+      - name: بناء واختبار بـ DeepSeek المجاني
+        continue-on-error: true
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GEMINI_KEY2: ${{ secrets.GEMINI_KEY2 }}
+          GEMINI_KEY3: ${{ secrets.GEMINI_KEY3 }}
+          GEMINI_KEY4: ${{ secrets.GEMINI_KEY4 }}
+          ALT_KEY: ${{ secrets.OPENROUTER_KEY }}
+          ALT_URL: https://openrouter.ai/api/v1/chat/completions
+          ALT_MODEL: deepseek/deepseek-v4.1-flash-1214:free
+          ALT_MODELS: deepseek/deepseek-v4-flash:free
+          ALT_REFERER: https://github.com/skfk86/banee
+          FB_URL: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+          FB_MODEL: gemini-flash-lite-latest
+          FAKE: e2e/openai-bridge.js
+          AUTH: ${{ matrix.it.auth }}
+          OUT: out
+          MAX_MIN: 45
+        run: |
+          export IDEA="$(node -e "console.log(require('./e2e/bench-ideas.json').lab20[${{ matrix.it.i }}].idea)")"
+          export FB_KEY="$GEMINI_KEY4"
+          node e2e/e2e.js
+      - name: حفظ النتيجة
+        if: always()
+        run: |
+          mkdir -p out
+          D=lab/${{ github.run_id }}/ds/${{ matrix.it.i }}
+          git config user.name banee-lab && git config user.email e2e@banee.app
+          for t in 1 2 3 4 5 6 7 8; do
+            git fetch -q origin e2e-lab 2>/dev/null || true
+            rm -rf /tmp/w; git worktree prune
+            if git rev-parse -q --verify origin/e2e-lab >/dev/null; then git worktree add -q --detach /tmp/w origin/e2e-lab; else git worktree add -q --detach /tmp/w HEAD && (cd /tmp/w && git rm -rq . && git commit -qm init --allow-empty); fi
+            mkdir -p /tmp/w/$D && cp out/report.json out/report.md out/log.txt out/example.json out/app-errors.json out/*.png /tmp/w/$D/ 2>/dev/null
+            (cd /tmp/w && git add -A && git commit -qm "lab ${{ github.run_id }} ds ${{ matrix.it.i }}" && git push -q https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} HEAD:refs/heads/e2e-lab) && exit 0
+            sleep $((RANDOM % 20 + 5))
+          done

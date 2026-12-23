@@ -74,6 +74,6 @@ jobs:
             rm -rf /tmp/w; git worktree prune
             if git rev-parse -q --verify origin/e2e-lab >/dev/null; then git worktree add -q --detach /tmp/w origin/e2e-lab; else git worktree add -q --detach /tmp/w HEAD && (cd /tmp/w && git rm -rq . && git commit -qm init --allow-empty); fi
             mkdir -p /tmp/w/$D && cp out/report.json out/report.md out/log.txt out/example.json out/app-errors.json out/*.png /tmp/w/$D/ 2>/dev/null
-            (cd /tmp/w && git add -A && git commit -qm "lab ${{ github.run_id }} ${{ matrix.it.t }} ${{ matrix.it.i }}" && git push -q https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} HEAD:e2e-lab) && exit 0
+            (cd /tmp/w && git add -A && git commit -qm "lab ${{ github.run_id }} ${{ matrix.it.t }} ${{ matrix.it.i }}" && git push -q https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }} HEAD:refs/heads/e2e-lab) && exit 0
             sleep $((RANDOM % 20 + 5))
           done

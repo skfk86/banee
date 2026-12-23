@@ -15,8 +15,20 @@ export const CFG = {
   FREE_DAY_POINTS: 250,
   AD_POINTS: 15,
   AD_PER_DAY: 10,
-  TIMEOUT_MS: 40000
+  TIMEOUT_MS: 40000,
+  AD_MIN_GAP_MS: 20000,
+  FREE_APPS_PER_DAY: 1,
+  NET_PER_HOUR: 120,
+  NET_PER_DAY_ALL: 15000,
+  APP_AI_MODEL: 'gemini-3.5-flash-lite',
+  APP_AI_PER_HOUR: 20,
+  APP_AI_PER_APP_HOUR: 200,
+  PUSH_PER_DAY: 10,
+  APK_PER_DAY: 3,
+  BUILD_REPO: 'skfk86/banee'
 };
+
+export const PACKS = { banee_credits_small: 1360, banee_credits_large: 4000 };
 
 export const PLANS = {
   free: { points: 250, product: null },
@@ -58,7 +70,9 @@ export const MSG = {
   tooBig: 'المحادثة طويلة جداً. ابدأ محادثة جديدة أو قلّل حجم الملفات المرسلة.',
   timeout: 'استغرق الطلب وقتاً طويلاً، سنعيد المحاولة',
   server: 'الخادم غير مهيأ بعد',
-  notHere: 'هذه العملية لم تنتقل للخادم الجديد بعد'
+  notHere: 'هذه العملية لم تنتقل للخادم الجديد بعد',
+  bad: 'طلب غير صالح',
+  unknown: 'طلب غير معروف'
 };
 
 // يدمج تعديلات KV (إن وُجدت) فوق القيم الافتراضية. تُقرأ مرة لكل طلب (قراءة KV مجانية حتى 100 ألف يومياً)

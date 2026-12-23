@@ -3,7 +3,10 @@
 // بلا حالة: لا شيء يُحفظ في ذاكرة العملية إلا كتحسين سرعة؛ كل البيانات في D1.
 import { loadConfig, MSG } from './config.js';
 import { verifyUser } from './auth.js';
-import { loadState, creditsView, addBonus } from './credits.js';
+import { loadState, creditsView } from './credits.js';
+import * as O from './ops.js';
+import { serverSA } from './google.js';
+import { WorkflowEntrypoint } from 'cloudflare:workers';
 import { legacyCall } from './legacy.js';
 import { ask } from './ask.js';
 import { memGet, memPut } from './util.js';
@@ -12,7 +15,30 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods
 const json = (obj, status = 200) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
 const MAX_BODY = 2_000_000;
 
+// إرسال الإشعارات لأجهزة كثيرة على دفعات (كل دفعة خطوة لها حدودها الخاصة)
+export class PushJob extends WorkflowEntrypoint {
+  async run(event, step) {
+    const { tokens, msg } = event.payload;
+    let sent = 0, failed = 0;
+    for (let i = 0; i < tokens.length; i += O.PUSH_CHUNK) {
+      const r = await step.do('send ' + i, () => O.fcmSend(this.env, tokens.slice(i, i + O.PUSH_CHUNK), msg));
+      sent += r.sent; failed += r.failed;
+    }
+    return { sent, failed };
+  }
+}
+
 export default {
+  // تنظيف يومي: عدّادات النوافذ الزمنية القديمة، والسجلات الأقدم من 90 يوماً
+  async scheduled(event, env) {
+    const d3 = new Date(Date.now() - 3 * 864e5).toISOString(), d90 = new Date(Date.now() - 90 * 864e5).toISOString();
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM counters WHERE key LIKE 'h:%' AND updated < ?").bind(d3),
+      env.DB.prepare("DELETE FROM counters WHERE key LIKE 'dead:%' AND updated < ?").bind(d3),
+      env.DB.prepare('DELETE FROM client_errors WHERE at < ?').bind(d90),
+      env.DB.prepare('DELETE FROM usage_log WHERE at < ?').bind(d90)
+    ]);
+  },
   async fetch(request, env) {
     const t0 = Date.now(), url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
@@ -47,6 +73,8 @@ export default {
         const r = await fetch(env.LEGACY_URL, { method: 'POST', body: raw, redirect: 'follow' });
         return new Response(await r.text(), { status: 200, headers: { 'content-type': 'application/json; charset=utf-8', ...CORS } });
       }
+      // التطبيقات المنشورة لها خادمها الخاص، فلا تمر من هنا (كما في Code.gs)
+      if (req.appKey) return json({ ok: false, error: { code: 'own_server', message: 'هذه الميزة غير مفعّلة من صاحب التطبيق بعد' } });
       const user = await verifyUser(env, req.idToken);
       if (!user) return json({ ok: false, error: { code: 'auth', message: MSG.auth } });
       user.planToken = typeof req.planToken === 'string' ? req.planToken.slice(0, 400) : '';
@@ -55,30 +83,52 @@ export default {
       user.idToken = req.idToken;
       if (req.op === 'balance') return json({ ok: true, credits: creditsView(cfg, await loadState(env, cfg, user)) });
       if (req.op === 'ask') return json(await ask(env, cfg, user, req, raw.length, t0));
-      if (req.op === 'topup' || req.op === 'adReward') {
-        // Apps Script يتحقق من Google Play (الشراء) أو من حد الإعلانات ويمنع التكرار، ثم نضيف النقاط هنا
-        const body = req.op === 'topup' ? { op: 'topup', productId: req.productId, purchaseToken: req.purchaseToken } : { op: 'adReward' };
-        // الحالة أولاً: المستخدم الجديد هنا يُنقل رصيده قبل الشراء، فلا تُحسب النقاط مرتين
-        let s = await loadState(env, cfg, user);
-        const r = await legacyCall(env, user, body, 30000);
-        if (!r) return json({ ok: false, error: { code: 'server', message: 'خطأ مؤقت في الخادم، أعد المحاولة' }, credits: creditsView(cfg, s) });
-        const added = Number(r.added) || 0;
-        if (r.ok && !r.already && added > 0) s = await addBonus(env, cfg, user, s, added);
-        if (r.ok && req.op === 'adReward') {
-          const day = new Date().toISOString().slice(0, 10);
-          const a = await env.DB.prepare('UPDATE users SET ad_n = CASE WHEN ad_day = ?1 THEN ad_n + 1 ELSE 1 END, ad_day = ?1 WHERE uid = ?2 RETURNING ad_n, ad_day').bind(day, user.uid).first();
-          if (a) { s.ad_n = a.ad_n; s.ad_day = a.ad_day; }
-        }
-        return json({ ...r, credits: creditsView(cfg, s) });
+      if (req.op === 'topup') return json(await O.topup(env, cfg, user, req));
+      if (req.op === 'adReward') return json(await O.adReward(env, cfg, user));
+      if (req.op === 'newApp') return json(await O.newApp(env, cfg, user, req));
+      if (req.op === 'regApp') return json(await O.regApp(env, user, req));
+      if (req.op === 'fetch') return json(await O.netFetch(env, cfg, user, req));
+      if (req.op === 'appAsk') return json(await O.appAsk(env, cfg, user, req));
+      if (req.op === 'clientErr') return json(await O.clientErr(env, user, req));
+      if (req.op === 'report') return json(await O.report(env, user, req));
+      // ما يحتاج سراً لم يُضف بعد يرجع لـ Apps Script مؤقتاً (نفس الطلب كما هو)
+      const fwd = async () => {
+        const { idToken, planToken, planClaim, ...body } = req;
+        return json((await legacyCall(env, user, body, 300000)) || { ok: false, error: { code: 'server', message: 'خطأ مؤقت في الخادم، أعد المحاولة' } });
+      };
+      if (req.op === 'apkBuild') return env.GH_TOKEN ? json(await O.apkBuild(env, cfg, user, req)) : fwd();
+      if (req.op === 'apkStatus') return env.GH_TOKEN ? json(await O.apkStatus(env, cfg, user, req)) : fwd();
+      if (req.op === 'apkKeybox') return env.GH_TOKEN ? json(await O.apkKeybox(env, cfg, user, req)) : fwd();
+      if (req.op === 'playLink') return json(await O.playLink(env, user, req));
+      if (req.op === 'playStatus') {
+        const l = await O.playLinkRow(env, user.uid);
+        if (l || !env.LEGACY_URL) return json({ ok: true, email: l ? l.email : '' });
+        return fwd();
       }
-      if (req.op === 'deleteAccount') {
-        await legacyCall(env, user, { op: 'deleteAccount' });
-        await env.DB.prepare('DELETE FROM legacy_plan WHERE uid = ?').bind(user.uid).run();
-        await env.DB.batch([env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(user.uid), env.DB.prepare('DELETE FROM token_owner WHERE uid = ?').bind(user.uid), env.DB.prepare('INSERT INTO usage_log (at, uid, model) VALUES (?, ?, ?)').bind(new Date().toISOString(), user.uid, 'DELETE_ACCOUNT')]);
+      if (req.op === 'playUnlink') {
+        await env.DB.prepare('DELETE FROM play_links WHERE uid = ?').bind(user.uid).run();
+        if (env.LEGACY_URL) await legacyCall(env, user, { op: 'playUnlink' });
         return json({ ok: true });
       }
-      // العمليات الأخرى (بناء APK، النشر، الإعلانات...) ما زالت على Apps Script: التطبيق يرسلها هناك
-      return json({ ok: false, error: { code: 'not_here', message: MSG.notHere } });
+      if (req.op === 'playPublish') {
+        const l = await O.playLinkRow(env, user.uid);
+        if (!l) return env.LEGACY_URL ? fwd() : json({ ok: false, error: { code: 'not_linked', message: 'اربط حساب Google Play أولاً' } });
+        return env.GH_TOKEN ? json(await O.playPublish(env, cfg, user, req, l)) : fwd();
+      }
+      if (req.op === 'push') return serverSA(env) ? json(await O.push(env, cfg, user, req)) : fwd();
+      if (req.op === 'fcmApp') return serverSA(env) ? json(await O.fcmApp(env, user, req)) : fwd();
+      if (req.op === 'deleteAccount') {
+        await legacyCall(env, user, { op: 'deleteAccount' });
+        await env.DB.batch([
+          env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(user.uid),
+          env.DB.prepare('DELETE FROM token_owner WHERE uid = ?').bind(user.uid),
+          env.DB.prepare('DELETE FROM legacy_plan WHERE uid = ?').bind(user.uid),
+          env.DB.prepare('DELETE FROM play_links WHERE uid = ?').bind(user.uid),
+          env.DB.prepare('INSERT INTO usage_log (at, uid, model) VALUES (?, ?, ?)').bind(new Date().toISOString(), user.uid, 'DELETE_ACCOUNT')
+        ]);
+        return json({ ok: true });
+      }
+      return json({ ok: false, error: { code: 'bad_request', message: MSG.unknown } });
     } catch (e) {
       console.error('banee-edge', e && e.stack || e);
       return json({ ok: false, error: { code: 'server', message: 'خطأ مؤقت في الخادم، أعد المحاولة' } });

@@ -1,0 +1,380 @@
+// باقي عمليات خادم بانِي (كانت في server/Code.gs). كل عملية تحتاج سراً لم يُضف بعد ترجع لـ Apps Script مؤقتاً،
+// فلا يتوقف شيء أثناء الانتقال، وApps Script يختفي من الصورة كلما أُضيف سر.
+import { PLANS, PRICES, FALLBACK, PACKS } from './config.js';
+import { loadState, creditsView, planPoints, addBonus } from './credits.js';
+import { legacyCall } from './legacy.js';
+import { googleToken, serverSA, parseSA, SCOPE } from './google.js';
+import { playGet } from './play.js';
+import { sha256hex, md5hex, utcDay, nowIso, memGet, memPut } from './util.js';
+
+const E = (code, message, extra) => ({ ok: false, error: { code, message }, ...(extra || {}) });
+const ID20 = /^[a-zA-Z0-9]{20}$/, PKG = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+const hourKey = () => new Date().toISOString().slice(0, 13).replace(/\D/g, '');
+const dayKey = () => utcDay().replace(/-/g, '');
+
+// عدّاد بنافذة زمنية في D1 (بدل CacheService): يرجع true إذا لم يتجاوز الحد. التنظيف يومي من الـ cron
+export async function hit(env, key, limit) {
+  const r = await env.DB.prepare("INSERT INTO counters (key, value, updated) VALUES (?1, 1, ?2) ON CONFLICT(key) DO UPDATE SET value = value + 1, updated = excluded.updated RETURNING value")
+    .bind('h:' + key, nowIso()).first();
+  return r.value <= limit;
+}
+
+// ── Firestore (قراءة عامة بالمفتاح العام، أو برمز المستخدم لتطبَّق قواعد الأمان) ──
+export async function fsDoc(env, path, idToken) {
+  const url = env.FS_BASE + '/v1/projects/' + env.PROJECT_ID + '/databases/(default)/documents/' + path;
+  const r = await fetch(url + (idToken ? '' : (path.includes('?') ? '&' : '?') + 'key=' + env.FIREBASE_API_KEY), { headers: idToken ? { Authorization: 'Bearer ' + idToken } : {} }).catch(() => null);
+  if (!r || r.status !== 200) return null;
+  return r.json().catch(() => null);
+}
+export function fsVal(v) {
+  if (!v) return null;
+  if ('stringValue' in v) return v.stringValue; if ('integerValue' in v) return Number(v.integerValue); if ('doubleValue' in v) return v.doubleValue;
+  if ('booleanValue' in v) return v.booleanValue;
+  if ('mapValue' in v) { const o = {}, f = v.mapValue.fields || {}; for (const k in f) o[k] = fsVal(f[k]); return o; }
+  if ('arrayValue' in v) return (v.arrayValue.values || []).map(fsVal);
+  return null;
+}
+async function appMeta(env, appId) {
+  if (!/^[\w-]{3,80}$/.test(appId || '')) return null;
+  const ck = 'appm:' + appId, c = memGet(ck); if (c) return c;
+  const d = await fsDoc(env, 'apps/' + appId); if (!d || !d.fields) return null;
+  const m = { owner: fsVal(d.fields.owner), name: fsVal(d.fields.name) };
+  memPut(ck, m, 600); return m;
+}
+
+// ── ١) بيانات حية من الإنترنت (يتجاوز CORS في الجوال) مع حماية SSRF كما في Code.gs ──
+export function safeNetUrl(raw) {
+  const m = /^https:\/\/([^\/?#@\s]+)(?::(\d+))?(?:[\/?#][^\s]*)?$/i.exec(String(raw || ''));
+  if (!m || /@/.test(String(raw).split(/[\/?#]/)[2] || '')) return null;
+  const h = m[1].toLowerCase().replace(/:\d+$/, ''), port = (/:(\d+)$/.exec(m[1]) || [])[1] || m[2];
+  if (port && port !== '443' && port !== '8443') return null;
+  if (h.indexOf('.') < 0 || /^\[|^\d+$|^0x/i.test(h) || /(^|\.)(localhost|local|internal|intranet|lan|home|corp|arpa)$/.test(h) || /metadata/.test(h)) return null;
+  const ip = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(h);
+  if (ip) { const a = +ip[1], b = +ip[2]; if (a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127)) return null; }
+  else if (/^[\d.]+$/.test(h)) return null;
+  return String(raw);
+}
+export async function netFetch(env, cfg, user, req) {
+  const url = safeNetUrl(req.url);
+  if (!url) return E('bad_url', 'رابط غير مسموح: https لعنوان عام فقط');
+  if (!(await hit(env, 'net:' + user.uid + ':' + hourKey(), cfg.NET_PER_HOUR))) return E('rate', 'طلبات كثيرة، حاول بعد قليل');
+  const cacheKey = new Request('https://banee-cache.internal/net/' + (await sha256hex(url)));
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const cached = cache && await cache.match(cacheKey).catch(() => null);
+  if (cached) return cached.json();
+  if (!(await hit(env, 'netall:' + dayKey(), cfg.NET_PER_DAY_ALL))) return E('rate', 'الخدمة تواجه ضغطاً الآن، حاول بعد قليل');
+  let r, hop = url;
+  try {
+    for (let n = 0; n < 4; n++) {
+      r = await fetch(hop, { redirect: 'manual', headers: { 'User-Agent': 'Banee/1.0', Accept: 'text/html, application/json, text/plain, */*' }, signal: AbortSignal.timeout(20000) });
+      if (r.status < 300 || r.status >= 400) break;
+      let loc = r.headers.get('location'); if (!loc) break;
+      loc = new URL(loc, hop).toString();
+      hop = safeNetUrl(loc); if (!hop) return E('bad_url', 'تحويل إلى رابط غير مسموح');
+      if (n === 3) return E('net', 'تحويلات كثيرة');
+    }
+  } catch (e) { return E('net', 'تعذّر الوصول للمصدر'); }
+  let body = await r.text(); if (body.length > 300000) body = body.slice(0, 300000);
+  const res = { ok: r.status < 400, status: r.status, type: r.headers.get('content-type') || '', body };
+  const ttl = Math.max(60, Math.min(3600, Number(req.ttl) || 600));
+  if (cache && res.ok && body.length < 90000) await cache.put(cacheKey, new Response(JSON.stringify(res), { headers: { 'content-type': 'application/json', 'cache-control': 'max-age=' + ttl } })).catch(() => {});
+  return res;
+}
+
+// ── حد التطبيقات الجديدة للمجاني: check قبل البدء (لا يحسب) و commit عند البدء فعلاً ──
+export async function newApp(env, cfg, user, req) {
+  const s = await loadState(env, cfg, user), today = utcDay();
+  if (s.plan !== 'free' || s.bought) return { ok: true, unlimited: true };
+  const n = s.app_day === today ? s.app_n : 0;
+  if (n >= cfg.FREE_APPS_PER_DAY) return E('app_day', 'الخطة المجانية تسمح بتطبيق جديد واحد يومياً. عُد غداً، أو اشترك لبناء تطبيقات بلا حد. (تعديل تطبيقاتك الحالية متاح دائماً)');
+  if (!req.commit) return { ok: true, left: cfg.FREE_APPS_PER_DAY - n };
+  const r = await env.DB.prepare('UPDATE users SET app_n = CASE WHEN app_day = ?1 THEN app_n + 1 ELSE 1 END, app_day = ?1 WHERE uid = ?2 RETURNING app_n').bind(today, user.uid).first();
+  return { ok: true, left: Math.max(0, cfg.FREE_APPS_PER_DAY - r.app_n) };
+}
+
+// ── مكافأة الإعلان: الحد اليومي والمدة بين إعلانين في عبارة واحدة ذرّية ──
+export async function adReward(env, cfg, user) {
+  let s = await loadState(env, cfg, user);
+  if (s.plan !== 'free') return E('subscribed', 'المشتركون بلا إعلانات', { credits: creditsView(cfg, s) });
+  if (s.blocked) return E('blocked', 'أُوقف حسابك. تواصل مع الدعم.');
+  const today = utcDay(), now = Date.now(), cap = planPoints(cfg, s) + (s.bonus || 0);
+  const r = await env.DB.prepare(`UPDATE users SET ad_n = CASE WHEN ad_day = ?1 THEN ad_n + 1 ELSE 1 END, ad_day = ?1, ad_last = ?2,
+      bonus = bonus + ?3, used = min(used, ?4)
+    WHERE uid = ?5 AND (ad_day != ?1 OR ad_n < ?6) AND ad_last <= ?7 RETURNING *`)
+    .bind(today, now, cfg.AD_POINTS, cap, user.uid, cfg.AD_PER_DAY, now - cfg.AD_MIN_GAP_MS).first();
+  if (!r) {
+    const limit = s.ad_day === today && s.ad_n >= cfg.AD_PER_DAY;
+    return limit ? E('ad_limit', 'وصلت لحد الإعلانات اليوم، عُد غداً', { credits: creditsView(cfg, s) }) : E('too_fast', 'انتظر قليلاً قبل الإعلان التالي', { credits: creditsView(cfg, s) });
+  }
+  s = { ...s, ...r, plan: s.plan, planWhy: s.planWhy, founder: s.founder };
+  await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, out_t) VALUES (?, ?, ?, ?, ?)').bind(nowIso(), user.uid, 'AD', 'reward', cfg.AD_POINTS).run();
+  return { ok: true, added: cfg.AD_POINTS, credits: creditsView(cfg, s) };
+}
+
+// ── شراء رصيد إضافي: يتحقق من Google Play بحساب الخدمة، أو عبر Apps Script إلى أن يُضاف ──
+export async function topup(env, cfg, user, req) {
+  const pts = PACKS[req.productId];
+  if (!pts || !req.purchaseToken) return E('bad_request', 'حزمة غير معروفة');
+  const th = await sha256hex(String(req.purchaseToken));
+  let s = await loadState(env, cfg, user);
+  const seen = await env.DB.prepare('SELECT uid FROM purchases WHERE token_hash = ?').bind(th).first();
+  if (seen) return { ok: true, already: true, credits: creditsView(cfg, s) };
+  if (serverSA(env)) {
+    const { data: p } = await playGet(env, 'purchases/products/' + req.productId + '/tokens/' + encodeURIComponent(req.purchaseToken));
+    if (!p || p.purchaseState !== 0) return E('not_paid', 'لم نتمكن من تأكيد الدفع من Google Play');
+    if (p.obfuscatedExternalAccountId && p.obfuscatedExternalAccountId !== user.uid && p.obfuscatedExternalAccountId !== md5hex(user.uid)) return E('not_paid', 'هذا الشراء مرتبط بحساب آخر');
+    // شراء قبل انتقال الحساب لهنا حُسب في Apps Script ودخل مع الرصيد المنقول
+    if (s.joined && Number(p.purchaseTimeMillis || 0) < Date.parse(s.joined)) return { ok: true, already: true, credits: creditsView(cfg, s) };
+  } else {
+    const r = await legacyCall(env, user, { op: 'topup', productId: req.productId, purchaseToken: req.purchaseToken }, 30000);
+    if (!r) return E('server', 'خطأ مؤقت في الخادم، أعد المحاولة', { credits: creditsView(cfg, s) });
+    if (!r.ok || r.already) {
+      if (r.already) await env.DB.prepare('INSERT OR IGNORE INTO purchases (token_hash, uid, product, at) VALUES (?, ?, ?, ?)').bind(th, user.uid, req.productId, nowIso()).run();
+      return { ...r, credits: creditsView(cfg, s) };
+    }
+  }
+  const ins = await env.DB.prepare('INSERT OR IGNORE INTO purchases (token_hash, uid, product, at) VALUES (?, ?, ?, ?)').bind(th, user.uid, req.productId, nowIso()).run();
+  if (!ins.meta.changes) return { ok: true, already: true, credits: creditsView(cfg, s) };
+  s = await addBonus(env, cfg, user, s, pts);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE users SET bought = 1 WHERE uid = ?').bind(user.uid),
+    env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'TOPUP', req.productId)
+  ]);
+  return { ok: true, added: pts, credits: creditsView(cfg, s) };
+}
+
+// ── مفاتيح التطبيقات (الطلبات بمفتاح التطبيق نفسها معطّلة كما في Code.gs: للتطبيقات المنشورة خادمها الخاص) ──
+export async function regApp(env, user, req) {
+  const id = String(req.appId || '').replace(/[^\w-]/g, '').slice(0, 40); if (!id) return E('bad_request', 'تطبيق غير معروف');
+  const key = (await sha256hex(user.uid + '|' + id + '|' + (env.AK_SALT || 'banee'))).slice(0, 24);
+  await env.DB.prepare('INSERT INTO app_keys (key, owner, app_id, name, at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET name = excluded.name')
+    .bind(key, user.uid, id, String(req.name || '').slice(0, 60), nowIso()).run();
+  return { ok: true, appKey: key };
+}
+
+// ── ذكاء اصطناعي داخل التطبيقات المبنية (المعاينة): يُخصم من رصيد صاحب التطبيق ──
+export async function appAsk(env, cfg, user, req) {
+  const m = req.appId === 'preview' ? { owner: user.uid } : await appMeta(env, req.appId);
+  if (!m || !m.owner) return E('no_app', 'التطبيق غير مفعّل على سحابة بانِي');
+  if (!(await hit(env, 'ai:' + req.appId + ':' + user.uid + ':' + hourKey(), cfg.APP_AI_PER_HOUR))) return E('rate', 'وصلت للحد المسموح من الأسئلة هذه الساعة');
+  if (!(await hit(env, 'aiapp:' + req.appId + ':' + hourKey(), cfg.APP_AI_PER_APP_HOUR))) return E('rate', 'التطبيق مزدحم، حاول بعد قليل');
+  const prompt = String(req.prompt || '').slice(0, 6000), system = String(req.system || '').slice(0, 3000);
+  if (!prompt) return E('bad_request', 'السؤال فارغ');
+  const s = m.owner === user.uid ? await loadState(env, cfg, user) : await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(m.owner).first();
+  if (!s || s.blocked) return E('owner_credits', 'الخدمة غير متاحة حالياً');
+  s.plan = PLANS[s.plan] ? s.plan : 'free';
+  if (planPoints(cfg, s) - (s.used || 0) + (s.bonus || 0) <= 0) return E('owner_credits', 'الخدمة غير متاحة حالياً، أبلغ صاحب التطبيق');
+  if (!env.GEMINI_KEY) return E('server', 'الخادم غير مهيأ بعد');
+  const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.6, maxOutputTokens: 2000 } };
+  if (system) body.systemInstruction = { parts: [{ text: system + '\nأجب بالعربية بوضوح واختصار ما لم يُطلب غير ذلك.' }] };
+  if (req.json) body.generationConfig.responseMimeType = 'application/json';
+  const chain = [cfg.APP_AI_MODEL].concat(FALLBACK[cfg.APP_AI_MODEL] || []);
+  let r, am = cfg.APP_AI_MODEL;
+  try {
+    for (am of chain) {
+      r = await fetch(env.GEMINI_BASE + '/v1beta/models/' + am + ':generateContent', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_KEY }, body: JSON.stringify(body), signal: AbortSignal.timeout(40000) });
+      if (![429, 500, 503, 404].includes(r.status)) break;
+    }
+  } catch (e) { return E('timeout', 'استغرق الرد وقتاً طويلاً، حاول مرة أخرى'); }
+  const data = await r.json().catch(() => ({}));
+  if (r.status !== 200) return E('busy', 'الخدمة مشغولة، حاول بعد قليل');
+  const c0 = (data.candidates || [])[0] || {}, text = ((c0.content && c0.content.parts) || []).map(p => p.thought ? '' : (p.text || '')).join('');
+  const u = data.usageMetadata || {}, p = PRICES[am] || PRICES[cfg.APP_AI_MODEL];
+  const inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
+  const usd = (inT * p.in + outT * p.out) / 1e6, pts = usd / cfg.POINT_USD, allow = planPoints(cfg, s), iso = nowIso();
+  await env.DB.batch([
+    env.DB.prepare(`UPDATE users SET used = used + min(?1, max(0, ?2 - used)), bonus = max(0, bonus - max(0, ?1 - max(0, ?2 - used))), app_ai = app_ai + 1 WHERE uid = ?3`).bind(pts, allow, m.owner),
+    env.DB.prepare('INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated').bind('day:' + utcDay(), usd, iso),
+    env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, in_t, out_t, usd) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(iso, m.owner, am, 'appAsk', inT, outT, usd)
+  ]);
+  return { ok: true, text, points: Math.round(pts) };
+}
+
+// ── APK سحابي: GitHub Actions يبني ملف المستخدم وينشره كإصدار (سر GH_TOKEN) ──
+async function gh(env, cfg, path, method = 'GET', body) {
+  const r = await fetch(env.GH_API + '/repos/' + cfg.BUILD_REPO + path, {
+    method, body: body ? JSON.stringify(body) : undefined,
+    headers: { Authorization: 'Bearer ' + env.GH_TOKEN, Accept: 'application/vnd.github+json', 'User-Agent': 'banee-edge', ...(body ? { 'content-type': 'application/json' } : {}) }
+  }).catch(() => null);
+  if (!r) return { code: 0, json: null };
+  const t = await r.text(); let j = null; try { j = JSON.parse(t || 'null'); } catch (e) {}
+  return { code: r.status, json: j };
+}
+async function ownsApk(env, user, id) {
+  const d = await fsDoc(env, 'apk/' + id);
+  return d && fsVal(d.fields && d.fields.owner) === user.uid;
+}
+export async function apkBuild(env, cfg, user, req) {
+  const id = String(req.id || '');
+  if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
+  if (!(await ownsApk(env, user, id))) return E('bad_request', 'لم نجد ملفات التطبيق، أعد المحاولة');
+  if (!(await hit(env, 'apk:' + user.uid + ':' + dayKey(), cfg.APK_PER_DAY))) return E('apk_day', 'وصلت حد البناء السحابي اليوم (' + cfg.APK_PER_DAY + ')، جرّب غداً');
+  const mode = req.mode === 'store' ? 'store' : 'apk', k = /^[0-9a-f]{64}$/.test(String(req.k || '')) ? String(req.k) : '';
+  if (mode === 'store' && !k) return E('bad_request', 'طلب غير صالح');
+  const r = await gh(env, cfg, '/dispatches', 'POST', { event_type: 'apk', client_payload: { id, mode, k } });
+  if (r.code !== 204) { console.warn('dispatch', r.code, JSON.stringify(r.json)); return E('server', 'تعذّر بدء البناء، حاول بعد قليل'); }
+  await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'APK', id).run();
+  return { ok: true };
+}
+export async function apkStatus(env, cfg, user, req) {
+  const id = String(req.id || ''); if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
+  const rel = await gh(env, cfg, '/releases/tags/apk-' + id);
+  if (rel.code === 200 && rel.json && rel.json.assets && rel.json.assets.length) {
+    const files = {}; rel.json.assets.forEach(a => { files[a.name] = a.browser_download_url; });
+    return { ok: true, state: 'ready', url: files['app.apk'] || rel.json.assets[0].browser_download_url, files };
+  }
+  const runs = await gh(env, cfg, '/actions/runs?event=repository_dispatch&per_page=30');
+  const run = ((runs.json && runs.json.workflow_runs) || []).filter(x => x.display_title === 'apk ' + id)[0];
+  if (run && run.status === 'completed' && run.conclusion !== 'success') return { ok: true, state: 'failed' };
+  return { ok: true, state: run ? 'building' : 'queued' };
+}
+export async function apkKeybox(env, cfg, user, req) {
+  const id = String(req.id || ''); if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
+  if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح');
+  const rel = await gh(env, cfg, '/releases/tags/apk-' + id), a = rel.json && (rel.json.assets || []).filter(x => x.name === 'keybox.enc')[0];
+  if (!a) return { ok: true, keybox: '' };
+  const r = await fetch(a.browser_download_url, { headers: { 'User-Agent': 'banee-edge' } }).catch(() => null);
+  if (!r || r.status !== 200) return E('server', 'تعذّر جلب ملف التوقيع');
+  const buf = new Uint8Array(await r.arrayBuffer());
+  if (buf.length > 20000) return E('server', 'تعذّر جلب ملف التوقيع');
+  let bin = ''; for (const b of buf) bin += String.fromCharCode(b);
+  return { ok: true, keybox: btoa(bin) };
+}
+
+// ── النشر على حساب Google Play الخاص بالمستخدم (مفتاح خدمة يملكه هو، يُحفظ باسمه فقط) ──
+export async function playLink(env, user, req) {
+  const sa = parseSA(String(req.key || ''));
+  if (!sa || sa.type !== 'service_account' || !/^[^@\s]+@[^@\s]+\.iam\.gserviceaccount\.com$/.test(sa.client_email || '') || !/BEGIN PRIVATE KEY/.test(sa.private_key || ''))
+    return E('bad_key', 'هذا ليس ملف مفتاح خدمة صالحاً. حمّل ملف JSON من Google Cloud ← حسابات الخدمة ← المفاتيح');
+  const tok = await googleToken(env, sa, SCOPE.play);
+  if (!tok) return E('bad_key', 'رفضت Google هذا المفتاح. تأكد أنه حديث ولم يُحذف من Google Cloud');
+  await env.DB.prepare('INSERT INTO play_links (uid, email, sa, at) VALUES (?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET email = excluded.email, sa = excluded.sa, at = excluded.at')
+    .bind(user.uid, sa.client_email, JSON.stringify({ client_email: sa.client_email, private_key: sa.private_key }), nowIso()).run();
+  return { ok: true, email: sa.client_email };
+}
+export async function playLinkRow(env, uid) { return env.DB.prepare('SELECT email, sa FROM play_links WHERE uid = ?').bind(uid).first(); }
+async function playApi(env, tok, method, path, body, upload) {
+  const r = await fetch(env.PLAY_BASE + '/' + (upload ? 'upload/' : '') + 'androidpublisher/v3/applications/' + path, {
+    method, headers: { Authorization: 'Bearer ' + tok, 'content-type': upload ? 'application/octet-stream' : 'application/json', ...(upload && upload.length ? { 'content-length': String(upload.length) } : {}) },
+    body: upload ? body : (body ? JSON.stringify(body) : undefined)
+  }).catch(() => null);
+  if (!r) return { code: 0, json: {} };
+  const j = await r.json().catch(() => ({}));
+  return { code: r.status, json: j || {} };
+}
+export async function playPublish(env, cfg, user, req, link) {
+  const id = String(req.id || ''), pkg = String(req.pkg || ''), track = ['internal', 'alpha', 'beta', 'production'].includes(req.track) ? req.track : 'internal';
+  if (!ID20.test(id) || !PKG.test(pkg)) return E('bad_request', 'طلب غير صالح');
+  if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح');
+  const rel = await gh(env, cfg, '/releases/tags/apk-' + id), asset = rel.json && (rel.json.assets || []).filter(x => x.name === 'app.aab')[0];
+  if (!asset) return E('no_aab', 'لم نجد ملف AAB لهذا البناء، ابنِ حزمة Google Play أولاً');
+  const sa = JSON.parse(link.sa), tok = await googleToken(env, sa, SCOPE.play);
+  if (!tok) return E('bad_key', 'مفتاح الربط لم يعد صالحاً، اربط حسابك من جديد');
+  const aab = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'banee-edge' } }).catch(() => null);
+  if (!aab || aab.status !== 200) return E('server', 'تعذّر جلب ملف AAB');
+  const why = (r) => {
+    const m = (r.json && r.json.error && r.json.error.message) || '';
+    if (/version ?code.*(already|used)/i.test(m)) return 'رقم الإصدار هذا مرفوع من قبل. ابنِ حزمة جديدة (يزيد الرقم تلقائياً) ثم ارفعها.';
+    if (/not found|No application was found/i.test(m) || r.code === 404) return 'التطبيق ' + pkg + ' غير موجود في حسابك بعد. Google تشترط رفع أول نسخة يدوياً: أنشئ التطبيق في Play Console وارفع ملف AAB مرة واحدة، وبعدها يرفع بانِي كل التحديثات.';
+    if (r.code === 401 || r.code === 403) return 'حساب الخدمة ' + sa.client_email + ' ليس له صلاحية على هذا التطبيق. أضفه في Play Console ← المستخدمون والأذونات بصلاحية «إصدار التطبيقات».';
+    return 'رفضت Google الرفع: ' + m.slice(0, 200);
+  };
+  const ed = await playApi(env, tok, 'POST', pkg + '/edits', {});
+  if (ed.code !== 200 || !ed.json.id) return E('play', why(ed));
+  const bytes = new Uint8Array(await aab.arrayBuffer());
+  const up = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + '/bundles?uploadType=media', bytes, bytes);
+  if (up.code !== 200 || !up.json.versionCode) return E('play', why(up));
+  const rel1 = (status) => ({ track, releases: [{ versionCodes: [String(up.json.versionCode)], status, ...(status === 'completed' ? { releaseNotes: [{ language: 'ar', text: String(req.notes || 'تحسينات وإصلاحات').slice(0, 480) }] } : {}) }] });
+  let tr = await playApi(env, tok, 'PUT', pkg + '/edits/' + ed.json.id + '/tracks/' + track, rel1('completed'));
+  let draft = false;
+  if (tr.code !== 200 && /draft/i.test((tr.json.error && tr.json.error.message) || '')) { draft = true; tr = await playApi(env, tok, 'PUT', pkg + '/edits/' + ed.json.id + '/tracks/' + track, rel1('draft')); }
+  if (tr.code !== 200) return E('play', why(tr));
+  const cm = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + ':commit', {});
+  if (cm.code !== 200) return E('play', why(cm));
+  await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'PLAY', pkg + ' v' + up.json.versionCode + ' ' + track).run();
+  return { ok: true, versionCode: up.json.versionCode, track, draft };
+}
+
+// ── إشعارات من صاحب التطبيق لكل مستخدميه (FCM بحساب خدمة الخادم) ──
+export async function pushTokens(env, req) {
+  const tokens = []; let pageToken = '';
+  for (let guard = 0; guard < 10; guard++) {
+    const d = await fsDoc(env, 'apps/' + req.appId + '/devices?pageSize=300' + (pageToken ? '&pageToken=' + encodeURIComponent(pageToken) : ''), req.idToken);
+    if (!d) break;
+    (d.documents || []).forEach(doc => { const t = fsVal((doc.fields || {}).token); if (t) tokens.push(t); });
+    if (!d.nextPageToken) break; pageToken = d.nextPageToken;
+  }
+  return tokens;
+}
+export async function fcmSend(env, tokens, msg) {
+  const tok = await googleToken(env, serverSA(env), SCOPE.fcm);
+  if (!tok) return { sent: 0, failed: tokens.length };
+  const url = env.FCM_BASE + '/v1/projects/' + env.PROJECT_ID + '/messages:send';
+  const res = await Promise.all(tokens.map(t => fetch(url, { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'content-type': 'application/json' },
+    body: JSON.stringify({ message: { token: t, notification: { title: msg.title, body: msg.body }, data: { route: msg.route, appId: msg.appId }, android: { priority: 'high' } } }) }).then(r => r.status === 200, () => false)));
+  const sent = res.filter(Boolean).length;
+  return { sent, failed: res.length - sent };
+}
+export const PUSH_CHUNK = 40;
+export async function push(env, cfg, user, req) {
+  const m = await appMeta(env, req.appId);
+  if (!m || m.owner !== user.uid) return E('not_owner', 'الإرسال لصاحب التطبيق فقط');
+  const title = String(req.title || '').slice(0, 80), body = String(req.body || '').slice(0, 240);
+  if (!title) return E('bad_request', 'اكتب عنوان الإشعار');
+  if (!(await hit(env, 'push:' + req.appId + ':' + dayKey(), cfg.PUSH_PER_DAY))) return E('rate', 'وصلت لحد الإشعارات اليومي (' + cfg.PUSH_PER_DAY + ')');
+  const tokens = await pushTokens(env, req);
+  if (!tokens.length) return { ok: true, sent: 0, devices: 0 };
+  const msg = { title, body, route: String(req.route || '/'), appId: req.appId };
+  // الخطة المجانية تسمح بـ 50 طلباً خارجياً لكل استدعاء: الأجهزة الكثيرة تُرسل على دفعات في Workflow
+  if (tokens.length > PUSH_CHUNK && env.PUSH) {
+    await env.PUSH.create({ params: { tokens, msg } });
+    await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, in_t) VALUES (?, ?, ?, ?, ?)').bind(nowIso(), user.uid, 'PUSH', req.appId, tokens.length).run();
+    return { ok: true, sent: tokens.length, failed: 0, devices: tokens.length, queued: true };
+  }
+  const { sent, failed } = await fcmSend(env, tokens.slice(0, PUSH_CHUNK), msg);
+  await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, in_t, out_t) VALUES (?, ?, ?, ?, ?, ?)').bind(nowIso(), user.uid, 'PUSH', req.appId, tokens.length, sent).run();
+  return { ok: true, sent, failed, devices: tokens.length };
+}
+
+// ── تسجيل تطبيق أندرويد في Firebase وإرجاع google-services.json ──
+export async function fcmApp(env, user, req) {
+  const pkg = String(req.packageName || '');
+  if (!PKG.test(pkg)) return E('bad_request', 'معرّف التطبيق غير صالح');
+  const m = await appMeta(env, req.appId);
+  if (!m || m.owner !== user.uid) return E('not_owner', 'فعّل قاعدة البيانات أولاً');
+  const saved = await env.DB.prepare('SELECT owner, config FROM fcm_apps WHERE pkg = ?').bind(pkg).first();
+  if (saved) return saved.owner !== user.uid ? E('taken', 'هذا المعرّف مستخدم لتطبيق آخر') : { ok: true, config: saved.config };
+  const tok = await googleToken(env, serverSA(env), SCOPE.firebase);
+  if (!tok) return E('fb_api', 'إعداد الإشعارات غير مكتمل في الخادم');
+  const H = { Authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, base = env.FB_MGMT_BASE + '/v1beta1/projects/' + env.PROJECT_ID;
+  const list = await fetch(base + '/androidApps?pageSize=100', { headers: H }).catch(() => null);
+  if (!list || list.status !== 200) return E('fb_api', 'إعداد الإشعارات غير مكتمل في الخادم');
+  let found = ((await list.json()).apps || []).filter(a => a.packageName === pkg)[0];
+  if (!found) {
+    const cr = await fetch(base + '/androidApps', { method: 'POST', headers: H, body: JSON.stringify({ packageName: pkg, displayName: String(m.name || pkg).slice(0, 60) }) }).catch(() => null);
+    if (!cr || cr.status !== 200) return E('fb_api', 'تعذّر تسجيل التطبيق في Firebase');
+    let op = await cr.json();
+    for (let k = 0; k < 10 && !op.done; k++) { await scheduler.wait(1500); op = await (await fetch(env.FB_MGMT_BASE + '/v1beta1/' + op.name, { headers: H })).json(); }
+    if (!op.done || !op.response) return E('fb_api', 'التسجيل يأخذ وقتاً، حاول بعد دقيقة');
+    found = op.response;
+  }
+  const cfgR = await fetch(env.FB_MGMT_BASE + '/v1beta1/' + found.name + '/config', { headers: H }).catch(() => null);
+  if (!cfgR || cfgR.status !== 200) return E('fb_api', 'تعذّر جلب إعدادات Firebase');
+  const content = (await cfgR.json()).configFileContents;
+  await env.DB.prepare('INSERT OR IGNORE INTO fcm_apps (pkg, owner, config, at) VALUES (?, ?, ?, ?)').bind(pkg, user.uid, content, nowIso()).run();
+  return { ok: true, config: content };
+}
+
+// ── أخطاء المستخدمين الفعلية والبلاغات (بدل أوراق Google Sheets) ──
+export async function clientErr(env, user, req) {
+  if (!(await hit(env, 'err:' + user.uid + ':' + hourKey(), 20))) return { ok: true };
+  await env.DB.prepare('INSERT INTO client_errors (at, uid, email, place, msg, stack, ua) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .bind(nowIso(), user.uid, user.email, String(req.where || '').slice(0, 80), String(req.msg || '').slice(0, 500), String(req.stack || '').slice(0, 1500), String(req.ua || '').slice(0, 200)).run();
+  return { ok: true };
+}
+export async function report(env, user, req) {
+  if (!(await hit(env, 'rep:' + user.uid + ':' + hourKey(), 30))) return { ok: true };
+  await env.DB.prepare('INSERT INTO reports (at, uid, email, app_id, text) VALUES (?, ?, ?, ?, ?)')
+    .bind(nowIso(), user.uid, user.email, String(req.appId || '').slice(0, 80), String(req.text || '').slice(0, 1500)).run();
+  return { ok: true };
+}

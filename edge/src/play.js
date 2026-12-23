@@ -1,33 +1,13 @@
-// التحقق من اشتراك Google Play. في Apps Script كان بصلاحيات حساب المالك؛ هنا بحساب خدمة (سر PLAY_SA_JSON).
+// التحقق من اشتراك Google Play. في Apps Script كان بصلاحيات حساب المالك؛ هنا بحساب خدمة (سر GOOGLE_SA_JSON).
 // بدون السر نتصرف كما لو أن Google رفض بصلاحيات (403)، فتنطبق فترة السماح نفسها الموجودة في Code.gs.
 import { PLANS } from './config.js';
-import { enc, sha256hex, md5hex, memGet, memPut, nowIso } from './util.js';
+import { sha256hex, md5hex, memGet, memPut, nowIso } from './util.js';
+import { googleToken, serverSA, SCOPE } from './google.js';
 
 export function planByProduct(id) { for (const k in PLANS) if (PLANS[k].product === id) return k; return null; }
 
-const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const b64urlStr = (s) => b64url(enc.encode(s));
-
-async function saToken(env) {
-  const cached = memGet('sa:token'); if (cached) return cached;
-  let sa; try { sa = JSON.parse(env.PLAY_SA_JSON || ''); } catch (e) { return null; }
-  if (!sa || !sa.private_key || !sa.client_email) return null;
-  const pem = sa.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
-  const der = Uint8Array.from(atob(pem), c => c.charCodeAt(0));
-  const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
-  const now = Math.floor(Date.now() / 1000);
-  const head = b64urlStr(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const claim = b64urlStr(JSON.stringify({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/androidpublisher', aud: env.OAUTH_TOKEN_URL, iat: now, exp: now + 3600 }));
-  const sig = b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, enc.encode(head + '.' + claim)));
-  const r = await fetch(env.OAUTH_TOKEN_URL, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=' + encodeURIComponent('urn:ietf:params:oauth:grant-type:jwt-bearer') + '&assertion=' + head + '.' + claim + '.' + sig }).catch(() => null);
-  if (!r || !r.ok) return null;
-  const d = await r.json().catch(() => ({}));
-  if (d.access_token) memPut('sa:token', d.access_token, 3000);
-  return d.access_token || null;
-}
-
-async function playGet(env, path) {
-  const tok = await saToken(env);
+export async function playGet(env, path) {
+  const tok = await googleToken(env, serverSA(env), SCOPE.play);
   if (!tok) return { status: 403, data: null };
   const r = await fetch(env.PLAY_BASE + '/androidpublisher/v3/applications/' + env.PACKAGE_NAME + '/' + path, { headers: { Authorization: 'Bearer ' + tok } }).catch(() => null);
   if (!r) return { status: 503, data: null };

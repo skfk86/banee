@@ -23,7 +23,7 @@ before(async () => {
   writeFileSync('.dev.vars', 'GEMINI_KEY=test-key\n');
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'banee-edge', '--local', '--persist-to', persist], { stdio: 'ignore', env: ENV });
   wr = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', persist,
-    '--var', 'IDT_BASE:http://127.0.0.1:' + MOCK, '--var', 'GEMINI_BASE:http://127.0.0.1:' + MOCK, '--var', 'PLAY_BASE:http://127.0.0.1:' + MOCK, '--var', 'LEGACY_URL:http://127.0.0.1:' + MOCK + '/legacy'], { stdio: ['ignore', openSync(join(persist, 'wrangler.log'), 'w'), openSync(join(persist, 'wrangler.log'), 'a')], env: ENV, detached: true });
+    '--var', 'IDT_BASE:http://127.0.0.1:' + MOCK, '--var', 'GEMINI_BASE:http://127.0.0.1:' + MOCK, '--var', 'PLAY_BASE:http://127.0.0.1:' + MOCK, '--var', 'LEGACY_URL:http://127.0.0.1:' + MOCK + '/legacy', '--var', 'FS_BASE:http://127.0.0.1:' + MOCK, '--var', 'GH_API:http://127.0.0.1:' + MOCK, '--var', 'GH_TOKEN:test-gh'], { stdio: ['ignore', openSync(join(persist, 'wrangler.log'), 'w'), openSync(join(persist, 'wrangler.log'), 'a')], env: ENV, detached: true });
   for (let i = 0; i < 120; i++) {
     try { if ((await fetch(BASE + '/health')).ok) return; } catch (e) {}
     await new Promise(r => setTimeout(r, 500));
@@ -121,9 +121,14 @@ test('Gemini busy everywhere returns busy, nothing charged', async () => {
   assert.equal(after.credits.used, before.credits.used);
 });
 
-test('ops not moved yet answer not_here', async () => {
+test('unknown op is refused', async () => {
   const r = await post({ op: 'buildApk', idToken: tok('alice') });
-  assert.equal(r.error.code, 'not_here');
+  assert.equal(r.error.code, 'bad_request');
+});
+
+test('app key requests are refused like Code.gs', async () => {
+  const r = await post({ op: 'fetch', appKey: 'abc' });
+  assert.equal(r.error.code, 'own_server');
 });
 
 test('deleteAccount removes the user row', async () => {
@@ -157,4 +162,69 @@ test('legacy: topup verified by Apps Script adds points once', async () => {
 test('legacy: ad reward adds points and counts the ad', async () => {
   const r = await post({ op: 'adReward', idToken: tok('oldfree') });
   assert.equal(r.ok, true); assert.equal(r.credits.bonus, 50 + 1360 + 15); assert.equal(r.credits.adsLeft, 9);
+});
+
+test('newApp: free user gets one new app a day', async () => {
+  const c = await post({ op: 'newApp', idToken: tok('erin') });
+  assert.equal(c.ok, true); assert.equal(c.left, 1);
+  const k = await post({ op: 'newApp', idToken: tok('erin'), commit: true });
+  assert.equal(k.ok, true); assert.equal(k.left, 0);
+  const n = await post({ op: 'newApp', idToken: tok('erin') });
+  assert.equal(n.ok, false); assert.equal(n.error.code, 'app_day');
+});
+
+test('adReward: native limits, second ad right away is too fast', async () => {
+  const a = await post({ op: 'adReward', idToken: tok('erin') });
+  assert.equal(a.ok, true); assert.equal(a.added, 15);
+  const b = await post({ op: 'adReward', idToken: tok('erin') });
+  assert.equal(b.ok, false); assert.equal(b.error.code, 'too_fast');
+});
+
+test('fetch: private and non-https addresses are refused', async () => {
+  for (const url of ['http://example.com', 'https://127.0.0.1/x', 'https://10.0.0.1', 'https://localhost/a', 'https://metadata.google.internal/']) {
+    const r = await post({ op: 'fetch', idToken: tok('erin'), url });
+    assert.equal(r.error && r.error.code, 'bad_url', url);
+  }
+});
+
+test('regApp, report and clientErr are stored', async () => {
+  const r = await post({ op: 'regApp', idToken: tok('erin'), appId: 'app1', name: 'x' });
+  assert.equal(r.ok, true); assert.equal(r.appKey.length, 24);
+  assert.equal((await post({ op: 'report', idToken: tok('erin'), appId: 'app1', text: 'رد غلط' })).ok, true);
+  assert.equal((await post({ op: 'clientErr', idToken: tok('erin'), where: 'js', msg: 'boom' })).ok, true);
+  const raw = d1("SELECT (SELECT COUNT(*) FROM reports) AS r, (SELECT COUNT(*) FROM client_errors) AS e, (SELECT COUNT(*) FROM app_keys) AS k");
+  const row = JSON.parse(raw.slice(raw.indexOf('[')))[0].results[0];
+  assert.deepEqual([row.r, row.e, row.k], [1, 1, 1]);
+});
+
+test('appAsk preview is charged to the owner', async () => {
+  mock.state.mode = 'ok';
+  const before = await post({ op: 'balance', idToken: tok('erin') });
+  const r = await post({ op: 'appAsk', idToken: tok('erin'), appId: 'preview', prompt: 'مرحبا' });
+  assert.equal(r.ok, true, JSON.stringify(r)); assert.match(r.text, /مرحبا من/);
+  const after = await post({ op: 'balance', idToken: tok('erin') });
+  assert.ok(after.credits.remaining < before.credits.remaining);
+});
+
+test('apkBuild: owner checked in Firestore, build dispatched to GitHub', async () => {
+  const bad = await post({ op: 'apkBuild', idToken: tok('alice'), id: 'xaaaaaaaaaaaaaaaaaaa' });
+  assert.equal(bad.ok, false);
+  const r = await post({ op: 'apkBuild', idToken: tok('alice'), id: 'aaaaaaaaaaaaaaaaaaab' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(mock.state.gh.at(-1).client_payload.id, 'aaaaaaaaaaaaaaaaaaab');
+  const st = await post({ op: 'apkStatus', idToken: tok('alice'), id: 'aaaaaaaaaaaaaaaaaaab' });
+  assert.equal(st.state, 'building');
+});
+
+test('without the Google service account, push goes to Apps Script for now', async () => {
+  const r = await post({ op: 'push', idToken: tok('alice'), appId: 'app1', title: 'hi' });
+  assert.equal(r.forwarded, 'push');
+  assert.equal(mock.state.legacy.at(-1), 'push');
+});
+
+test('Play link: stored here, old links still read from Apps Script', async () => {
+  const st = await post({ op: 'playStatus', idToken: tok('alice') });
+  assert.equal(st.email, 'legacy@sa.iam.gserviceaccount.com');
+  const bad = await post({ op: 'playLink', idToken: tok('alice'), key: '{}' });
+  assert.equal(bad.error.code, 'bad_key');
 });

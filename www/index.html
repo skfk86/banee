@@ -1897,10 +1897,10 @@ var FB_CONFIG = {
 var FB_VERSION = '13.0.0';
 // رابط خادم Gemini على Google Apps Script (من Deploy ← Web app). إذا تُرك فارغاً يعمل بانِي بمفتاح المستخدم.
 var PROXY_URL = 'https://script.google.com/macros/s/AKfycbzfkGenieSi64wGJCrczWqmaeKw5Ye59DlZmJDU24DPXz-CLwSnZJb2E3S1_coYUlyKsQ/exec';
-// خادم بانِي على Cloudflare: الرصيد وطلبات الذكاء والشراء والإعلانات تذهب له، وباقي العمليات تبقى على Apps Script.
-// إذا تُرك فارغاً يعود كل شيء لـ Apps Script كما كان
+// خادم بانِي على Cloudflare: كل العمليات تذهب له. إذا تُرك فارغاً يعود كل شيء لـ Apps Script (PROXY_URL) كما كان.
+// لو تعذّر الوصول لـ Cloudflare (شبكة) ترجع عمليات القراءة وطلبات الذكاء فقط لـ Apps Script، حتى لا تُسجّل نقاط أو مشتريات في مكان لا يقرأ منه الخادم
 var EDGE_URL = 'https://banee-edge.ly2666257.workers.dev';
-var EDGE_OPS = { balance: 1, ask: 1, topup: 1, adReward: 1, deleteAccount: 1 };
+var EDGE_FALLBACK = { balance: 1, ask: 1, fetch: 1, apkStatus: 1, playStatus: 1 };
 var PACKS = { banee_credits_small: { points: 1360, fallbackPrice: '$3' }, banee_credits_large: { points: 4000, fallbackPrice: '$8' } };
 // معرّفات الاشتراكات كما تنشئها في Play Console ← Monetize ← Subscriptions
 var PLANS = {
@@ -4438,7 +4438,7 @@ function assemble(app, opts){
     fb: opts.cloud && app.fb ? app.fb.config : null, fbAdmin: opts.cloud && app.fb ? app.fb.admin : '',
     roles: (plan.roles || []).length > 1 ? plan.roles.map(function(r, i){ return { id: String(r.id), name: r.name || r.id, icon: r.icon || 'user', does: r.does || '', approve: i > 0 && r.approve !== false }; }) : [],
     access: (plan.roles || []).length > 1 ? plan.screens.reduce(function(o, s){ if (s.roles && s.roles.length && s.roles.length < plan.roles.length) o[s.route] = s.roles; return o; }, {}) : {},
-    api: opts.cloud ? (app.ownApi || '') : (PROXY_URL || ''), push: false,
+    api: opts.cloud ? (app.ownApi || '') : (EDGE_URL || PROXY_URL || ''), push: false,
     admin: { key: adminKey(app), entry: app.adminEntry || ADMIN_OK(plan.adminEntry) || 'tap', collections: (plan.collections || []).filter(function(c){ return c && c.name; }).map(function(c){ return { name: c.name, fields: c.fields || {} }; }) } };
   var body = plan.screens.map(function(s){
     var js = app.ck.screens[s.id];
@@ -5285,18 +5285,16 @@ function proxyCall(body){
     body.idToken = tok;
     body.planToken = (S.profile && S.profile.planToken) || '';
     body.planClaim = (S.profile && S.profile.planSource === 'google_play' && S.profile.planProduct) || '';
-    var edge = EDGE_URL && EDGE_OPS[body.op], payload = JSON.stringify(body); // بلا content-type: طلب بسيط بلا preflight، مثل Apps Script
+    var edge = !!EDGE_URL, payload = JSON.stringify(body); // بلا content-type: طلب بسيط بلا preflight، مثل Apps Script
     var send = function(url){
       var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 330000); // أقصى مدة Apps Script ٦ دقائق: لا نعيد الطلب والخادم ما زال يعمل عليه فيُخصم مرتين
       return fetch(url, { method: 'POST', body: payload, signal: ctrl.signal, redirect: 'follow' })
         .then(function(r){ clearTimeout(timer); return r.json(); }, function(e){ clearTimeout(timer); throw e; });
     };
     if (!edge) return send(PROXY_URL);
-    // لو تعذّر الوصول لخادم Cloudflare (شبكة) يرجع الرصيد وطلبات الذكاء لـ Apps Script حتى لا يتوقف المستخدم.
-    // الشراء والإعلانات لا تُعاد هناك، حتى لا تُسجّل النقاط في مكان لا يقرأ منه الخادم الجديد
     return send(EDGE_URL).catch(function(e){
       if (e && e.name === 'AbortError') throw e;
-      if (body.op === 'balance' || body.op === 'ask') return send(PROXY_URL);
+      if (PROXY_URL && EDGE_FALLBACK[body.op]) return send(PROXY_URL);
       throw e;
     });
   });

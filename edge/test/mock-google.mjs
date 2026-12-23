@@ -2,7 +2,7 @@
 import http from 'node:http';
 
 export function startMock(port) {
-  const state = { mode: 'ok', calls: [], legacy: [], tokens: new Set() };
+  const state = { mode: 'ok', calls: [], legacy: [], tokens: new Set(), fs: [], gh: [] };
   const srv = http.createServer((req, res) => {
     let body = '';
     req.on('data', c => body += c);
@@ -23,8 +23,17 @@ export function startMock(port) {
         }
         if (b.op === 'topup') { if (state.tokens.has(b.purchaseToken)) return send(200, { ok: true, already: true }); state.tokens.add(b.purchaseToken); return send(200, { ok: true, added: 1360 }); }
         if (b.op === 'adReward') return send(200, { ok: true, added: 15 });
-        return send(200, { ok: true });
+        if (b.op === 'playStatus') return send(200, { ok: true, email: 'legacy@sa.iam.gserviceaccount.com' });
+        return send(200, { ok: true, forwarded: b.op });
       }
+      const fsm = /\/documents\/(apk|apps)\/([\w-]+)/.exec(req.url);
+      if (req.url.startsWith('/v1/projects/') && fsm) {
+        state.fs.push(req.url);
+        return fsm[2].startsWith('x') ? send(404, {}) : send(200, { fields: { owner: { stringValue: 'alice' }, name: { stringValue: 'تطبيق' } } });
+      }
+      if (req.url.startsWith('/repos/skfk86/banee/dispatches')) { state.gh.push(JSON.parse(body)); res.writeHead(204); return res.end(); }
+      if (req.url.startsWith('/repos/skfk86/banee/releases/tags/')) return send(404, { message: 'Not Found' });
+      if (req.url.startsWith('/repos/skfk86/banee/actions/runs')) return send(200, { workflow_runs: [{ display_title: 'apk aaaaaaaaaaaaaaaaaaab', status: 'in_progress' }] });
       const g = /^\/v1beta\/models\/([^:]+):generateContent/.exec(req.url);
       if (g) {
         state.calls.push({ model: g[1], key: req.headers['x-goog-api-key'], body: JSON.parse(body) });

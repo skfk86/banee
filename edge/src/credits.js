@@ -3,6 +3,7 @@ import { PLANS } from './config.js';
 import { userPlan } from './play.js';
 import { utcDay, nowIso } from './util.js';
 import { legacyPlan } from './legacy.js';
+import { serverSA } from './google.js';
 
 // نافذة تجديد نقاط المجاني: كل ٤ ساعات بتوقيت UTC+3 (مطابقة لـ freeWindow في Code.gs)
 export function freeWindow(cfg, d = new Date()) {
@@ -21,7 +22,7 @@ export async function loadState(env, cfg, user) {
   let s = await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(user.uid).first();
   let plan = null, seed = null;
   // بلا حساب خدمة لـ Google Play: الخطة من Apps Script (وأول مرة نأخذ منه رصيد المستخدم أيضاً)
-  if (!env.PLAY_SA_JSON && env.LEGACY_URL && user.idToken) {
+  if (!serverSA(env) && env.LEGACY_URL && user.idToken) {
     const lp = await legacyPlan(env, user, user.uid, user.refresh || !s);
     if (lp) {
       plan = { name: PLANS[lp.plan] ? lp.plan : 'free', why: 'legacy:' + (lp.why || 'ok') };

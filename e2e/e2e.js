@@ -24,12 +24,13 @@ const log = (...a) => { const s = '[' + new Date().toISOString().slice(11, 19) +
   p.on('response', async r => { const u = r.url(); if (/generativelanguage/.test(u) && r.status() !== 200) { let body = ''; try { body = (await r.text()).slice(0, 1500); } catch (e) {} log('Gemini', r.status(), (u.match(/models\/([^:?]+)/) || [])[1] || '', body.replace(/\s+/g, ' ')); } });
   p.on('requestfailed', r => { if (/generativelanguage/.test(r.url())) log('Gemini طلب فشل:', (r.url().match(/models\/([^:?]+)/) || [])[1] || '', r.failure() && r.failure().errorText); });
   await p.goto('file://' + path.resolve(SRC)); await p.waitForTimeout(2500);
-  await p.evaluate(([kit, idea]) => {
+  await p.evaluate(([kit, idea, auth]) => {
     goTo('build');
     if (kit && KITS[kit]) pickKit(document.querySelector('[data-kit=' + kit + ']'));
     if (idea) { const t = document.getElementById('adesc'); t.value = idea; t.dispatchEvent(new Event('input')); }
+    if (auth) S.auth = auth; // نوع التطبيق في اختبار المختبر: yes = بتسجيل دخول، no = بدونه
     buildApp();
-  }, [KIT, IDEA]);
+  }, [KIT, IDEA, process.env.AUTH || '']);
   log('بدأ البناء:', await p.evaluate(() => document.getElementById('adesc').value || (S.apps[0] && S.apps[0].desc) || ''));
   const t0 = Date.now(); let last = '', approved = false, approvedAt = 0, resumes = 0;
   while (Date.now() - t0 < MAX_MIN * 60000) {
@@ -90,6 +91,36 @@ const log = (...a) => { const s = '[' + new Date().toISOString().slice(11, 19) +
       await ap.screenshot({ path: path.join(OUT, String(n++).padStart(2, '0') + '-' + s.id + '.png'), fullPage: true });
     }
     fs.writeFileSync(path.join(OUT, 'app-errors.json'), JSON.stringify(aerr, null, 2));
+    // المختبر: نوع التطبيق (محلي / خادم بلا دخول / خادم بدخول) وهل يعرض بيانات إنترنت حقيقية
+    try {
+      rep.kind = await p.evaluate(() => { const a = S.apps[0], pl = a.ck.plan, js = pl.screens.map(s => a.ck.screens[s.id] || '').join('\n');
+        return { auth: !!pl.auth, roles: (pl.roles || []).length, usesNet: /Net\.get\(/.test(js), netHosts: [...new Set((js.match(/https:\/\/[a-z0-9.\-]+/gi) || []).map(u => u.slice(8)))].slice(0, 6),
+          usesDB: /DB\.(list|add|get|set|update|watch)|Data\.\w+\./.test(js), needsData: typeof needsData === 'function' ? needsData(pl) : null, screens: pl.screens.length }; });
+      if (rep.kind.usesNet) {
+        // نصدّر التطبيق كما يصدّره بانِي لصاحب خادم خاص، ونقوم نحن مقام الخادم: نجلب الرابط المطلوب من الإنترنت فعلاً
+        const live = await p.evaluate(() => { const a = S.apps[0], old = a.ownApi; a.ownApi = 'https://own.lab/api'; try { return assemble(a, { cloud: true }); } finally { a.ownApi = old; } });
+        fs.writeFileSync(path.join(OUT, 'app-live.html'), live);
+        const net = { calls: 0, ok: 0, fail: 0, urls: [] }, lerr = [];
+        const lp = await ctx.newPage(); lp.on('pageerror', e => lerr.push(e.message));
+        await lp.route('https://own.lab/api', async r => { let b = {}; try { b = JSON.parse(r.request().postData() || '{}'); } catch (e) {}
+          if (b.op !== 'fetch' || !/^https:\/\//.test(b.url || '')) return r.fulfill({ json: { ok: false, error: { message: 'op ' + b.op } } });
+          net.calls++; if (net.urls.length < 8) net.urls.push(String(b.url).slice(0, 160));
+          try { const res = await fetch(b.url, { signal: AbortSignal.timeout(15000) }); const t = await res.text(); if (res.ok) net.ok++; else net.fail++; r.fulfill({ json: { ok: res.ok, body: t, status: res.status } }); }
+          catch (e) { net.fail++; r.fulfill({ json: { ok: false, error: { message: String(e.message || e) } } }); } });
+        await lp.goto('file://' + path.resolve(OUT, 'app-live.html')); await lp.waitForTimeout(2500);
+        const errText = [];
+        for (const s of plan.screens.filter(x => !/:/.test(x.route)).slice(0, 6)) {
+          await lp.evaluate(r => { location.hash = r; }, s.route); await lp.waitForTimeout(3500);
+          const t = await lp.evaluate(() => (document.querySelector('#app') || document.body).innerText.slice(0, 4000));
+          if (/تعذّر جلب|غير مفعّلة|لا يوجد اتصال/.test(t)) errText.push(s.id);
+          await lp.screenshot({ path: path.join(OUT, 'live-' + s.id + '.png') });
+        }
+        rep.live = { ...net, errScreens: errText, pageErrors: lerr.slice(0, 10) };
+        log('بيانات حية:', JSON.stringify(rep.live).slice(0, 600));
+      }
+      fs.writeFileSync(path.join(OUT, 'report.json'), JSON.stringify(rep, null, 2));
+      log('نوع التطبيق:', JSON.stringify(rep.kind));
+    } catch (e) { log('تعذّر فحص النوع:', e.message); }
     log('أخطاء أثناء تصفح التطبيق:', aerr.length);
     // حكم التصميم: لقطة كل شاشة تُقيَّم من ١٠ بمعايير التطبيقات العالمية (JUDGE=0 لتعطيله)
     if (KEY && process.env.JUDGE !== '0') {

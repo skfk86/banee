@@ -12,13 +12,15 @@ module.exports = async (ctx) => {
     const b = JSON.parse(req.postData() || '{}');
     const text = c => ((c && c.parts) || []).map(p => p.text || '').join('');
     const json = (b.generationConfig || {}).responseMimeType === 'application/json';
-    const messages = [{ role: 'system', content: text(b.systemInstruction) + (json ? '\n\nأعد JSON صالحاً فقط.' : '') }]
+    let messages = [{ role: 'system', content: text(b.systemInstruction) + (json ? '\n\nأعد JSON صالحاً فقط.' : '') }]
       .concat((b.contents || []).map(c => ({ role: c.role === 'model' ? 'assistant' : 'user', content: text(c) })));
+    // نماذج لا تقبل رسالة النظام (مثل Gemma): نضمّها لأول رسالة من المستخدم
+    if (process.env.ALT_NO_SYS && messages.length > 1) { const sys = messages.shift().content; messages[0] = { ...messages[0], content: sys + '\n\n' + messages[0].content }; }
     let r, d;
     for (let t = 0; t < 4; t++) {
       try {
         r = await fetch(URL_, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + process.env.ALT_KEY },
-          body: JSON.stringify({ model: MODEL, messages, max_tokens: MAX, ...(json ? { response_format: { type: 'json_object' } } : {}) }) });
+          body: JSON.stringify({ model: MODEL, messages, max_tokens: MAX, ...(json && !process.env.ALT_NO_JSON ? { response_format: { type: 'json_object' } } : {}) }) });
         d = await r.json();
         if (r.ok) break;
       } catch (e) { d = { error: { message: String(e) } }; }

@@ -1,5 +1,5 @@
 name: مختبر بانِي - DeepSeek المجاني
-# مستوى إضافي للاختبار: DeepSeek المجاني عبر OpenRouter (نماذج :free) بنفس واجهة openai-bridge.js
+# مستوى إضافي للاختبار: نموذج برمجة مجاني عبر OpenRouter (DeepSeek لم يعد مجانياً هناك في 23 ديسمبر، فالبديل GLM 5.3 المجاني) بنفس واجهة openai-bridge.js
 # عند حد 429 المجاني ينتقل لنموذج DeepSeek مجاني آخر، ثم لـ Gemini Flash Lite كبديل أخير،
 # ويُسجَّل عدد طلبات البديل في report.json (alt.fallback) حتى لا تُنسب نتيجة البديل لـ DeepSeek.
 # يحتاج سر OPENROUTER_KEY (حساب OpenRouter مجاني). بدونه يتوقف بملاحظة واضحة.
@@ -31,7 +31,7 @@ jobs:
           if [ -z "$K" ]; then echo "ok=0" >> $GITHUB_OUTPUT; echo "## لم يُشغَّل: سر OPENROUTER_KEY غير موجود في المستودع" >> $GITHUB_STEP_SUMMARY; else echo "ok=1" >> $GITHUB_OUTPUT; fi
           if [ -n "$K" ]; then
             any=0
-            for M in deepseek/deepseek-v4.1-flash-1214:free deepseek/deepseek-v4-flash:free; do
+            for M in z-ai/glm-5.3:free nvidia/nemotron-3-ultra-550b-a55b:free deepseek/deepseek-v4.1-flash-1214:free; do
               c=$(curl -s -o /tmp/o.json -w '%{http_code}' https://openrouter.ai/api/v1/chat/completions -H "Authorization: Bearer $K" -H 'Content-Type: application/json' -d "{\"model\":\"$M\",\"messages\":[{\"role\":\"user\",\"content\":\"say ok\"}],\"max_tokens\":5}")
               echo "probe $M → $c $(head -c 400 /tmp/o.json)"; echo "- $M: $c $(head -c 300 /tmp/o.json | tr -d '\n')" >> $GITHUB_STEP_SUMMARY
               [ "$c" = "200" ] && any=1
@@ -69,8 +69,8 @@ jobs:
           GEMINI_KEY4: ${{ secrets.GEMINI_KEY4 }}
           ALT_KEY: ${{ secrets.OPENROUTER_KEY }}
           ALT_URL: https://openrouter.ai/api/v1/chat/completions
-          ALT_MODEL: deepseek/deepseek-v4.1-flash-1214:free
-          ALT_MODELS: deepseek/deepseek-v4-flash:free
+          ALT_MODEL: z-ai/glm-5.3:free
+          ALT_MODELS: nvidia/nemotron-3-ultra-550b-a55b:free
           ALT_REFERER: https://github.com/skfk86/banee
           FB_URL: https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
           FB_MODEL: gemini-flash-lite-latest
@@ -80,7 +80,6 @@ jobs:
           MAX_MIN: 45
         run: |
           export IDEA="$(node -e "console.log(require('./e2e/bench-ideas.json').lab20[${{ matrix.it.i }}].idea)")"
-          export FB_KEY="$GEMINI_KEY4"
           node e2e/e2e.js
       - name: حفظ النتيجة
         if: always()

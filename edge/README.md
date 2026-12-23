@@ -47,3 +47,14 @@ npm run deploy  # يحتاج CLOUDFLARE_API_TOKEN
 ```
 
 الـ CI في `.github/workflows/edge.yml`: الاختبارات مع كل تغيير في `edge/`، والنشر فقط من main أو بتشغيل يدوي، وبشرط وجود أسرار Cloudflare.
+
+## فحص المفاتيح
+
+`GET /health?check=1` يرجّع حالة كل مفتاح (قراءة فقط، والنتيجة محفوظة 10 دقائق):
+
+- `gemini`: مفتاح Gemini
+- `sa`: حساب الخدمة GOOGLE_SA_JSON، يجرّب قراءة تطبيقات أندرويد في Firebase
+- `play`: هل حساب الخدمة بيطلع رمز Google Play
+- `gh`: رمز GitHub GH_TOKEN، يجرّب قراءة سير العمل في المستودع
+
+`valid` يعني شغّال، و`missing` يعني السر ما اتضاف، و`error_...` فيه رقم الخطأ.

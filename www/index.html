@@ -659,6 +659,11 @@
     .fl-item.on { background: var(--primary-soft); color: var(--primary-ink); }
     .fl-warn { font-style: normal; min-width: 18px; height: 18px; border-radius: 9px; background: var(--warning); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
     #st-editor { flex-direction: column; background: #0D1117; }
+    .key-warn { margin: 10px 0; padding: 12px; border-radius: 14px; background: color-mix(in srgb, #F59E0B 14%, var(--surface)); border: 1px solid color-mix(in srgb, #F59E0B 55%, transparent); text-align: start; }
+    .key-warn b { display: flex; align-items: center; gap: 6px; color: var(--text); }
+    .key-warn p { margin: 6px 0 10px; font-size: 13px; line-height: 1.7; color: var(--text2); }
+    .key-warn.shake { animation: kwShake .4s 2; }
+    @keyframes kwShake { 25% { transform: translateX(4px); } 75% { transform: translateX(-4px); } }
     .ed-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #161B22; border-bottom: 1px solid #1F2733; }
     .ed-name { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #E6EDF3; direction: ltr; }
     .ed-state { font-size: 11.5px; color: #7D8590; }
@@ -2441,8 +2446,62 @@ var MCP_CATALOG = [
 ];
 var MCP_CFG = null;
 var MCP_SESS = {}, MCP_ID = 0;
-function mcpList(){ try { var l = JSON.parse(localStorage.getItem('bmcp') || '[]'); return Array.isArray(l) ? l : []; } catch(e){ return []; } }
-function mcpSave(l){ try { localStorage.setItem('bmcp', JSON.stringify(l)); } catch(e){} mcpBadge(); }
+// رموز الموصلات (مفاتيح Supabase وGitHub وStripe...) ما بتتحفظ نص عادي: مشفّرة بـ AES-GCM بمفتاح غير قابل للتصدير
+// محفوظ في IndexedDB منفصل. القائمة نفسها (الاسم والرابط) في localStorage كما كانت، والرموز في الذاكرة بعد فكّها عند الفتح.
+var MCPK = {}, MCPK_READY = null;
+function mcpKeyDb(){
+  return new Promise(function(res, rej){ var r = indexedDB.open('banee-keys', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('k'); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; });
+}
+function mcpCryptoKey(){
+  return mcpKeyDb().then(function(db){
+    return new Promise(function(res, rej){
+      var g = db.transaction('k').objectStore('k').get('mcp');
+      g.onsuccess = function(){
+        if (g.result) return res(g.result);
+        crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']).then(function(k){
+          var w = db.transaction('k', 'readwrite'); w.objectStore('k').put(k, 'mcp'); w.oncomplete = function(){ res(k); }; w.onerror = function(){ rej(w.error); };
+        }, rej);
+      };
+      g.onerror = function(){ rej(g.error); };
+    });
+  });
+}
+function mcpTokensWrite(){
+  if (!window.crypto || !crypto.subtle || !window.indexedDB) return Promise.resolve();
+  return mcpCryptoKey().then(function(k){
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(MCPK))).then(function(ct){
+      var b = new Uint8Array(ct), t = ''; for (var i = 0; i < b.length; i++) t += String.fromCharCode(b[i]);
+      var v = ''; for (var j = 0; j < iv.length; j++) v += String.fromCharCode(iv[j]);
+      localStorage.setItem('bmcpk', btoa(v) + '.' + btoa(t));
+    });
+  }).catch(function(e){ console.warn('تعذّر تشفير رموز الموصلات', e); });
+}
+function mcpTokensInit(){
+  if (MCPK_READY) return MCPK_READY;
+  var raw = localStorage.getItem('bmcpk') || '';
+  var open = !raw || !window.crypto || !crypto.subtle ? Promise.resolve({}) : mcpCryptoKey().then(function(k){
+    var parts = raw.split('.'), dec = function(x){ return Uint8Array.from(atob(x), function(c){ return c.charCodeAt(0); }); };
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: dec(parts[0]) }, k, dec(parts[1])).then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
+  }).catch(function(){ return {}; });
+  MCPK_READY = open.then(function(m){
+    MCPK = m || {};
+    // ترحيل: رموز قديمة محفوظة نص عادي داخل القائمة ← المخزن المشفّر، وتُمسح من القائمة
+    var l = mcpListRaw(), moved = false;
+    l.forEach(function(x){ if (x && x.token) { MCPK[x.id || x.url] = x.token; delete x.token; moved = true; } });
+    if (moved) { try { localStorage.setItem('bmcp', JSON.stringify(l)); } catch(e){} return mcpTokensWrite(); }
+  });
+  return MCPK_READY;
+}
+function mcpListRaw(){ try { var l = JSON.parse(localStorage.getItem('bmcp') || '[]'); return Array.isArray(l) ? l : []; } catch(e){ return []; } }
+function mcpList(){ return mcpListRaw().map(function(x){ var t = x && MCPK[x.id || x.url]; return t ? Object.assign({}, x, { token: t }) : x; }); }
+function mcpSave(l){
+  var keep = {}, plain = (l || []).map(function(x){ var y = Object.assign({}, x), k = y.id || y.url; if (y.token) keep[k] = y.token; delete y.token; return y; });
+  MCPK = keep;
+  try { localStorage.setItem('bmcp', JSON.stringify(plain)); } catch(e){}
+  mcpTokensWrite(); mcpBadge();
+}
+try { mcpTokensInit(); } catch(e){}
 function netReq(url, o){
   o = o || {};
   var H = isNative() && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
@@ -8009,10 +8068,20 @@ function opensslDecrypt(b64, hexKey){
     .then(function(bits){ var b = new Uint8Array(bits); return crypto.subtle.importKey('raw', b.slice(0, 32), 'AES-CBC', false, ['decrypt']).then(function(key){ return crypto.subtle.decrypt({ name: 'AES-CBC', iv: b.slice(32, 48) }, key, data); }); })
     .then(function(buf){ return new Uint8Array(buf); });
 }
+function keyWarnHtml(app){
+  if (!app || !app.signing || app.signing.backedUp) return '';
+  return '<div class="key-warn" id="key-warn" role="alert"><b>' + ic('shield','i-sm') + ' خطوة مهمة قبل النشر: نزّل نسخة من مفتاح التوقيع</b>' +
+    '<p>كل تحديثات تطبيقك في Google Play لازم تتوقّع بنفس المفتاح. المفتاح محفوظ في هذا الجهاز بس؛ لو مسحت بانِي أو غيّرت جوالك بدون نسخة، ما بتقدر تحدّث تطبيقك إلا بطلب لـ Google ياخد أيام.</p>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="keyBackup()">' + ic('download','i-sm') + 'نزّل نسخة المفتاح</button>' +
+    '<button class="btn btn-ghost btn-sm" onclick="keySkip()">عندي نسخة</button></div></div>';
+}
+function keySkip(){ var app = stApp(); if (!app || !app.signing) return; app.signing.skipWarn = Date.now(); saveApps(); var kw = document.getElementById('key-warn'); if (kw) kw.remove(); }
 function keyBackup(){
   var app = stApp(); if (!app || !app.signing) { toast('لا يوجد مفتاح توقيع بعد: ابنِ حزمة Google Play أولاً', 'err'); return; }
   opensslDecrypt(app.signing.kb, app.signing.k).then(function(bytes){
     saveFile(slugify(app.name) + '-upload-key.zip', new Blob([bytes], { type: 'application/zip' }));
+    app.signing.backedUp = Date.now(); saveApps();
+    var kw = document.getElementById('key-warn'); if (kw) kw.remove();
     toast('احفظ هذا الملف في مكان آمن: فيه مفتاح الرفع (upload.jks) وكلمة مروره', 'suc');
   }, function(){ toast('تعذّر فك ملف المفتاح', 'err'); });
 }
@@ -8062,6 +8131,12 @@ function playUnlink(){ proxyCall({ op: 'playUnlink' }).then(function(){ S.playEm
 function playPublishGo(track){
   var app = stApp(), bs = app && app.apkBuild; if (!bs || !bs.store) return;
   if (!S.playEmail) { openPlayLink(); return; }
+  // قبل أول رفع للمتجر: لازم نسخة من مفتاح الرفع عند المستخدم، لأن ضياعه = ما يقدر يحدّث تطبيقه إلا بطلب من Google
+  if (app.signing && !app.signing.backedUp && !app.signing.skipWarn) {
+    var kw = document.getElementById('key-warn'); if (kw) { kw.classList.add('shake'); kw.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    else apkSt(keyWarnHtml(app));
+    toast('نزّل نسخة من مفتاح التوقيع أولاً', 'err'); return;
+  }
   var st = document.getElementById('pl-pub'); if (st) st.innerHTML = '<span class="spin-s"></span>يرفع الإصدار إلى حسابك في Google Play…';
   proxyCall({ op: 'playPublish', id: bs.id, pkg: bs.pkg, track: track, notes: (app.chat || []).filter(function(m){ return m.role === 'me'; }).slice(-3).map(function(m){ return '• ' + m.text.slice(0, 80); }).join('\n') || 'تحسينات وإصلاحات' })
     .then(function(r){
@@ -8118,7 +8193,7 @@ function apkPoll(app, id, n){
           else if (app.signing) app.signing.vc = bs.vc;
           app.apkBuild = { id: id, url: r.url, files: r.files, at: Date.now(), store: true, pkg: bs.pkg }; saveApps();
           var F = r.files || {};
-          apkSt(ic('check') + '<b>حزمة Google Play جاهزة · الإصدار ' + toAr(bs.vc) + '</b>' +
+          apkSt(ic('check') + '<b>حزمة Google Play جاهزة · الإصدار ' + toAr(bs.vc) + '</b>' + keyWarnHtml(app) +
             (F['app.aab'] ? '<a class="btn btn-accent btn-sm" href="' + esc(F['app.aab']) + '" target="_blank" rel="noopener">تحميل AAB للمتجر</a>' : '') +
             (F['app.apk'] ? ' <a class="btn btn-ghost btn-sm" href="' + esc(F['app.apk']) + '" target="_blank" rel="noopener">APK موقّع للتجربة</a>' : '') +
             '<div class="pl-up" style="margin-top:10px"><b>' + ic('send') + ' ارفعه إلى حسابك في Google Play</b><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="playPublishGo(\'internal\')">الاختبار الداخلي</button><button class="btn btn-ghost btn-sm" onclick="playPublishGo(\'production\')">الإنتاج</button><button class="btn btn-ghost btn-sm" onclick="openPlayLink()">' + ic('link') + 'ربط الحساب</button></div><div id="pl-pub" class="msub"></div></div>' +

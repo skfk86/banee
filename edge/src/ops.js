@@ -5,6 +5,7 @@ import { loadState, creditsView, planPoints, addBonus } from './credits.js';
 import { legacyCall } from './legacy.js';
 import { googleToken, serverSA, parseSA, SCOPE } from './google.js';
 import { playGet } from './play.js';
+import { r2Files, r2Bytes } from './builds.js';
 import { sha256hex, md5hex, utcDay, nowIso, memGet, memPut, sealSecret, openSecret, isSealed } from './util.js';
 
 const E = (code, message, extra) => ({ ok: false, error: { code, message }, ...(extra || {}) });
@@ -218,6 +219,9 @@ export async function apkBuild(env, cfg, user, req) {
 }
 export async function apkStatus(env, cfg, user, req) {
   const id = String(req.id || ''); if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
+  // R2 الخاص أولاً: روابط موقّعة لصاحب البناء بس
+  const r2 = await r2Files(env, id);
+  if (r2) { if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح'); return { ok: true, state: 'ready', url: r2['app.apk'] || r2['app.aab'], files: r2 }; }
   const rel = await gh(env, cfg, '/releases/tags/apk-' + id);
   if (rel.code === 200 && rel.json && rel.json.assets && rel.json.assets.length) {
     const files = {}; rel.json.assets.forEach(a => { files[a.name] = a.browser_download_url; });
@@ -231,6 +235,8 @@ export async function apkStatus(env, cfg, user, req) {
 export async function apkKeybox(env, cfg, user, req) {
   const id = String(req.id || ''); if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
   if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح');
+  const kb = await r2Bytes(env, id, 'keybox.enc');
+  if (kb) { if (kb.length > 20000) return E('server', 'تعذّر جلب ملف التوقيع'); let b = ''; for (const x of kb) b += String.fromCharCode(x); return { ok: true, keybox: btoa(b) }; }
   const rel = await gh(env, cfg, '/releases/tags/apk-' + id), a = rel.json && (rel.json.assets || []).filter(x => x.name === 'keybox.enc')[0];
   if (!a) return { ok: true, keybox: '' };
   const r = await fetch(a.browser_download_url, { headers: { 'User-Agent': 'banee-edge' } }).catch(() => null);
@@ -266,16 +272,22 @@ export async function playPublish(env, cfg, user, req, link) {
   const id = String(req.id || ''), pkg = String(req.pkg || ''), track = ['internal', 'alpha', 'beta', 'production'].includes(req.track) ? req.track : 'internal';
   if (!ID20.test(id) || !PKG.test(pkg)) return E('bad_request', 'طلب غير صالح');
   if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح');
-  const rel = await gh(env, cfg, '/releases/tags/apk-' + id), asset = rel.json && (rel.json.assets || []).filter(x => x.name === 'app.aab')[0];
-  if (!asset) return E('no_aab', 'لم نجد ملف AAB لهذا البناء، ابنِ حزمة Google Play أولاً');
+  let aabBytes = await r2Bytes(env, id, 'app.aab'), asset = null;
+  if (!aabBytes) {
+    const rel = await gh(env, cfg, '/releases/tags/apk-' + id); asset = rel.json && (rel.json.assets || []).filter(x => x.name === 'app.aab')[0];
+    if (!asset) return E('no_aab', 'لم نجد ملف AAB لهذا البناء، ابنِ حزمة Google Play أولاً');
+  }
   let sa;
   try { sa = JSON.parse(await openSecret(env, link.sa)); } catch (e) { return E('bad_key', 'مفتاح الربط لم يعد صالحاً، اربط حسابك من جديد'); }
   // مفتاح قديم محفوظ بلا تشفير: نشفّره الآن ما دام السر موجوداً
   if (!isSealed(link.sa) && env.PLAY_ENC_KEY) { const sealed = await sealSecret(env, link.sa); if (isSealed(sealed)) await env.DB.prepare('UPDATE play_links SET sa = ? WHERE uid = ?').bind(sealed, user.uid).run(); }
   const tok = await googleToken(env, sa, SCOPE.play);
   if (!tok) return E('bad_key', 'مفتاح الربط لم يعد صالحاً، اربط حسابك من جديد');
-  const aab = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'banee-edge' } }).catch(() => null);
-  if (!aab || aab.status !== 200) return E('server', 'تعذّر جلب ملف AAB');
+  if (!aabBytes) {
+    const aab = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'banee-edge' } }).catch(() => null);
+    if (!aab || aab.status !== 200) return E('server', 'تعذّر جلب ملف AAB');
+    aabBytes = new Uint8Array(await aab.arrayBuffer());
+  }
   const why = (r) => {
     const m = (r.json && r.json.error && r.json.error.message) || '';
     if (/version ?code.*(already|used)/i.test(m)) return 'رقم الإصدار هذا مرفوع من قبل. ابنِ حزمة جديدة (يزيد الرقم تلقائياً) ثم ارفعها.';
@@ -285,7 +297,7 @@ export async function playPublish(env, cfg, user, req, link) {
   };
   const ed = await playApi(env, tok, 'POST', pkg + '/edits', {});
   if (ed.code !== 200 || !ed.json.id) return E('play', why(ed));
-  const bytes = new Uint8Array(await aab.arrayBuffer());
+  const bytes = aabBytes;
   const up = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + '/bundles?uploadType=media', bytes, bytes);
   if (up.code !== 200 || !up.json.versionCode) return E('play', why(up));
   const rel1 = (status) => ({ track, releases: [{ versionCodes: [String(up.json.versionCode)], status, ...(status === 'completed' ? { releaseNotes: [{ language: 'ar', text: String(req.notes || 'تحسينات وإصلاحات').slice(0, 480) }] } : {}) }] });

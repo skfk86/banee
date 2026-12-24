@@ -19,6 +19,7 @@
   ],
   "vars": {
     "PROJECT_ID": "bani-b28a0",
+    "SELF_URL": "https://banee-edge.ly2666257.workers.dev",
     // مفتاح Firebase العام (ليس سراً، موجود أصلاً في التطبيق)
     "FIREBASE_API_KEY": "AIzaSyADAJ2MGzx58Bh-8gudT_JUBmBExYLrn6Q",
     "PACKAGE_NAME": "com.alloush.banee",

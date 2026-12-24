@@ -5,7 +5,7 @@
   "description": "خادم بانِي على Cloudflare Workers (المرحلة الأولى: الرصيد وطلبات Gemini)",
   "scripts": {
     "dev": "wrangler dev",
-    "test": "node --test --test-concurrency=1 test/seal.test.mjs test/edge.test.mjs test/sa.test.mjs test/ref.test.mjs test/cloud.test.mjs",
+    "test": "node --test --test-concurrency=1 test/seal.test.mjs test/builds.test.mjs test/edge.test.mjs test/sa.test.mjs test/ref.test.mjs test/cloud.test.mjs",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {

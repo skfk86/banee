@@ -11,6 +11,7 @@ import { WorkflowEntrypoint } from 'cloudflare:workers';
 import { legacyCall } from './legacy.js';
 import { ask } from './ask.js';
 import { memGet, memPut } from './util.js';
+import { serveDownload } from './builds.js';
 import { providersStatus, providerList, configured } from './providers.js';
 import { refInfo, refClaim, refSettle } from './referrals.js';
 
@@ -93,6 +94,7 @@ export default {
         return json(out);
       }
       // قائمة المحركات المجانية وحالتها الآن (للتطبيق، بلا أسرار)، محفوظة 30 ثانية داخل العزلة
+      if (url.pathname.startsWith('/dl/')) return serveDownload(env, url);
       if (url.pathname === '/providers') {
         let v = memGet('prov-status');
         if (!v) { v = await providersStatus(env, await loadConfig(env)); memPut('prov-status', v, 30); }

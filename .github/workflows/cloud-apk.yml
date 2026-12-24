@@ -172,7 +172,27 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: apk
+      - name: رفع الملفات لـ R2 الخاص (لو مفعّل)
+        id: r2
+        env:
+          ID: ${{ github.event.client_payload.id }}
+          GH_TOKEN: ${{ github.token }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          echo "$ID" | grep -Eq '^[a-zA-Z0-9]{20}$' || exit 1
+          # بدون أسرار R2 نرجع للطريقة القديمة (إصدار في المستودع العام)
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ACCOUNT_ID" ]; then echo "on=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
+          aws s3 rm "s3://banee-builds/apk-$ID/" --recursive --endpoint-url "$EP" >/dev/null 2>&1 || true
+          for f in app.apk app.aab keybox.enc; do [ -f "$f" ] && aws s3 cp "$f" "s3://banee-builds/apk-$ID/$f" --endpoint-url "$EP" --only-show-errors; done
+          # إصدار عام قديم لنفس التطبيق (من قبل التحويل): نحذفه عشان الملفات ما تفضل ظاهرة للناس
+          gh release delete "apk-$ID" --repo "$GITHUB_REPOSITORY" --cleanup-tag -y 2>/dev/null || true
+          echo "on=1" >> "$GITHUB_OUTPUT"
       - name: نشر الرابط
+        if: steps.r2.outputs.on != '1'
         env:
           GH_TOKEN: ${{ github.token }}
           ID: ${{ github.event.client_payload.id }}

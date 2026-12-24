@@ -5411,8 +5411,12 @@ function runBuild(app, key){
     jstep(app,4,'done', left ? 'الفحص: ' + toAr(left) + ' شاشات بها ملاحظات، راجعها في الاستوديو' : (nFixed ? 'جُرّبت كل الشاشات وأُصلحت ' + toAr(nFixed) + '، لا أخطاء' : 'جُرّبت كل الشاشات، لا أخطاء'));
     var ft = app.ck.flowTests || [];
     if (ft.length) {
-      var allNotes = JSON.stringify(out.res || {}), okF = ft.filter(function(f){ return allNotes.indexOf('«' + f.flow + '»') < 0; }).length;
-      app.steps[4].label += ' · رحلات المستخدم: ' + toAr(okF) + ' من ' + toAr(ft.length) + ' تعمل كاملة';
+      var allNotes = JSON.stringify(out.res || {});
+      // شاشة لم تُعرض أصلاً لا تُحسب رحلتها ناجحة لمجرد غياب ملاحظة عنها
+      var deadS = {}; plan.screens.forEach(function(s){ if ((out.res[s.id] || []).some(function(m){ return /لم تُعرض|يوقف التطبيق كله/.test(m); })) deadS[s.id] = 1; });
+      var allDead = plan.screens.length && plan.screens.every(function(s){ return deadS[s.id]; });
+      var okF = allDead ? 0 : ft.filter(function(f){ if (allNotes.indexOf('«' + f.flow + '»') > -1) return false; return !(f.steps || []).some(function(st){ return st && st.go && deadS[routeScreen(plan, st.go)]; }); }).length;
+      app.steps[4].label += allDead ? ' · رحلات المستخدم: لم تُختبر لأن التطبيق لا يعمل' : ' · رحلات المستخدم: ' + toAr(okF) + ' من ' + toAr(ft.length) + ' تعمل كاملة';
     }
     if (app.ck.reviewCount) app.steps[4].label += ' · المراجعة: أُصلحت ' + toAr(app.ck.reviewFixed || 0) + ' من ' + toAr(app.ck.reviewCount);
     if (app.ck.reqs && app.ck.reqs.total) app.steps[4].label += ' · طلباتك: ' + toAr(app.ck.reqs.met) + ' من ' + toAr(app.ck.reqs.total) + ' منفّذة';
@@ -6166,7 +6170,12 @@ function runtimeTest(app, onProgress){
     var fr = document.createElement('iframe');
     fr.setAttribute('aria-hidden', 'true');
     fr.style.cssText = 'position:fixed;left:-10000px;top:0;width:390px;height:780px;border:0;visibility:hidden';
-    function onMsg(e){ if (e.data && e.data.__bt === token) { if (e.data.dbg) { (window.__agentDbg = window.__agentDbg || []).push('[' + curScreen + '] ' + e.data.msg); return; } note(curScreen, e.data.msg); } }
+    function onMsg(e){ if (e.data && e.data.__bt === token) { if (e.data.dbg) { (window.__agentDbg = window.__agentDbg || []).push('[' + curScreen + '] ' + e.data.msg); return; } if (!curScreen) { if (fatal.length < 3) fatal.push(String(e.data.msg)); return; } note(curScreen, e.data.msg); } }
+    // خطأ أثناء تحميل الصفحة (قبل أي شاشة) كان يضيع: خطأ صياغة واحد يوقف كل الشاشات والمصلح لا يعرف السبب. نحدد مكانه من رقم السطر
+    var fatal = [], htmlLines = null;
+    function fatalWhere(msg){ var m = /\(line (\d+)\)/.exec(msg || ''); if (!m) return null; htmlLines = htmlLines || html.split('\n'); var n = +m[1] - 1, title = null, at = 0;
+      for (var j = Math.min(n, htmlLines.length - 1); j >= 0; j--) { var mm = /\/\/ ── شاشة: (.+?) ──/.exec(htmlLines[j]); if (mm) { title = mm[1]; at = n - j; break; } if (/عقد البيانات \(مولَّد آلياً/.test(htmlLines[j])) break; }
+      if (!title) return { outside: true }; var sc = plan.screens.filter(function(x){ return x.title === title; })[0]; return sc ? { id: sc.id, line: at } : { outside: true }; }
     window.addEventListener('message', onMsg);
 
     function done(){
@@ -6185,7 +6194,12 @@ function runtimeTest(app, onProgress){
       function visit(route){ w.location.hash = route; return sleep(950); }
       function inspect(s){
         var el = screenEl();
-        if (!el) { note(s.id, 'الشاشة لم تُعرض إطلاقاً'); return; }
+        if (!el) {
+          if (fatal.length) { var fw = fatalWhere(fatal[0]);
+            if (fw && fw.id === s.id) note(s.id, 'خطأ صياغة في هذه الشاشة يوقف التطبيق كله عند التحميل: ' + fatal[0].replace(/ \(line \d+\)$/, '') + ' — قرب السطر ' + fw.line + ' من كود الشاشة');
+            else note(s.id, 'الشاشة لم تُعرض لأن التطبيق كله توقف عند التحميل بخطأ: ' + fatal[0].replace(/ \(line \d+\)$/, '') + (fw && fw.id ? ' (مصدره شاشة ' + fw.id + '، لا هذه)' : fw && fw.outside ? ' (مصدره خارج كود الشاشات)' : ''));
+          } else note(s.id, 'الشاشة لم تُعرض إطلاقاً');
+          return; }
         if (el.querySelector('.empty h3') && /تعذّر عرض الشاشة/.test(el.textContent)) note(s.id, 'دالة render رمت خطأ');
         if (el.querySelector('.sk')) note(s.id, 'الشاشة بقيت عالقة في حالة التحميل (skeleton لم يُستبدل بعد mount)');
         if (!el.textContent.trim() && !el.querySelector('img,svg,i,input,button')) note(s.id, 'الشاشة فارغة تماماً');

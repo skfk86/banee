@@ -6,7 +6,7 @@ on:
     paths: ['e2e/ux-sim.js', '.github/workflows/ux-sim.yml', 'www/index.html']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   sim:
     runs-on: ubuntu-latest
@@ -29,3 +29,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ux-shots, path: ux-out, retention-days: 7 }
+      - name: Publish shots to branch claude/ux-shots
+        if: always()
+        run: |
+          cd ux-out && git init -q && git checkout -q -b claude/ux-shots
+          git -c user.name=ux-sim -c user.email=ux-sim@users.noreply.github.com add -A
+          git -c user.name=ux-sim -c user.email=ux-sim@users.noreply.github.com commit -qm "ux-sim shots ${GITHUB_SHA::7}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" claude/ux-shots

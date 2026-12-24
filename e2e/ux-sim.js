@@ -10,7 +10,7 @@ const log = (...a) => { const s = a.join(' '); console.log(s); notes.push(s); };
 let n = 0;
 
 async function newPage(b, init) {
-  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ar' });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, locale: 'ar' });
   await ctx.route(/gstatic\.com\/firebasejs|\/vendor\/firebase\//, r => r.abort());
   await ctx.route(/googleapis|google-analytics|googlesyndication|doubleclick|workers\.dev|script\.google\.com/, r => r.abort());
   await ctx.addInitScript(init || (() => {}));
@@ -102,7 +102,7 @@ function readyApp(status) {
 
   // ٣) المستخدم المجاني
   const { ctx, p } = await newPage(b, base);
-  await run(p, installMock); await run(p, () => refreshCredits(true)); await p.waitForTimeout(800);
+  await run(p, installMock); await p.addScriptTag({ content: readyApp.toString() }); await run(p, () => refreshCredits(true)); await p.waitForTimeout(800);
   await shot(p, 'home-free', 'الرئيسية للمستخدم المجاني (210 نقطة)');
   await run(p, () => { const k = document.querySelector('[data-kit]'); if (k) pickKit(k); const t = document.getElementById('adesc'); t.value = 'تطبيق عيادة: المريض يحجز موعداً مع طبيب ويرى مواعيده، والطبيب يرى مواعيد اليوم'; t.dispatchEvent(new Event('input')); });
   await shot(p, 'build-form', 'كتابة فكرة التطبيق واختيار نظام جاهز');
@@ -122,7 +122,7 @@ function readyApp(status) {
   // الرصيد خلص
   await run(p, () => { SIM.credits = Object.assign({}, SIM.credits, { remaining: 0, used: 250 }); SIM.ask = 'no_credits'; refreshCredits(true); });
   await p.waitForTimeout(600); await run(p, () => goTo('build')); await shot(p, 'credits-out', 'الرصيد المجاني خلص');
-  await run(p, () => { const t = document.getElementById('adesc'); t.value = 'تطبيق مكتبة'; t.dispatchEvent(new Event('input')); buildApp(); }); await p.waitForTimeout(1500);
+  await run(p, () => { const t = document.getElementById('adesc'); t.value = 'تطبيق مكتبة لاستعارة الكتب ومتابعة مواعيد الإرجاع'; t.dispatchEvent(new Event('input')); buildApp(); }); await p.waitForTimeout(1500);
   await shot(p, 'credits-out-build', 'محاولة بناء بدون رصيد');
   await closeAll(p);
   await run(p, () => goTo('prof')); await p.waitForTimeout(500); await shot(p, 'profile-free', 'الحساب للمستخدم المجاني');

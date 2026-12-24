@@ -28,8 +28,11 @@ export async function userPlan(env, user) {
     if (owner && owner !== user.uid) plan.why = 'token_other_user';
     else {
       const { status, data: sub } = await playGet(env, 'purchases/subscriptionsv2/tokens/' + encodeURIComponent(token));
-      plan.why = !sub ? 'play_api:' + status : !ACTIVE.test(sub.subscriptionState || '') ? 'state:' + sub.subscriptionState : 'ok';
-      const active = sub && ACTIVE.test(sub.subscriptionState || '');
+      // الملغي بيفضل مدفوع لحد تاريخ انتهائه (Google بتعتبره ساري لحد expiryTime)، فما نقفل مزاياه يوم الإلغاء
+      const li0 = (sub && sub.lineItems || [])[0] || {};
+      const cancelledPaid = !!sub && /SUBSCRIPTION_STATE_CANCELED/.test(sub.subscriptionState || '') && Date.parse(li0.expiryTime || '') > Date.now();
+      const active = !!sub && (ACTIVE.test(sub.subscriptionState || '') || cancelledPaid);
+      plan.why = !sub ? 'play_api:' + status : !active ? 'state:' + sub.subscriptionState : 'ok';
       const acct = sub && sub.externalAccountIdentifiers && sub.externalAccountIdentifiers.obfuscatedExternalAccountId;
       const acctOk = !acct || acct === user.uid || acct === md5hex(user.uid);
       if (active && !acctOk) plan.why = 'account_mismatch';
@@ -42,7 +45,8 @@ export async function userPlan(env, user) {
           const base = (item.offerDetails && item.offerDetails.basePlanId) || '';
           const left = Date.parse(item.expiryTime || '') - Date.now();
           const yearly = YEARLY_BASE.test(base) || left > 45 * 864e5;
-          plan = { name, period: String(item.expiryTime || sub.latestOrderId || ''), why: 'ok', yearly, base, test: !!sub.testPurchase, th };
+          plan = { name, period: String(item.expiryTime || sub.latestOrderId || ''), why: 'ok', yearly, base, test: !!sub.testPurchase, th,
+            until: Date.parse(item.expiryTime || '') || 0, renew: !cancelledPaid && !(item.autoRenewingPlan && item.autoRenewingPlan.autoRenewEnabled === false) };
           if (!owner) await env.DB.prepare('INSERT OR IGNORE INTO token_owner (token_hash, uid, at) VALUES (?, ?, ?)').bind(th, user.uid, nowIso()).run();
         }
       }

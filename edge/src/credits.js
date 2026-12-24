@@ -66,7 +66,7 @@ export async function loadState(env, cfg, user) {
     const c = await setPlanClaim(env, user.uid, want).catch(() => ({ ok: false, why: 'err' }));
     if (!c.ok && c.why !== 'no_sa') await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'CLAIM_FAIL', String(c.why).slice(0, 40)).run().catch(() => {});
   }
-  s.plan = plan.name; s.planWhy = plan.why || '';
+  s.plan = plan.name; s.planWhy = plan.why || ''; s.planUntil = plan.until || 0; s.planRenew = plan.renew !== false;
   s.cycle = plan.name === 'free' ? '' : plan.yearly ? 'year' : 'month';
   s.founder = s.no <= cfg.FOUNDERS;
   return s;
@@ -84,7 +84,7 @@ export function creditsView(cfg, s) {
   return {
     planWhy: s.planWhy || '', adsLeft: s.plan === 'free' ? Math.max(0, cfg.AD_PER_DAY - (s.ad_day === today ? s.ad_n || 0 : 0)) : 0, adPoints: cfg.AD_POINTS,
     plan: s.plan, cycle: s.cycle || '', founder: !!s.founder, no: s.no || 0, allowance: allow, used: Math.round(s.used), bonus: Math.round(s.bonus || 0),
-    remaining: Math.max(0, Math.round(allow - s.used + (s.bonus || 0))), blocked: !!s.blocked, refillAt: s.plan === 'free' ? nextRefill(cfg) : 0, at: Date.now()
+    remaining: Math.max(0, Math.round(allow - s.used + (s.bonus || 0))), until: s.planUntil || 0, renew: s.planRenew !== false, blocked: !!s.blocked, refillAt: s.plan === 'free' ? nextRefill(cfg) : 0, at: Date.now()
   };
 }
 

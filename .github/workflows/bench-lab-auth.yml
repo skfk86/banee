@@ -7,7 +7,7 @@ name: مختبر بانِي - تطبيقات الدخول والأدوار (تش
 on:
   push:
     branches: [claude/agent-lab-auth]
-    paths: ['e2e/**', '.github/workflows/bench-lab-auth.yml']
+    paths: ['e2e/**', 'www/index.html', '.github/workflows/bench-lab-auth.yml']
   workflow_dispatch:
 permissions:
   contents: write

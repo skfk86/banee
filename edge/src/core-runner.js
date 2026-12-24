@@ -12,7 +12,7 @@ export function syntaxOnly(...args) {
 const yieldErr = () => new Error('__yield');
 const pauseErr = () => new Error('__pause');
 
-export const ROUND_ASKS = 6;          // طلبات ذكاء في الجولة الواحدة قبل الحفظ والانتقال للجولة الجاية
+export const ROUND_ASKS = 2;          // طلبين في الجولة: معالجة المحرك لكل رد أقل من ٥ ملّي ثانية، فالخطوة تفضل تحت حد المجاني (١٠ ملّي ثانية)
 export const MAX_ROUNDS = 120;
 export const MAX_APP_CHARS = 1_800_000;      // أقل من حد D1 للقيمة الواحدة
 

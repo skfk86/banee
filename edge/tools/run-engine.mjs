@@ -51,7 +51,7 @@ async function gemini(role, input, json, level) {
 }
 async function ask(key, role, input, json, level) {
   const inTxt = typeof input === 'string' ? input : JSON.stringify(input);
-  const k = role + ':' + hash(inTxt + (json ? 'J' : '') + (level || ''));
+  const k = role; // بالترتيب لكل دور: المدخلات فيها أرقام عشوائية (رقم المشرف، التاريخ) فما بنعتمد على بصمتها
   const n = (seen[k] = (seen[k] || 0) + 1), kk = k + '#' + n;
   stats.asks++; stats.byRole[role] = (stats.byRole[role] || 0) + 1;
   let out;
@@ -97,7 +97,8 @@ const report = {
   cpu_ms_total: +totalCpu.toFixed(1), seg_ms_max: segs[0] || 0, seg_ms_p90: segs[Math.floor(segs.length * 0.1)] || 0,
   segs_over_10ms: segs.filter(x => x > 10).length, segs_total: segs.length,
   screens: ck.plan ? ck.plan.screens.map(s => ({ id: s.id, bytes: (ck.screens[s.id] || '').length, errs: E.checkScreen(ck.screens[s.id], s, ck.plan).length })) : [],
-  steps: app.steps.map(s => s.state + ' · ' + s.label)
+  steps: app.steps.map(s => s.state + ' · ' + s.label),
+  segments: stats.segs
 };
 writeFileSync(dir + '/report-' + mode + '.json', JSON.stringify(report, null, 2));
 writeFileSync(dir + '/app-' + mode + '.json', JSON.stringify(app));

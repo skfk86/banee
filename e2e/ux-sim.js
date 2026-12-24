@@ -31,7 +31,7 @@ async function shot(p, name, note) {
   log('## ' + id + (note ? ' — ' + note : '') + (toast ? '\n   toast: ' + toast : ''));
 }
 const run = (p, fn, arg) => p.evaluate(fn, arg).catch(e => log('   تعذّر: ' + e.message.split('\n')[0]));
-const closeAll = p => run(p, () => { document.querySelectorAll('.modal.on').forEach(m => m.classList.remove('on')); });
+const closeAll = p => run(p, () => { document.querySelectorAll('.modal-bg.on, .modal.on').forEach(m => m.classList.remove('on')); try { openJob = null; } catch (e) {} });
 
 // ── الخادم الوهمي داخل الصفحة ──
 function installMock() {
@@ -40,6 +40,7 @@ function installMock() {
     ask: 'free_day', playEmail: '', publish: 'ok', apk: 'ready', calls: []
   };
   PROXY_URL = 'https://sim.invalid/exec';
+  ['api-note', 'local-note'].forEach(id => { const e = document.getElementById(id); if (e) { e.style.display = 'none'; e.hidden = true; } });
   window.proxyMode = function () { return true; };
   window.proxyCall = function (req) {
     SIM.calls.push(req.op);

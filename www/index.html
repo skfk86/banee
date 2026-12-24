@@ -820,6 +820,24 @@
     .pv-card:active { transform: scale(.97); }
     .pv-card b { font-size: 13.5px; } .pv-card small { font-size: 11px; color: var(--text3); line-height: 1.4; }
     .pv-card.on { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+    .pv-card { position: relative; }
+    .pv-card.saved small { color: var(--success, #12805C); font-weight: 600; }
+    .pv-ok { position: absolute; top: 8px; inset-inline-end: 8px; width: 18px; height: 18px; border-radius: 50%; background: var(--success, #12805C); color: #fff; display: grid; place-items: center; }
+    .pv-ok .i { width: 11px; height: 11px; }
+    .kr-h { font-size: 12.5px; font-weight: 700; color: var(--text2); margin: 6px 2px 8px; display: flex; align-items: center; gap: 6px; }
+    .kr-h small { background: var(--primary-soft); color: var(--primary); border-radius: 20px; padding: 1px 8px; font-size: 11px; }
+    .kr-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface); margin-bottom: 8px; animation: krIn .32s cubic-bezier(.2,.8,.2,1) both; }
+    .kr-row.on { border-color: var(--pc); box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc) 18%, transparent); background: color-mix(in srgb, var(--pc) 5%, var(--surface)); }
+    .kr-row .pv-dot { margin: 0; flex: none; }
+    .kr-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .kr-b b { font-size: 13.5px; } .kr-b small { font-size: 11.5px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kr-on { font-size: 11px; font-weight: 700; color: var(--pc); background: color-mix(in srgb, var(--pc) 12%, transparent); padding: 4px 9px; border-radius: 20px; white-space: nowrap; }
+    .kr-x { width: 32px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--text3); display: grid; place-items: center; cursor: pointer; flex: none; }
+    .kr-x:active { background: rgba(196,45,51,.1); color: #C42D33; }
+    .kr-add { font-size: 12.5px; font-weight: 700; color: var(--text2); margin: 10px 2px 6px; }
+    #kr-list:empty + .kr-add { display: none; }
+    .eng-own-add .eng-logo { background: var(--primary-soft) !important; color: var(--primary) !important; }
+    @keyframes krIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
     .pv-dot { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; margin-bottom: 4px; }
     .pv-how { font-size: 12.5px; color: var(--text2); margin: 0 0 10px; }
     .pv-mrow { display: flex; gap: 8px; } .pv-mrow select { flex: 1; min-width: 0; height: 42px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); padding: 0 10px; font: inherit; direction: ltr; }
@@ -2251,13 +2269,15 @@
     <p class="msub">اختر المزوّد والصق مفتاحك. Gemini مجاني وهو الأساس، والباقي اختياري. المفتاح يُحفظ على جهازك فقط والطلبات تذهب منه إلى المزوّد مباشرة.</p>
     <p class="msub" id="kmod-note"></p>
     <div id="engine-box"></div>
+    <div id="kr-list"></div>
+    <div class="kr-add" id="kr-add">أضف مفتاحاً لمزوّد</div>
     <div class="pv-grid" id="pv-grid"></div>
     <p class="pv-how" id="pv-how"></p>
     <div class="field"><label for="kmod">المفتاح</label><div class="input-wrap"><svg class="i"><use href="#i-key"/></svg><input type="password" id="kmod" placeholder="الصق المفتاح هنا" oninput="pvDetect(this.value)" autocomplete="off"></div></div>
     <div class="field" id="pv-base-f" hidden><label for="pv-base">عنوان الخادم (Base URL)</label><div class="input-wrap"><svg class="i"><use href="#i-link"/></svg><input id="pv-base" dir="ltr" placeholder="https://example.com/v1"></div></div>
     <div class="field" id="pv-model-f" hidden><label for="pv-model">النموذج</label><div class="pv-mrow"><select id="pv-model"></select><button class="btn btn-ghost btn-sm" onclick="pvLoadModels()">تحديث القائمة</button></div><small class="hint" id="pv-mhint"></small></div>
     <button class="btn btn-primary" id="kmod-btn" onclick="saveKeyModal()">حفظ المفتاح</button>
-    <button class="btn btn-ghost" id="kmod-rm" hidden style="margin-top:8px;color:#C42D33" onclick="removeKey()">حذف المفتاح والرجوع للنقاط</button>
+    <button class="btn btn-ghost" id="kmod-rm" hidden style="margin-top:8px;color:#C42D33" onclick="removeKey()">حذف كل المفاتيح والرجوع للنقاط</button>
     <button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal('key-modal')">إلغاء</button>
   </div>
 </div>
@@ -4007,7 +4027,7 @@ function openKeyModal(){
   if (n) n.innerHTML = PROXY_URL && !paidUser() ? 'هذه الميزة للمشتركين. أرخص خطة: <b>مفتاحك الخاص</b> <bdi dir="ltr">' + esc(Billing.price('key')) + '</bdi> شهرياً، بلا نقاط ولا حد يومي. <button class="link-btn" onclick="closeModal(\'key-modal\');Billing.buy(\'key\')">اشترك</button>' : 'الطلبات تذهب من جهازك إلى المزوّد مباشرة، ولا يمر المفتاح على خوادم بانِي.';
   if (n && PROXY_URL && paidUser() && !localKey()) n.innerHTML = '<b>خطوة أخيرة لتفعيل اشتراكك:</b> أضف مفتاح Gemini المجاني (أو Claude إن أردت)، فتبني بلا نقاط ولا حد يومي.<br>١. افتح <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> واشحن رصيداً.<br>٢. اضغط <b>Create Key</b> وانسخه.<br>٣. الصقه هنا واضغط حفظ.';
   var pc = provCfg(), lk = localKey(); PV.id = lk ? keyProv(lk).id : 'gemini'; PV.models = [];
-  keyItemSync(); renderEngine(); pvRender();
+  keyItemSync(); renderEngine(); krRender(); pvRender();
   if (pc && pc.model) { var sl = document.getElementById('pv-model'); sl.innerHTML = '<option selected>' + esc(pc.model) + '</option>'; if (pc.base && PV.id === 'custom') document.getElementById('pv-base').value = pc.base; document.getElementById('pv-mhint').textContent = 'النموذج الحالي. الصق المفتاح من جديد لتغييره'; }
   openModal('key-modal');
 }
@@ -4023,13 +4043,14 @@ function renderEngine(){
 var PV = { id: 'gemini', models: [] };
 function pvRender(){
   var g = document.getElementById('pv-grid'); if (!g) return;
-  g.innerHTML = PROVIDERS.map(function(p){ return '<button class="pv-card' + (PV.id === p.id ? ' on' : '') + '" onclick="pvSel(\'' + p.id + '\')"><span class="pv-dot" style="background:' + p.c + '">' + esc(p.name.charAt(0)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.tag || p.by) + '</small></button>'; }).join('');
+  var ring = keyRing();
+  g.innerHTML = PROVIDERS.map(function(p){ return '<button class="pv-card' + (PV.id === p.id ? ' on' : '') + (ring[p.id] ? ' saved' : '') + '" onclick="pvSel(\'' + p.id + '\')"><span class="pv-dot" style="background:' + p.c + '">' + esc(p.name.charAt(0)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(ring[p.id] ? 'مفتاحك محفوظ' : (p.tag || p.by)) + '</small>' + (ring[p.id] ? '<i class="pv-ok"><svg class="i"><use href="#i-check"/></svg></i>' : '') + '</button>'; }).join('');
   var p = provById(PV.id);
   document.getElementById('pv-how').innerHTML = p.keyUrl ? 'المفتاح من <bdi dir="ltr">' + esc(p.keyUrl) + '</bdi>' + (p.id === 'gemini' ? ' ← Get API key (مجاني، يعمل في السودان)' : p.id === 'openrouter' ? ' (فيه نماذج مجانية تنتهي بـ :free)' : '') : 'أي خادم متوافق مع واجهة OpenAI: Ollama أو LM Studio أو Together أو Fireworks...';
   document.getElementById('pv-base-f').hidden = p.id !== 'custom';
   document.getElementById('pv-model-f').hidden = !(p.base !== undefined);
 }
-function pvSel(id){ PV.id = id; PV.models = []; var sel = document.getElementById('pv-model'); if (sel) sel.innerHTML = ''; var h = document.getElementById('pv-mhint'); if (h) h.textContent = 'الصق المفتاح ثم اضغط «تحديث القائمة» لاختيار النموذج'; pvRender(); }
+function pvSel(id){ PV.id = id; PV.models = []; var sel = document.getElementById('pv-model'); if (sel) sel.innerHTML = ''; var h = document.getElementById('pv-mhint'); if (h) h.textContent = 'الصق المفتاح ثم اضغط «تحديث القائمة» لاختيار النموذج'; var e = keyRing()[id], km = document.getElementById('kmod'); if (km) km.placeholder = e ? 'مفتاحك محفوظ (' + krMask(e.k) + '). الصق مفتاحاً جديداً لاستبداله' : 'الصق المفتاح هنا'; if (e && e.model && sel) sel.innerHTML = '<option selected>' + esc(e.model) + '</option>'; pvRender(); }
 function pvDetect(k){ var g = /^AIza/.test(k) ? 'gemini' : /^sk-ant-/.test(k) ? 'claude' : (provGuess(k) || {}).id; if (g && g !== PV.id && !(g === 'openai' && ['deepseek', 'custom'].indexOf(PV.id) > -1)) pvSel(g); }
 function pvLoadModels(){
   var p = provById(PV.id), k = document.getElementById('kmod').value.trim(), base = p.id === 'custom' ? document.getElementById('pv-base').value.trim() : p.base, h = document.getElementById('pv-mhint');
@@ -4043,7 +4064,51 @@ function pvLoadModels(){
     return list;
   }, function(e){ h.textContent = e && e.bad ? 'رفض ' + p.name + ' المفتاح' : 'تعذّر جلب النماذج' + (e && e.http ? ' (' + e.http + ')' : ' من المتصفح'); throw e; });
 }
-function removeKey(){ try { localStorage.removeItem('bgkey'); localStorage.removeItem('bprov'); } catch(e){} keyItemSync(); closeModal('key-modal'); toast('حُذف المفتاح، رجعت للبناء بالنقاط','suc'); }
+function removeKey(){ try { localStorage.removeItem('bgkey'); localStorage.removeItem('bprov'); localStorage.removeItem('bkeys'); } catch(e){} keyItemSync(); krRender(); engChip(); closeModal('key-modal'); toast('حُذفت كل مفاتيحك، رجعت للبناء بالنقاط','suc'); }
+// ══ مفاتيحك المحفوظة: مفتاح لكل مزوّد على جهازك، وواحد منها نشط (bgkey + bprov كما قبل) ══
+function keyRing(){
+  var r = {}; try { r = JSON.parse(localStorage.getItem('bkeys') || '{}') || {}; } catch(e){ r = {}; }
+  var k = localKey(); // ترحيل: المفتاح المحفوظ من النسخ القديمة يدخل القائمة
+  if (k) { var id = keyProv(k).id; if (!r[id] || r[id].k !== k) { var c = provCfg() || {}; r[id] = { k: k, base: c.base || '', model: c.model || '', at: (r[id] && r[id].at) || Date.now() }; keyRingSave(r); } }
+  return r;
+}
+function keyRingSave(r){ try { localStorage.setItem('bkeys', JSON.stringify(r)); } catch(e){} }
+function keyRingPut(id, k, base, model){ var r = keyRing(); r[id] = { k: k, base: base || '', model: model || '', at: Date.now() }; keyRingSave(r); }
+function keyActiveId(){ var k = localKey(); return k ? keyProv(k).id : ''; }
+function keyUse(id, quiet){
+  var r = keyRing(), e = r[id], p = provById(id); if (!e || !p) return;
+  try {
+    localStorage.setItem('bgkey', e.k);
+    if (p.base !== undefined) localStorage.setItem('bprov', JSON.stringify({ id: id, base: e.base || p.base, model: e.model, k: e.k.slice(-6) }));
+    else localStorage.removeItem('bprov');
+    localStorage.setItem('bkmode', 'own');
+  } catch(_){}
+  keyItemSync(); krRender(); engChip(); try { renderEngine(); } catch(_){}
+  if (S.credits) { var c0 = S.credits; S.credits = null; setCredits(c0); } updatePlan();
+  if (!quiet) toast('تعمل الآن بمفتاحك من ' + p.name + (e.model ? ' · ' + e.model : '') + ': بلا نقاط', 'suc');
+}
+function keyForget(id){
+  var r = keyRing(), wasActive = keyActiveId() === id; delete r[id]; keyRingSave(r);
+  if (wasActive) {
+    try { localStorage.removeItem('bgkey'); localStorage.removeItem('bprov'); } catch(e){}
+    var next = Object.keys(r)[0]; if (next) keyUse(next, true);
+  }
+  keyItemSync(); krRender(); engChip(); try { renderEngine(); } catch(e){}
+  toast('حُذف مفتاح ' + ((provById(id) || {}).name || '') + (wasActive && !Object.keys(r).length ? '، رجعت للبناء بالنقاط' : ''), 'suc');
+}
+function krMask(k){ k = String(k || ''); return '•••• ' + k.slice(-4); }
+function krRender(){
+  var box = document.getElementById('kr-list'); if (!box) return;
+  var r = keyRing(), ids = Object.keys(r).filter(function(id){ return provById(id); }), act = keyActiveId(), own = keyMode() === 'own';
+  if (!ids.length) { box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="kr-h">مفاتيحك المحفوظة <small>' + toAr(ids.length) + '</small></div>' + ids.sort(function(a, b){ return (r[a].at || 0) - (r[b].at || 0); }).map(function(id){
+    var p = provById(id), e = r[id], on = id === act;
+    return '<div class="kr-row' + (on ? ' on' : '') + '" style="--pc:' + p.c + '"><span class="pv-dot" style="background:' + p.c + '">' + esc(p.name.charAt(0)) + '</span>' +
+      '<span class="kr-b"><b>' + esc(p.name) + '</b><small><bdi dir="ltr">' + esc(krMask(e.k)) + '</bdi>' + (e.model ? ' · <bdi dir="ltr">' + esc(e.model) + '</bdi>' : '') + '</small></span>' +
+      (on ? '<span class="kr-on">' + (own ? 'نشط' : 'محفوظ · المفتاح العام نشط') + '</span>' : '<button class="btn btn-ghost btn-sm" onclick="keyUse(\'' + id + '\')">استخدمه</button>') +
+      '<button class="kr-x" onclick="keyForget(\'' + id + '\')" aria-label="حذف مفتاح ' + esc(p.name) + '"><svg class="i"><use href="#i-trash"/></svg></button></div>';
+  }).join('');
+}
 function saveKeyModal() {
   var k = document.getElementById('kmod').value.trim(), b = document.getElementById('kmod-btn');
   if (!/^[\w.-]{20,}$/.test(k)) { toast('المفتاح غير صحيح، انسخه كاملاً من Google AI Studio (أو console.anthropic.com لـ Claude)','err'); return; }
@@ -4053,7 +4118,8 @@ function saveKeyModal() {
     if (b) { b.disabled = true; b.textContent = 'جارٍ التحقق…'; }
     (model ? Promise.resolve() : pvLoadModels()).then(function(){
       model = document.getElementById('pv-model').value; if (!model) throw { msg: 'اختر نموذجاً' };
-      try { localStorage.setItem('bgkey', k); localStorage.setItem('bprov', JSON.stringify({ id: pv.id, base: base, model: model, k: k.slice(-6) })); } catch(e){}
+      try { localStorage.setItem('bgkey', k); localStorage.setItem('bprov', JSON.stringify({ id: pv.id, base: base, model: model, k: k.slice(-6) })); localStorage.setItem('bkmode', 'own'); } catch(e){}
+      keyRingPut(pv.id, k, base, model); krRender(); engChip();
       var na = document.getElementById('api-note'); if (na) na.style.display = 'none';
       keyItemSync(); closeModal('key-modal'); toast('تم تفعيل ' + nm + ' · ' + model, 'suc');
     }).catch(function(e){ if (e && e.msg) toast(e.msg, 'err'); }).then(function(){ if (b) { b.disabled = false; b.textContent = 'حفظ المفتاح'; } });
@@ -4061,7 +4127,8 @@ function saveKeyModal() {
   }
   if (b) { b.disabled = true; b.textContent = 'جارٍ التحقق…'; }
   verifyKey(k).then(function(){
-    try { localStorage.setItem('bgkey', k); localStorage.removeItem('bprov'); } catch(e){}
+    try { localStorage.setItem('bgkey', k); localStorage.removeItem('bprov'); localStorage.setItem('bkmode', 'own'); } catch(e){}
+    keyRingPut(pv.id, k, '', ''); krRender(); engChip();
     var na = document.getElementById('api-note'); if (na) na.style.display = 'none';
     keyItemSync(); closeModal('key-modal');
     toast('تم تفعيل مفتاح ' + nm + ': ابنِ بلا حدود','suc');
@@ -5825,7 +5892,7 @@ function localKey(){ try { return localStorage.getItem('bgkey') || ''; } catch(e
 function paidUser(){ return (S.credits && S.credits.plan && S.credits.plan !== 'free') || curPlan() !== 'free'; }
 // المشترك يختار محرّك البناء: مفتاحه الخاص (بلا نقاط) أو المفتاح العام لبانِي (بالنقاط، برصيد المشترك المضاعف)
 function keyMode(){ try { return localStorage.getItem('bkmode') === 'shared' ? 'shared' : 'own'; } catch(e){ return 'own'; } }
-function setKeyMode(m){ try { localStorage.setItem('bkmode', m === 'shared' ? 'shared' : 'own'); } catch(e){} keyItemSync(); if (S.credits) { var c0 = S.credits; S.credits = null; setCredits(c0); } updatePlan(); try { renderEngine(); } catch(e){}
+function setKeyMode(m){ try { localStorage.setItem('bkmode', m === 'shared' ? 'shared' : 'own'); } catch(e){} keyItemSync(); try { krRender(); engChip(); } catch(e){} if (S.credits) { var c0 = S.credits; S.credits = null; setCredits(c0); } updatePlan(); try { renderEngine(); } catch(e){}
   toast(m === 'shared' ? 'تعمل الآن بالمفتاح العام لبانِي (بالنقاط)' : 'تعمل الآن بمفتاحك الخاص: بلا نقاط ولا حدود', 'suc'); }
 function ownKeyOn(){ return !!(PROXY_URL && localKey() && paidUser() && keyMode() === 'own'); }
 function getKey(){ if (ownKeyOn()) return localKey(); if (proxyMode()) return 'PROXY'; var k = null; try { k = localStorage.getItem('bgkey'); } catch(e){} return k; }
@@ -5847,7 +5914,7 @@ try { ENG.pick = localStorage.getItem('beng') || 'auto'; } catch(e){ ENG.pick = 
 try { var _ec = JSON.parse(localStorage.getItem('beng_list') || 'null'); if (_ec && _ec.providers) { ENG.list = _ec.providers.map(function(p){ return Object.assign({}, p, { state: 'unknown' }); }); } } catch(e){}
 function freeEngine(){ var p = ENG.pick || 'auto'; if (p !== 'auto' && !ENG_STATIC.some(function(e){ return e.id === p; })) { p = ENG.pick = 'auto'; try { localStorage.setItem('beng', 'auto'); } catch(e){} } return p; }
 function engById(id){ return (ENG.list || ENG_STATIC).filter(function(p){ return p.id === id; })[0] || null; }
-function engVisible(){ return !!(EDGE_URL && CLOUD && FB && FB.auth && FB.auth.currentUser && !ownKeyOn()); }
+function engVisible(){ return !!(EDGE_URL && CLOUD && FB && FB.auth && FB.auth.currentUser); }
 function engLoad(force){
   if (!EDGE_URL) return Promise.resolve(null);
   if (!force && ENG.list && Date.now() - ENG.at < 30000) return Promise.resolve(ENG.list);
@@ -5879,7 +5946,7 @@ function engStateHtml(p){
 function engLetter(p){ return esc((p.name || '?').replace(/^Workers /, 'W').charAt(0)); }
 function engCard(p, i){
   var tags = (p.tags || []).map(function(t){ var x = ENG_TAG[t]; return x ? '<span class="eng-tag ' + x[1] + '">' + x[0] + '</span>' : ''; }).join('') + (p.vision ? '<span class="eng-tag t-vision">يقرأ الصور</span>' : '');
-  return '<button class="eng-card' + (ENG.pick === p.id ? ' on' : '') + (p.state === 'out' ? ' is-out' : '') + '" style="--i:' + (i + 1) + ';--pc:' + esc(p.color || '#64748B') + '" onclick="engPick(\'' + esc(p.id) + '\')" role="radio" aria-checked="' + (ENG.pick === p.id) + '">' +
+  return '<button class="eng-card' + (ENG.pick === p.id && !ownKeyOn() ? ' on' : '') + (p.state === 'out' ? ' is-out' : '') + '" style="--i:' + (i + 1) + ';--pc:' + esc(p.color || '#64748B') + '" onclick="engPick(\'' + esc(p.id) + '\')" role="radio" aria-checked="' + (ENG.pick === p.id) + '">' +
     '<span class="eng-logo">' + engLetter(p) + '</span>' +
     '<span class="eng-body"><span class="eng-name">' + esc(p.name) + '<small>' + esc(p.by || '') + '</small></span>' +
     (tags ? '<span class="eng-tags">' + tags + '</span>' : '') +
@@ -5897,7 +5964,7 @@ function engRender(){
     '<span class="spacer"></span><button class="eng-refresh" id="eng-ref" onclick="engRefresh()" aria-label="تحديث"><svg class="i"><use href="#i-rotate"/></svg></button>';
   var stack = list.slice(0, 5).map(function(p){ return '<span style="--pc:' + esc(p.color) + '">' + engLetter(p) + '</span>'; }).join('');
   box.innerHTML =
-    '<button class="eng-card eng-auto' + (ENG.pick === 'auto' ? ' on' : '') + '" style="--i:0" onclick="engPick(\'auto\')" role="radio" aria-checked="' + (ENG.pick === 'auto') + '">' +
+    '<button class="eng-card eng-auto' + (ENG.pick === 'auto' && !ownKeyOn() ? ' on' : '') + '" style="--i:0" onclick="engPick(\'auto\')" role="radio" aria-checked="' + (ENG.pick === 'auto' && !ownKeyOn()) + '">' +
       '<span class="eng-rec">مستحسن</span>' +
       '<span class="eng-logo"><svg class="i"><use href="#i-sparkles"/></svg></span>' +
       '<span class="eng-body"><span class="eng-name">تلقائي</span>' +
@@ -5905,11 +5972,25 @@ function engRender(){
       '<span class="eng-stack">' + stack + (now ? '<em>يعمل الآن: <b>' + esc(now.name) + '</b></em>' : '') + '</span></span>' +
       '<span class="eng-side"><span class="eng-radio"><svg class="i"><use href="#i-check"/></svg></span></span></button>' +
     '<div class="eng-sec">أو اختر محركاً بعينه</div>' +
-    list.map(engCard).join('');
+    list.map(engCard).join('') + engOwnHtml();
+}
+// مفاتيح المشترك تظهر كمان في نافذة المحرك: ضغطة وحدة للتبديل بين مفتاحه والمحركات المجانية
+function engOwnHtml(){
+  if (!PROXY_URL) return '';
+  var r = keyRing(), ids = Object.keys(r).filter(function(id){ return provById(id); }), act = keyActiveId(), own = ownKeyOn();
+  if (!paidUser()) return '<div class="eng-sec">مفتاحك الخاص</div><button class="eng-card eng-own-add" onclick="closeModal(\'eng-modal\');openKeyModal()"><span class="eng-logo"><svg class="i"><use href="#i-key"/></svg></span><span class="eng-body"><span class="eng-name">استخدم مفتاحك<small>للمشتركين</small></span><span class="eng-lim">بلا نقاط ولا حد يومي، وتقدر تحفظ مفاتيح لأكتر من مزوّد</span></span></button>';
+  return '<div class="eng-sec">مفاتيحك الخاصة · بلا نقاط</div>' + ids.map(function(id, i){
+    var p = provById(id), e = r[id], on = own && id === act;
+    return '<button class="eng-card' + (on ? ' on' : '') + '" style="--i:' + (i + 8) + ';--pc:' + p.c + '" onclick="keyUse(\'' + id + '\');setTimeout(function(){closeModal(\'eng-modal\')},420);engRender()" role="radio" aria-checked="' + on + '">' +
+      '<span class="eng-logo">' + esc(p.name.charAt(0)) + '</span><span class="eng-body"><span class="eng-name">' + esc(p.name) + '<small>مفتاحك · <bdi dir="ltr">' + esc(krMask(e.k)) + '</bdi></small></span>' +
+      '<span class="eng-lim">' + esc(e.model || 'النموذج الأساسي') + '</span></span><span class="eng-side"><span class="eng-radio"><svg class="i"><use href="#i-check"/></svg></span></span></button>';
+  }).join('') + '<button class="eng-card eng-own-add" onclick="closeModal(\'eng-modal\');openKeyModal()"><span class="eng-logo"><svg class="i"><use href="#i-plus"/></svg></span><span class="eng-body"><span class="eng-name">' + (ids.length ? 'أضف مفتاحاً لمزوّد آخر' : 'أضف مفتاحك') + '</span><span class="eng-lim">Gemini أو Claude أو OpenRouter أو Groq وغيرها</span></span></button>';
 }
 function engRefresh(){ var b = document.getElementById('eng-ref'); if (b) b.classList.add('spin'); engLoad(true).then(function(){ engRender(); }); }
 function openEngine(){ engRender(); openModal('eng-modal'); engLoad(true).then(engRender); }
 function engPick(id){
+  // اختيار محرك مجاني والمشترك شغال بمفتاحه: يرجع للمفتاح العام (بالنقاط) ومفاتيحه تفضل محفوظة
+  if (ownKeyOn()) { try { localStorage.setItem('bkmode', 'shared'); } catch(e){} keyItemSync(); try { renderEngine(); } catch(e){} if (S.credits) { var c0 = S.credits; S.credits = null; setCredits(c0); } updatePlan(); }
   ENG.pick = id; try { localStorage.setItem('beng', id); } catch(e){}
   engRender(); engChip();
   var p = engById(id);
@@ -5923,6 +6004,7 @@ function engChip(){
   var p = ENG.pick === 'auto' ? null : engById(ENG.pick), list = ENG.list || ENG_STATIC;
   var st = p ? (p.state || 'unknown') : (list.some(function(x){ return x.state === 'ok' || x.state === 'busy'; }) ? 'ok' : list.some(function(x){ return x.state === 'out'; }) ? 'out' : 'unknown');
   var nm = p ? p.name : 'تلقائي';
+  if (ownKeyOn()) { var kp = provById(keyActiveId()) || { name: 'مفتاحك', c: '#2C64DD' }; if (si) si.textContent = 'مفتاحك: ' + kp.name + ' · بلا نقاط'; if (!el) return; el.hidden = !engVisible(); el.style.setProperty('--ec', kp.c); el.innerHTML = '<span class="eng-mini">' + esc(kp.name.charAt(0)) + '</span>مفتاحك <b>' + esc(kp.name) + '</b><i class="eng-dot"></i>'; return; }
   if (si) si.textContent = nm + ' · ' + toAr(list.length) + ' محركات مجانية';
   if (!el) return;
   el.hidden = !engVisible();

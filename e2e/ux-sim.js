@@ -128,6 +128,8 @@ function readyApp(status) {
   await closeAll(p);
   await run(p, () => goTo('prof')); await p.waitForTimeout(500); await shot(p, 'profile-free', 'الحساب للمستخدم المجاني');
   await run(p, () => openUpgrade()); await p.waitForTimeout(700); await shot(p, 'plans-free', 'شاشة الخطط');
+  await run(p, () => { const m = document.querySelector('#upg-modal .modal, #upg-modal > div'); if (m) m.scrollTop = 99999; }); await p.waitForTimeout(400); await shot(p, 'plans-bottom', 'أسفل شاشة الخطط');
+  await run(p, () => { const m = document.querySelector('#upg-modal .modal, #upg-modal > div'); if (m) m.scrollTop = 0; });
   await run(p, () => { const y = document.querySelector('[data-cyc=year], #cyc-year, .cyc button:last-child'); if (y) y.click(); }); await p.waitForTimeout(500); await shot(p, 'plans-yearly', 'الخطط السنوية');
   await run(p, () => { const btn = [...document.querySelectorAll('#upg-modal button')].find(x => /اشترك|ترقية|اختر/.test(x.textContent)); if (btn) btn.click(); }); await p.waitForTimeout(800);
   await shot(p, 'buy-on-web', 'ضغط «اشترك» خارج تطبيق أندرويد');
@@ -138,6 +140,7 @@ function readyApp(status) {
   await p.waitForTimeout(900); await run(p, () => goTo('build')); await shot(p, 'home-pro', 'بعد ما الخادم أكّد اشتراك «محترف»');
   await run(p, () => goTo('prof')); await p.waitForTimeout(500); await shot(p, 'profile-pro', 'الحساب للمشترك');
   await run(p, () => openUpgrade()); await p.waitForTimeout(700); await shot(p, 'plans-pro', 'الخطط والمستخدم مشترك');
+  await run(p, () => { const m = document.querySelector('#upg-modal .modal, #upg-modal > div'); if (m) m.scrollTop = 99999; }); await p.waitForTimeout(400); await shot(p, 'plans-pro-bottom', 'أسفل الخطط للمشترك');
   await closeAll(p);
   // ٥) انتهاء الاشتراك (الخادم رجّعه مجاني)
   await run(p, () => { SIM.credits = Object.assign({}, SIM.credits, { plan: 'free', cycle: '', allowance: 250, used: 0, remaining: 250, adsLeft: 10, refillAt: Date.now() + 3 * 3600e3 }); refreshCredits(true); });
@@ -150,21 +153,24 @@ function readyApp(status) {
   await run(p, () => { const ta = document.getElementById('ed-ta'); ta.value = ta.value.replace('App.screen({', 'App.screen({{'); edInput({}); }); await p.waitForTimeout(600);
   await shot(p, 'editor-error', 'المحرر بعد خطأ صياغة');
   await run(p, () => stRevert && stRevert());
-  // ٧) أندرويد والمتجر
-  await run(p, () => stAndroid()); await p.waitForTimeout(800); await shot(p, 'android-sheet', 'نافذة أندرويد والمتجر');
+  // ٧) الاعتماد ثم أندرويد والمتجر
+  await run(p, () => stApproveOpen()); await p.waitForTimeout(700); await shot(p, 'approve', 'نافذة اعتماد التطبيق');
+  await run(p, () => { const a = stApp(); a.approved = true; saveApps(); stRender(); stAndroid(); }); await p.waitForTimeout(900);
+  await shot(p, 'android-sheet', 'نافذة أندرويد والمتجر');
+  const toSt = () => run(p, () => { const e = document.getElementById('apk-st'); if (e) e.scrollIntoView({ block: 'center' }); });
   await run(p, () => { const app = stApp(); const id = 'a'.repeat(20); app.apkBuild = { id, at: Date.now(), store: true, k: 'b'.repeat(64), vc: 1, pkg: 'com.alloush.clinic' }; apkPoll(app, id, 1); });
-  await p.waitForTimeout(17000); await shot(p, 'store-ready-keywarn', 'حزمة المتجر جاهزة: تنبيه نسخ مفتاح التوقيع');
+  await p.waitForTimeout(1500); await toSt(); await shot(p, 'store-building', 'بناء حزمة المتجر في السحابة');
+  await p.waitForTimeout(15500); await toSt(); await shot(p, 'store-ready-keywarn', 'حزمة المتجر جاهزة: تنبيه نسخ مفتاح التوقيع');
   await run(p, () => playPublishGo('internal')); await p.waitForTimeout(800); await shot(p, 'publish-not-linked', 'نشر بدون ربط حساب Play');
-  await run(p, () => openPlayLink()); await p.waitForTimeout(900); await shot(p, 'play-link', 'ربط حساب Google Play');
-  await closeAll(p);
-  await run(p, () => { SIM.playEmail = 'publisher@my-app.iam.gserviceaccount.com'; S.playEmail = SIM.playEmail; stAndroid(); });
-  await p.waitForTimeout(800);
-  await run(p, () => { const app = stApp(); apkPoll(app, app.apkBuild.id, 1); }); await p.waitForTimeout(17000);
-  await run(p, () => playPublishGo('internal')); await p.waitForTimeout(800); await shot(p, 'publish-blocked-key', 'محاولة نشر قبل نسخ المفتاح');
+  await run(p, () => { const m = document.querySelector('#play-modal .modal, #play-modal > div'); if (m) m.scrollTop = 99999; }); await p.waitForTimeout(400);
+  await shot(p, 'play-link-bottom', 'أسفل نافذة الربط');
+  await run(p, () => closeModal('play-modal'));
+  await run(p, () => { SIM.playEmail = 'publisher@my-app.iam.gserviceaccount.com'; S.playEmail = SIM.playEmail; }); 
+  await run(p, () => playPublishGo('internal')); await p.waitForTimeout(800); await toSt(); await shot(p, 'publish-blocked-key', 'محاولة نشر قبل نسخ المفتاح');
   await run(p, () => keySkip()); await run(p, () => { SIM.publish = 'missing'; playPublishGo('internal'); }); await p.waitForTimeout(1200);
-  await shot(p, 'publish-first-time-error', 'أول نشر: التطبيق غير موجود في Play Console');
-  await run(p, () => { SIM.publish = 'draft'; playPublishGo('internal'); }); await p.waitForTimeout(1200); await shot(p, 'publish-draft', 'رُفع كمسودة');
-  await run(p, () => { SIM.publish = 'ok'; playPublishGo('production'); }); await p.waitForTimeout(1200); await shot(p, 'publish-ok', 'رُفع للإنتاج');
+  await toSt(); await shot(p, 'publish-first-time-error', 'أول نشر: التطبيق غير موجود في Play Console');
+  await run(p, () => { SIM.publish = 'draft'; playPublishGo('internal'); }); await p.waitForTimeout(1200); await toSt(); await shot(p, 'publish-draft', 'رُفع كمسودة');
+  await run(p, () => { SIM.publish = 'ok'; playPublishGo('production'); }); await p.waitForTimeout(1200); await toSt(); await shot(p, 'publish-ok', 'رُفع للإنتاج');
   await closeAll(p);
   await run(p, () => { document.getElementById('studio').hidden = true; document.body.classList.remove('in-studio'); goTo('prof'); });
   // ٨) النوافذ الباقية

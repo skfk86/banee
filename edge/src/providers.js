@@ -225,7 +225,11 @@ export async function routeAsk(env, cfg, req, rawLen, t0) {
     }
   }
   // كل المزوّدين الممكنين خلصت حصتهم اليوم (حتى لو خلص آخرها في هذا الطلب نفسه)
-  if (allDead || (seen.length && seen.every(([p, all]) => all.every(m => dead.has(p.id + '/' + m))))) return { ok: false, code: 'free_day' };
+  if (allDead || (seen.length && seen.every(([p, all]) => all.every(m => dead.has(p.id + '/' + m))))) {
+    // أقرب وقت ترجع فيه حصة أي نموذج، عشان التطبيق يضع البناء في الطابور ويكمّله براهو
+    const back = [...dead.values()].filter(v => v > Date.now());
+    return { ok: false, code: 'free_day', retryAt: back.length ? Math.min(...back) : 0 };
+  }
   return { ok: false, ...last };
 }
 

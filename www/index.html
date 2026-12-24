@@ -589,6 +589,11 @@
     .credit-chip b { color: var(--text); font-variant-numeric: tabular-nums; }
     .credit-chip .i { color: var(--warning); }
     .credit-chip.low { border-color: var(--warning); background: var(--warning-soft); }
+    .credit-chip .cc-refill { font-size: 11.5px; opacity: .8; font-weight: 500; }
+    .bld-orb.wait { background: var(--warning-soft); color: var(--warning); }
+    .wait-note { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0; padding: 10px 12px; border-radius: 12px; background: var(--warning-soft); color: var(--text2); font-size: 13px; line-height: 1.7; }
+    .wait-note .i { color: var(--warning); flex-shrink: 0; margin-top: 3px; }
+    .app-wait { display: inline-flex; align-items: center; gap: 4px; color: var(--warning); font-weight: 600; }
     .ad-earn { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); border: 1px dashed var(--primary); background: var(--primary-soft); margin-bottom: 10px; }
     .ad-earn > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .ad-earn b { font-size: 14px; } .ad-earn span { font-size: 12.5px; color: var(--text2); }
@@ -4804,9 +4809,9 @@ function askProxy(role, input, json, level){
         if (c === 'busy') throw { retry: true, swap: true, code: r.error.status || 503, msg: r.error.message };
         if (c === 'gemini' && /think/i.test(r.error.message || '') && !THINK_OFF) { THINK_OFF = true; throw { retry: true, msg: r.error.message }; }
         if (c === 'timeout' || c === 'server') throw { retry: true, msg: r.error.message };
-        if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, text: 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
+        if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, wait: S.credits && S.credits.plan === 'free' && S.credits.refillAt ? S.credits.refillAt + 60000 : 0, short: 'رصيدك المجاني خلص', text: 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
         if (c === 'free_ended') { setTimeout(openUpgrade, 400); throw { fatal: true, text: r.error.message }; }
-        if (c === 'free_day') throw { fatal: true, text: r.error.message };
+        if (c === 'free_day') throw { fatal: true, wait: r.error.retryAt ? r.error.retryAt + 60000 : Date.now() + 30 * 60000, text: 'كل المحركات المجانية خلصت حصتها لليوم' };
         throw { fatal: true, text: (r.error && r.error.message) || 'تعذّر الطلب' };
       }
       var c0 = r.data.candidates && r.data.candidates[0];
@@ -4816,8 +4821,8 @@ function askProxy(role, input, json, level){
       return t;
     }, function(){ throw { retry: true, net: true }; })
     .catch(function(err){
-      if (err.fatal) throw new Error(err.text);
-      if (attempt >= (err.swap && err.code !== 404 ? 14 : 5)) throw new Error(err.net ? 'الشبكة ضعيفة، اضغط متابعة لإكمال البناء من حيث توقف' : arErr(err.code, err.msg || ''));
+      if (err.fatal) throw waitErr(err.text, err.wait, err.short);
+      if (attempt >= (err.swap && err.code !== 404 ? 14 : 5)) throw err.net ? new Error('الشبكة ضعيفة، اضغط متابعة لإكمال البناء من حيث توقف') : waitErr(arErr(err.code, err.msg || ''), err.swap ? Date.now() + 3 * 60000 : 0, 'كل المحركات المجانية مزدحمة هسع');
       attempt++;
       if (err.swap) mi = nextModel(mi, err.code);
       // كل الموديلات مزدحمة؟ ننتظر أطول بعد كل دورة كاملة (حتى ٤٥ ثانية) بدل الاستسلام
@@ -5427,6 +5432,7 @@ function runBuild(app, key){
   }).catch(function(e){
     if (e && (e.message === '__stale' || e.message === '__review')) return;
     if (app.run !== run) return;
+    if (e && e.wait && queueApp(app, e.wait, e.short || e.message)) return;
     app.status = 'failed'; app.error = e.message || 'توقف البناء، اضغط متابعة';
     app.steps.forEach(function(s){ if (s.state==='cur') s.state = 'err'; });
     refreshJob(app);
@@ -5513,6 +5519,7 @@ function renderJob(app){
   if (last && plan) plan.screens.forEach(function(s){ if (s.id === app.lastScreen) lastTitle = s.title; });
   var failed = app.status === 'failed';
   if (app.status === 'review' && plan) { box.innerHTML = blueprintHTML(app); return; }
+  if (app.status === 'waiting') { box.innerHTML = waitingHTML(app, steps); return; }
   box.innerHTML =
     '<div class="bld-top">' +
       '<div class="bld-orb'+(app.status==='building'?'':' still')+(failed?' bad':'')+'">'+ic(failed?'alert':'sparkles')+'</div>' +
@@ -6007,7 +6014,7 @@ function setCredits(c){
   var el = document.getElementById('credit-chip');
   if (el) { el.hidden = false; var pro = paidUser();
     el.classList.toggle('pro', pro); el.classList.toggle('low', !pro && c.remaining < 300);
-    el.innerHTML = '<svg class="i i-sm"><use href="#i-' + (pro ? 'crown' : 'zap') + '"/></svg>' + (ownKeyOn() ? 'مشترك · <b>∞</b> غير محدود' : (pro ? 'مشترك · ' : 'رصيدك ') + '<b>' + toAr(c.remaining) + '</b> نقطة'); }
+    el.innerHTML = '<svg class="i i-sm"><use href="#i-' + (pro ? 'crown' : 'zap') + '"/></svg>' + (ownKeyOn() ? 'مشترك · <b>∞</b> غير محدود' : (pro ? 'مشترك · ' : 'رصيدك ') + '<b>' + toAr(c.remaining) + '</b> نقطة' + (!pro && c.refillAt ? '<small class="cc-refill">· يتجدد ' + refillTxt() + '</small>' : '')); }
   updatePlan();
   try { engChip(); engLoad(); } catch(e){}
 }
@@ -6015,6 +6022,42 @@ function refreshCredits(force){
   if (!proxyMode()) return Promise.resolve();
   return proxyCall({ op: 'balance', refresh: !!force }).then(function(r){ if (r.ok) setCredits(r.credits); }).catch(function(){});
 }
+
+// ── طابور البناء: لما المحركات المجانية أو الرصيد يخلص، البناء ينتظر ويكمل براهو بدل ما يتوقف ──
+function waitErr(text, at, short){ var e = new Error(text); if (at) { e.wait = at; e.short = short || text; } return e; }
+function inTxt(at){
+  var m = Math.max(1, Math.round(((at || 0) - Date.now()) / 60000)); if (!at || m <= 1) return 'خلال دقيقة';
+  var h = Math.floor(m / 60), r = m % 60;
+  return 'بعد ' + (h ? (h === 1 ? 'ساعة' : h === 2 ? 'ساعتين' : toAr(h) + ' ساعات') + (r ? ' و' + toAr(r) + ' دقيقة' : '') : toAr(r) + ' دقيقة');
+}
+function queueApp(app, at, why){
+  if (!at || !proxyMode() || ownKeyOn()) return false;
+  app.status = 'waiting'; app.resumeAt = at; app.error = why || '';
+  (app.steps || []).forEach(function(s){ if (s.state === 'cur') s.state = ''; });
+  refreshJob(app);
+  toast('البناء دخل الطابور، وبيكمل براهو ' + inTxt(at), 'suc');
+  return true;
+}
+function waitingHTML(app, steps){
+  return '<div class="bld-top"><div class="bld-orb still wait">' + ic('clock') + '</div>' +
+      '<div style="min-width:0"><h3>' + esc(app.name) + '</h3><p>في الطابور: ' + esc(app.error || 'المحركات مشغولة') + '. مشروعك محفوظ، والبناء بيكمل براهو ' + inTxt(app.resumeAt) + ' من حيث وقف.</p></div>' +
+      '<span class="pct">' + toAr(app.progress || 0) + '٪</span></div>' +
+    '<div class="bar-wrap" style="margin:0 0 14px"><div class="bar-fill" style="width:' + (app.progress || 0) + '%"></div></div>' +
+    '<div class="bld-steps">' + steps + '</div>' +
+    '<div class="wait-note">' + ic('info') + 'خلّي التطبيق مفتوح أو ارجع ليهو بعد الوقت دا. لو داير تبني هسع، أضف مفتاحك أو اشترك.</div>' +
+    '<div class="row-btns"><button class="btn btn-primary" onclick="retryApp(\'' + app.id + '\')">' + ic('play') + 'جرّب هسع</button>' +
+    '<button class="btn btn-ghost" onclick="openUpgrade()">' + ic('crown') + 'ابنِ بلا انتظار</button></div>' +
+    '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeJob()">إغلاق</button>';
+}
+function queueTick(){
+  if (!navigator.onLine || !S.apps) return;
+  if (S.apps.some(function(a){ return a.status === 'building'; })) return; // واحد في المرة عشان ما نحرق الحصة
+  var due = S.apps.filter(function(a){ return a.status === 'waiting' && (a.resumeAt || 0) <= Date.now(); })[0];
+  if (due) { toast('بنكمل بناء "' + (due.name || 'تطبيقك') + '" من حيث وقف', 'suc'); retryApp(due.id); }
+  else if (S.apps.some(function(a){ return a.status === 'waiting'; }) && document.getElementById('s-apps') && document.getElementById('s-apps').classList.contains('on')) renderApps();
+}
+setInterval(queueTick, 30000);
+document.addEventListener('visibilitychange', function(){ if (!document.hidden) setTimeout(queueTick, 1500); });
 
 function retryApp(id){
   var app = findApp(id); if (!app) return;
@@ -8987,6 +9030,10 @@ function renderApps() {
     } else if (st === 'review') {
       ico = '<div class="app-ico" style="background:linear-gradient(140deg,'+p[1]+','+p[2]+')">'+ic('grid','i-lg')+'</div>';
       meta = '<div class="app-meta"><span class="app-appr wait">'+ic('clock')+'المخطط جاهز · اضغط للمراجعة</span></div>';
+    } else if (st === 'waiting') {
+      cls += ' waiting';
+      ico = '<div class="app-ico" style="background:var(--warning-soft);color:var(--warning)">'+ic('clock','i-lg')+'</div>';
+      meta = '<div class="app-meta"><span class="app-wait">'+ic('clock')+'في الطابور عند '+toAr(a.progress||0)+'٪ · بيكمل '+inTxt(a.resumeAt)+'</span></div>';
     } else if (st === 'failed') {
       cls += ' failed';
       ico = '<div class="app-ico" style="background:var(--error-soft);color:var(--error)">'+ic('alert','i-lg')+'</div>';
@@ -9014,7 +9061,7 @@ function hhRender(){
   var el = document.getElementById('hh-last'), a = apps.slice().sort(function(x, y){ return (y.status === 'building') - (x.status === 'building') || (+new Date(y.date || 0)) - (+new Date(x.date || 0)); })[0];
   if (!a) { el.hidden = true; return; }
   var p = pickIcon(a), st = a.status || 'ready', i = apps.indexOf(a);
-  var sub = st === 'building' ? esc(a.now || 'جارٍ البناء') + ' · ' + toAr(Math.round(a.progress || 0)) + '٪' : st === 'review' ? 'المخطط جاهز لمراجعتك' : st === 'failed' ? 'توقف البناء، تقدر تكمل من حيث توقف' : (a.approved ? 'معتمد وجاهز' : 'بانتظار اعتمادك');
+  var sub = st === 'building' ? esc(a.now || 'جارٍ البناء') + ' · ' + toAr(Math.round(a.progress || 0)) + '٪' : st === 'review' ? 'المخطط جاهز لمراجعتك' : st === 'failed' ? 'توقف البناء، تقدر تكمل من حيث توقف' : st === 'waiting' ? 'في الطابور، بيكمل براهو ' + inTxt(a.resumeAt) : (a.approved ? 'معتمد وجاهز' : 'بانتظار اعتمادك');
   el.hidden = false;
   el.setAttribute('onclick', "reopenApp('" + i + "')");
   el.innerHTML = '<span class="hl-ico" style="background:linear-gradient(140deg,' + p[1] + ',' + p[2] + ')">' + ic(p[0]) + '</span>' +
@@ -9026,7 +9073,7 @@ function hhRender(){
 function reopenApp(i) {
   var a = S.apps[parseInt(i)];
   if (!a) return;
-  if (a.status === 'building' || a.status === 'failed' || a.status === 'review') { openJobView(a.id); return; }
+  if (a.status === 'building' || a.status === 'failed' || a.status === 'review' || a.status === 'waiting') { openJobView(a.id); return; }
   if (a.ck && a.ck.plan) { openStudio(a.id); return; }
   showResult(a.name||'التطبيق', a.screens||[], a.code||'');
 }

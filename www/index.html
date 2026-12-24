@@ -1287,6 +1287,15 @@
     .rf-in .btn { width: auto; height: 46px; padding: 0 18px; }
     .rf-done { display: flex; gap: 10px; align-items: center; font-size: 13.5px; line-height: 1.7; color: var(--text2); } .rf-done .i { width: 22px; height: 22px; color: var(--success); flex-shrink: 0; } .rf-done b { color: var(--text); }
     .rf-fine { font-size: 11.5px; color: var(--text3); line-height: 1.75; margin-top: 14px; text-align: center; }
+    .se-sheet { text-align: center; }
+    .se-ico { width: 72px; height: 72px; margin: 4px auto 14px; border-radius: 24px; display: grid; place-items: center; color: var(--primary-ink); background: var(--primary-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 18%, transparent); animation: rfChar .5s cubic-bezier(.2,.9,.3,1.3) both; }
+    .se-ico.hold { color: var(--warning); background: var(--warning-soft); }
+    .se-ico .i { width: 34px; height: 34px; }
+    .se-sheet h3 { font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+    .se-sheet p { font-size: 14px; color: var(--text2); line-height: 1.8; margin-bottom: 12px; }
+    .se-safe { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--success); background: var(--success-soft); padding: 6px 12px; border-radius: 100px; margin-bottom: 16px; }
+    .se-safe .i { width: 15px; height: 15px; }
+    .se-later { display: block; margin: 10px auto 0; }
     .rf-conf { position: fixed; inset: 0; pointer-events: none; z-index: 9998; overflow: hidden; }
     .rf-conf i { position: absolute; top: 40%; left: 50%; width: 8px; height: 12px; border-radius: 2px; animation: rfBurst 1.1s cubic-bezier(.15,.7,.3,1) forwards; }
     @keyframes rfFloat { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(-6px) rotate(3deg); } }
@@ -4115,6 +4124,9 @@ var Billing = {
       if (best && (t.products || []).some(function(p){ return p.id === PLANS[best].product; })) tx = t;
     }); });
     var cur = (S.profile && S.profile.plan) || 'free';
+    // نفس الاشتراك اللي قال Google Play إنه انتهى: لا نرجّعه من نسخة الجوال المحفوظة (اشتراك جديد = رمز جديد)
+    var tok = (tx && (tx.purchaseId || tx.transactionId)) || '';
+    if (best && tok && S.profile && S.profile.planEndedToken === tok) best = null;
     if (best) {
       var patch = { plan: best, planSource: 'google_play', planProduct: PLANS[best].product,
         planToken: (tx && (tx.purchaseId || tx.transactionId)) || '', planOrderId: (tx && tx.transactionId) || '',
@@ -6373,13 +6385,36 @@ var planMismatchTries = 0;
 function planMismatch(c){
   var local = (S.profile && S.profile.plan) || 'free';
   if (local === 'free' || !c || c.plan !== 'free' || !S.profile || S.profile.planSource !== 'google_play') return;
+  // Google Play نفسه قال إن الاشتراك انتهى أو متوقف: نتبع حكمه بدل نسخة الشراء المحفوظة في الجوال
+  if (SUB_ENDED.test(String(c.planWhy || ''))) { subEnded(String(c.planWhy)); return; }
   if (planMismatchTries++ < 1) { setTimeout(function(){ refreshCredits(true); }, 4000); return; }
   var w = String(c.planWhy || ''), msg = PLAN_WHY[w] || PLAN_WHY[w.split(':')[0]] || 'اشتراكك ظاهر في Google Play لكنه لم يُفعَّل على الخادم بعد (' + (w || 'سبب غير معروف') + '). اضغط «استعادة المشتريات».';
   toast(msg, 'err');
   reportErr('planMismatch', new Error('local=' + local + ' server=free why=' + w));
 }
+var SUB_ENDED = /^state:SUBSCRIPTION_STATE_(EXPIRED|REVOKED|ON_HOLD|PAUSED)$/;
+function subEnded(why){
+  var tok = (S.profile && S.profile.planToken) || '', hold = /ON_HOLD|PAUSED/.test(why);
+  var patch = { plan: 'free', planUntil: 0, planEndedToken: tok, planEndedWhy: why };
+  Object.assign(S.profile, patch); saveProfile(patch); updatePlan();
+  try { var k = 'bsubend_' + tok.slice(-16); if (localStorage.getItem(k)) return; localStorage.setItem(k, '1'); } catch(e){}
+  var sh = document.getElementById('subend-modal');
+  if (!sh) { sh = document.createElement('div'); sh.className = 'modal-bg'; sh.id = 'subend-modal'; sh.style.zIndex = 470; sh.addEventListener('click', function(e){ if (e.target === sh) closeModal('subend-modal'); }); document.body.appendChild(sh); }
+  var P = PLANS[(S.profile && S.profile.planProduct || '').replace('banee_', '')] || PLANS.key;
+  sh.innerHTML = '<div class="modal-sheet se-sheet"><div class="mhandle"></div><div class="se-ico' + (hold ? ' hold' : '') + '"><svg class="i"><use href="#i-' + (hold ? 'clock' : 'crown') + '"/></svg></div>' +
+    '<h3>' + (hold ? 'تجديد اشتراكك متوقف' : 'انتهى اشتراكك') + '</h3>' +
+    '<p>' + (hold ? 'Google Play ما قدر يجدّد اشتراك «' + esc(P.name) + '». حدّث وسيلة الدفع في Google Play ويرجع اشتراكك تلقائياً.' : 'Google Play يقول إن اشتراك «' + esc(P.name) + '» انتهى، فرجع حسابك للخطة المجانية.') + '</p>' +
+    '<div class="se-safe"><svg class="i"><use href="#i-shield"/></svg>مشاريعك ونقاطك الإضافية محفوظة كما هي.</div>' +
+    (hold ? '<button class="btn btn-primary" onclick="Billing.manage()"><svg class="i i-sm"><use href="#i-wallet"/></svg>حدّث الدفع في Google Play</button>'
+          : '<button class="btn btn-primary" onclick="closeModal(\'subend-modal\');openUpgrade()"><svg class="i i-sm"><use href="#i-crown"/></svg>اشترك من جديد</button>') +
+    '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'subend-modal\');Billing.restore();setTimeout(function(){ refreshCredits(true); }, 3000)">اشتركت من جديد؟ استعادة اشتراكي</button>' +
+    '<button class="link-btn se-later" onclick="closeModal(\'subend-modal\')">لاحقاً</button></div>';
+  openModal('subend-modal');
+}
 function setCredits(c){
   if (!c) return;
+  // الخادم أكّد اشتراكاً مدفوعاً من جديد (تجدد أو استعاد): نمسح علامة الانتهاء ونعيد المزامنة
+  if (c.plan && c.plan !== 'free' && S.profile && S.profile.planEndedToken) { var cl = { planEndedToken: '', planEndedWhy: '' }; Object.assign(S.profile, cl); saveProfile(cl); setTimeout(function(){ Billing.sync(); }, 500); }
   var wasSub = paidUser();
   if (S.credits && S.credits.at && c.at && c.at < S.credits.at) return; // رد قديم وصل متأخراً
   S.credits = c;

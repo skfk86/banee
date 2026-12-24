@@ -12,6 +12,10 @@ let n = 0;
 async function newPage(b, init) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1.5, locale: 'ar' });
   await ctx.route(/gstatic\.com\/firebasejs|\/vendor\/firebase\//, r => r.abort());
+  await ctx.route(/workers\.dev\/providers/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, auto: 'gemini', providers: [
+    { id: 'gemini', name: 'Gemini Flash', by: 'Google', color: '#4285F4', tags: ['سريع', 'يرى الصور'], vision: true, limits: 'حتى ١٥٠٠ طلب يومياً' },
+    { id: 'gemma', name: 'Gemma', by: 'Google', color: '#34A853', tags: ['احتياطي'], limits: 'حصة مشتركة' },
+    { id: 'groq', name: 'Llama على Groq', by: 'Groq', color: '#F55036', tags: ['سريع جداً'], limits: 'حدود بالدقيقة' } ] }) }));
   await ctx.route(/googleapis|google-analytics|googlesyndication|doubleclick|workers\.dev|script\.google\.com/, r => r.abort());
   await ctx.addInitScript(init || (() => {}));
   const p = await ctx.newPage();
@@ -175,7 +179,7 @@ function readyApp(status) {
   await run(p, () => { document.getElementById('studio').hidden = true; document.body.classList.remove('in-studio'); goTo('prof'); });
   // ٨) النوافذ الباقية
   const modals = [['skills', () => openSkills('skills')], ['plugins', () => openSkills('plugins')], ['mcp', () => openMcp()], ['own-key', () => openKeyModal()],
-    ['engines', () => openModal('eng-modal')], ['referrals', () => openModal('ref-modal')], ['help', () => openModal('help-modal')], ['more', () => openModal('more-modal')], ['delete-account', () => openModal('del-modal')]];
+    ['engines', () => openEngine()], ['referrals', () => openRef()], ['help', () => openModal('help-modal')], ['more', () => openModal('more-modal')], ['delete-account', () => deleteAccountAsk()]];
   for (const [name, fn] of modals) { await closeAll(p); await run(p, fn); await p.waitForTimeout(700); await shot(p, 'modal-' + name); }
   await closeAll(p);
   // ٩) انقطاع الإنترنت أثناء الاستخدام

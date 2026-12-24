@@ -146,9 +146,13 @@ function readyApp(status) {
   await run(p, () => openUpgrade()); await p.waitForTimeout(700); await shot(p, 'plans-pro', 'الخطط والمستخدم مشترك');
   await run(p, () => { const m = document.querySelector('#upg-modal .modal, #upg-modal > div'); if (m) m.scrollTop = 99999; }); await p.waitForTimeout(400); await shot(p, 'plans-pro-bottom', 'أسفل الخطط للمشترك');
   await closeAll(p);
+  // ٤ب) قرب الانتهاء والتجديد مقفول
+  await run(p, () => { SIM.credits = Object.assign({}, SIM.credits, { until: Date.now() + 2 * 864e5, renew: false }); refreshCredits(true); });
+  await p.waitForTimeout(800); await run(p, () => goTo('build')); await shot(p, 'pro-expiring', 'اشتراك ينتهي بعد يومين والتجديد مقفول');
   // ٥) انتهاء الاشتراك (الخادم رجّعه مجاني)
-  await run(p, () => { SIM.credits = Object.assign({}, SIM.credits, { plan: 'free', cycle: '', allowance: 250, used: 0, remaining: 250, adsLeft: 10, refillAt: Date.now() + 3 * 3600e3 }); refreshCredits(true); });
-  await p.waitForTimeout(900); await shot(p, 'profile-expired', 'بعد انتهاء الاشتراك');
+  await run(p, () => { SIM.credits = Object.assign({}, SIM.credits, { until: 0, renew: true, plan: 'free', cycle: '', allowance: 250, used: 0, remaining: 250, adsLeft: 10, refillAt: Date.now() + 3 * 3600e3 }); refreshCredits(true); });
+  await p.waitForTimeout(900); await run(p, () => goTo('build')); await p.waitForTimeout(400); await shot(p, 'home-expired', 'الرئيسية بعد انتهاء الاشتراك');
+  await run(p, () => goTo('prof')); await p.waitForTimeout(400); await shot(p, 'profile-expired', 'بعد انتهاء الاشتراك');
   await run(p, () => goTo('apps')); await p.waitForTimeout(500); await shot(p, 'apps-after-expiry', 'تطبيقاتي بعد انتهاء الاشتراك (المزامنة)');
 
   // ٦) الاستوديو
@@ -171,10 +175,15 @@ function readyApp(status) {
   await run(p, () => closeModal('play-modal'));
   await run(p, () => { SIM.playEmail = 'publisher@my-app.iam.gserviceaccount.com'; S.playEmail = SIM.playEmail; }); 
   await run(p, () => playPublishGo('internal')); await p.waitForTimeout(800); await toSt(); await shot(p, 'publish-blocked-key', 'محاولة نشر قبل نسخ المفتاح');
-  await run(p, () => keySkip()); await run(p, () => { SIM.publish = 'missing'; playPublishGo('internal'); }); await p.waitForTimeout(1200);
-  await toSt(); await shot(p, 'publish-first-time-error', 'أول نشر: التطبيق غير موجود في Play Console');
+  await run(p, () => keySkip()); await run(p, () => playPublishGo('internal')); await p.waitForTimeout(1200);
+  await toSt(); await shot(p, 'publish-first-guide', 'أول نشر: خطوة الرفع اليدوي قبل المحاولة');
+  await run(p, () => playFirstDone()); await p.waitForTimeout(600); await toSt(); await shot(p, 'publish-first-ack', 'بعد «رفعت أول نسخة»');
+  await run(p, () => { SIM.publish = 'missing'; playPublishGo('internal'); }); await p.waitForTimeout(1200);
+  await toSt(); await shot(p, 'publish-first-time-error', 'لو قال رفع وما رفع: الخطأ ويرجع الدليل');
+  await run(p, () => playFirstDone());
   await run(p, () => { SIM.publish = 'draft'; playPublishGo('internal'); }); await p.waitForTimeout(1200); await toSt(); await shot(p, 'publish-draft', 'رُفع كمسودة');
-  await run(p, () => { SIM.publish = 'ok'; playPublishGo('production'); }); await p.waitForTimeout(1200); await toSt(); await shot(p, 'publish-ok', 'رُفع للإنتاج');
+  await run(p, () => { SIM.publish = 'ok'; playPublishGo('production'); }); await p.waitForTimeout(800); await toSt(); await shot(p, 'publish-prod-confirm', 'تأكيد قبل النشر للإنتاج');
+  await run(p, () => playPublishGo('production', true)); await p.waitForTimeout(1200); await toSt(); await shot(p, 'publish-ok', 'رُفع للإنتاج بعد التأكيد');
   await closeAll(p);
   await run(p, () => { document.getElementById('studio').hidden = true; document.body.classList.remove('in-studio'); goTo('prof'); });
   // ٨) النوافذ الباقية

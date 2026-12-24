@@ -5,7 +5,7 @@ import { loadState, creditsView, planPoints, addBonus } from './credits.js';
 import { legacyCall } from './legacy.js';
 import { googleToken, serverSA, parseSA, SCOPE } from './google.js';
 import { playGet } from './play.js';
-import { sha256hex, md5hex, utcDay, nowIso, memGet, memPut } from './util.js';
+import { sha256hex, md5hex, utcDay, nowIso, memGet, memPut, sealSecret, openSecret, isSealed } from './util.js';
 
 const E = (code, message, extra) => ({ ok: false, error: { code, message }, ...(extra || {}) });
 const ID20 = /^[a-zA-Z0-9]{20}$/, PKG = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
@@ -249,7 +249,7 @@ export async function playLink(env, user, req) {
   const tok = await googleToken(env, sa, SCOPE.play);
   if (!tok) return E('bad_key', 'رفضت Google هذا المفتاح. تأكد أنه حديث ولم يُحذف من Google Cloud');
   await env.DB.prepare('INSERT INTO play_links (uid, email, sa, at) VALUES (?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET email = excluded.email, sa = excluded.sa, at = excluded.at')
-    .bind(user.uid, sa.client_email, JSON.stringify({ client_email: sa.client_email, private_key: sa.private_key }), nowIso()).run();
+    .bind(user.uid, sa.client_email, await sealSecret(env, JSON.stringify({ client_email: sa.client_email, private_key: sa.private_key })), nowIso()).run();
   return { ok: true, email: sa.client_email };
 }
 export async function playLinkRow(env, uid) { return env.DB.prepare('SELECT email, sa FROM play_links WHERE uid = ?').bind(uid).first(); }
@@ -268,7 +268,11 @@ export async function playPublish(env, cfg, user, req, link) {
   if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح');
   const rel = await gh(env, cfg, '/releases/tags/apk-' + id), asset = rel.json && (rel.json.assets || []).filter(x => x.name === 'app.aab')[0];
   if (!asset) return E('no_aab', 'لم نجد ملف AAB لهذا البناء، ابنِ حزمة Google Play أولاً');
-  const sa = JSON.parse(link.sa), tok = await googleToken(env, sa, SCOPE.play);
+  let sa;
+  try { sa = JSON.parse(await openSecret(env, link.sa)); } catch (e) { return E('bad_key', 'مفتاح الربط لم يعد صالحاً، اربط حسابك من جديد'); }
+  // مفتاح قديم محفوظ بلا تشفير: نشفّره الآن ما دام السر موجوداً
+  if (!isSealed(link.sa) && env.PLAY_ENC_KEY) { const sealed = await sealSecret(env, link.sa); if (isSealed(sealed)) await env.DB.prepare('UPDATE play_links SET sa = ? WHERE uid = ?').bind(sealed, user.uid).run(); }
+  const tok = await googleToken(env, sa, SCOPE.play);
   if (!tok) return E('bad_key', 'مفتاح الربط لم يعد صالحاً، اربط حسابك من جديد');
   const aab = await fetch(asset.browser_download_url, { headers: { 'User-Agent': 'banee-edge' } }).catch(() => null);
   if (!aab || aab.status !== 200) return E('server', 'تعذّر جلب ملف AAB');

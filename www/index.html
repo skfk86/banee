@@ -5829,7 +5829,14 @@ function newSteps(){ return STEP_DEFS.map(function(d){ return { ic: d[0], label:
 function proxyMode(){ return !!(PROXY_URL && CLOUD && FB && FB.auth && FB.auth.currentUser); }
 function localKey(){ try { return localStorage.getItem('bgkey') || ''; } catch(e){ return ''; } }
 // مفتاح المستخدم الخاص: للمشتركين فقط. بلا نقاط ولا حدود، والطلب يذهب من الجهاز إلى Google مباشرة
-function paidUser(){ return (S.credits && S.credits.plan && S.credits.plan !== 'free') || curPlan() !== 'free'; }
+// المشترك = ما يقوله الخادم بعد تحققه من Google Play (S.credits.plan)، لا خانة plan في ملف المستخدم (يقدر يعدّلها بنفسه).
+// قبل وصول رد الخادم نستخدم آخر خطة أكدها الخادم لنفس الحساب (حتى ٣ أيام)، وبدون خادم أصلاً (وضع محلي) نرجع لملف المستخدم.
+function srvPlanCache(){ try { var c = JSON.parse(localStorage.getItem('bsrvplan') || 'null'); if (c && S.user && c.uid === S.user.uid && Date.now() - c.at < 3 * 864e5) return c.p; } catch(e){} return ''; }
+function paidUser(){
+  if (S.credits && S.credits.plan) return S.credits.plan !== 'free';
+  var c = srvPlanCache(); if (c) return c !== 'free';
+  return !proxyMode() && !PROXY_URL && curPlan() !== 'free';
+}
 // المشترك يختار محرّك البناء: مفتاحه الخاص (بلا نقاط) أو المفتاح العام لبانِي (بالنقاط، برصيد المشترك المضاعف)
 function keyMode(){ try { return localStorage.getItem('bkmode') === 'shared' ? 'shared' : 'own'; } catch(e){ return 'own'; } }
 function setKeyMode(m){ try { localStorage.setItem('bkmode', m === 'shared' ? 'shared' : 'own'); } catch(e){} keyItemSync(); if (S.credits) { var c0 = S.credits; S.credits = null; setCredits(c0); } updatePlan(); try { renderEngine(); } catch(e){}
@@ -6007,6 +6014,7 @@ function setCredits(c){
   var wasSub = paidUser();
   if (S.credits && S.credits.at && c.at && c.at < S.credits.at) return; // رد قديم وصل متأخراً
   S.credits = c;
+  try { if (c.plan && S.user) localStorage.setItem('bsrvplan', JSON.stringify({ uid: S.user.uid, p: c.plan, at: Date.now() })); } catch(e){}
   try { keyItemSync(); } catch(e){}
   try { planMismatch(c); } catch(e){}
   try { if (!wasSub && paidUser()) cloudPull(); syncPillRender(); } catch(e){}

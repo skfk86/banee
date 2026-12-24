@@ -287,3 +287,10 @@ test('providers: everything out for the day gives the free-server message', asyn
   assert.ok(r.error.retryAt > Date.now(), 'tells the app when the free quota comes back, so the build can wait in the queue');
   mock.state.mode = 'ok';
 });
+
+test('anonymous account gets no free points (stops farming free AI with many anonymous accounts)', async () => {
+  const r = await post(askBody('anon1'));
+  assert.equal(r.ok, false); assert.equal(r.error.code, 'anon');
+  const named = await post({ op: 'balance', idToken: tok('henry') });
+  assert.equal(named.ok, true); assert.ok(named.credits.remaining > 0, 'a signed-in account still gets its free points');
+});

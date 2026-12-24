@@ -5835,7 +5835,6 @@ function getKey(){ if (ownKeyOn()) return localKey(); if (proxyMode()) return 'P
 // القائمة وحالتها الحيّة من الخادم (GET /providers)، ونسخة محفوظة للعرض الفوري وعند انقطاع الشبكة
 var ENG_STATIC = [
   { id: 'gemini', name: 'Gemini', by: 'Google', color: '#4285F4', tags: ['best'], vision: true, limits: { day: 'حوالي ٥٠٠ طلب يومياً' } },
-  { id: 'nvidia', name: 'NVIDIA', by: 'نماذج مفتوحة قوية', color: '#76B900', tags: ['big'], limits: { day: 'بلا حد يومي معلن، وشروطه للتجربة والتطوير' } },
   { id: 'groq', name: 'Groq', by: 'سرعة عالية', color: '#F55036', tags: ['fast'], limits: { day: 'حوالي ١٠٠ طلب يومياً لكل نموذج' } },
   { id: 'openrouter', name: 'OpenRouter', by: 'نماذج مجانية متعددة', color: '#6467F2', tags: [], limits: { day: '٥٠ طلباً يومياً' } },
   { id: 'gemma', name: 'Gemma', by: 'نموذج Google المفتوح', color: '#1A73E8', tags: ['big'], vision: true, limits: { day: 'حوالي ١٤٬٤٠٠ طلب يومياً' } },

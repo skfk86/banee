@@ -3,7 +3,7 @@
 // الطلب يصل بصيغة Gemini (contents/systemInstruction/generationConfig) ويرجع بنفس الصيغة، فالتطبيق لا يتغير.
 // المفاتيح أسرار في Cloudflare (لا تُكتب هنا). المزوّد بلا مفتاح يُتخطى ولا يظهر في التطبيق.
 // أسماء النماذج: القائمة هنا افتراضية، والخادم يسأل المزوّد عن نماذجه المتاحة (GET /models) ويختار حسب pref،
-// ويمكن تغيير أي شيء بلا نشر عبر KV: {"PROVIDERS": {"groq": {"models": ["..."]}, "nvidia": {"off": true}}}
+// ويمكن تغيير أي شيء بلا نشر عبر KV: {"PROVIDERS": {"groq": {"models": ["..."]}, "groq": {"off": true}}}
 import { memGet, memPut, nowIso } from './util.js';
 
 // limits: للعرض في التطبيق فقط (الأرقام من صفحات المزوّدين، ديسمبر 2026، وقد تتغير)
@@ -20,12 +20,6 @@ export const PROVIDERS = [
     base: 'https://api.groq.com/openai/v1', models: ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'], pref: ['gpt-oss-120b', 'qwen3', 'kimi', 'gpt-oss-20b'],
     json: true, maxOut: 8000, maxIn: 7000,
     tags: ['fast'], limits: { day: 'حوالي ١٠٠ طلب يومياً لكل نموذج', minute: '١٠ في الدقيقة' }
-  },
-  {
-    id: 'nvidia', name: 'NVIDIA', by: 'نماذج مفتوحة قوية', color: '#76B900', kind: 'openai', key: 'NVIDIA_KEY',
-    base: 'https://integrate.api.nvidia.com/v1', models: ['qwen/qwen3-coder-480b-a35b-instruct', 'openai/gpt-oss-120b'], pref: ['qwen3-coder', 'gpt-oss-120b', 'kimi', 'deepseek', 'qwen3'],
-    json: true, maxOut: 12000, maxIn: 100000,
-    tags: ['big'], limits: { day: 'بلا حد يومي معلن، وشروطه للتجربة والتطوير', minute: '٤٠ في الدقيقة' }
   },
   {
     id: 'openrouter', name: 'OpenRouter', by: 'نماذج مجانية متعددة', color: '#6467F2', kind: 'openai', key: 'OPENROUTER_KEY',
@@ -48,7 +42,7 @@ export const PROVIDERS = [
 ];
 
 // ترتيب «تلقائي»: الأذكى أولاً، ثم الأكبر حصة، والأصغر حصة في الآخر
-export const AUTO_ORDER = ['gemini', 'nvidia', 'groq', 'openrouter', 'gemma', 'workersai'];
+export const AUTO_ORDER = ['gemini', 'groq', 'openrouter', 'gemma', 'workersai'];
 
 // يدمج تعديلات KV فوق القائمة الافتراضية
 export function providerList(cfg) {

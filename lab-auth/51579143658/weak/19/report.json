@@ -1,0 +1,226 @@
+{
+  "status": "ready",
+  "error": "",
+  "name": "تطبيق المزارعين",
+  "steps": [
+    "done · هوية «حصاد الأرض» · الخطة: ٥ شاشات · ٦ مجموعات · ١٥ عنصر محتوى",
+    "done · المحتوى: ١٥ عنصر مكتوب كاملاً",
+    "done · الهيكل جاهز: التنقّل، البيانات، الدخول، التصميم",
+    "done · ٥ شاشات مكتوبة",
+    "done · جُرّبت كل الشاشات وأُصلحت ٦، لا أخطاء · رحلات المستخدم: ٢ من ٢ تعمل كاملة · المراجعة: أُصلحت ١ من ١ · طلباتك: ٨ من ٨ منفّذة · التصميم: ٦ من ١٠ (حُسّنت ٥ شاشات)",
+    "done · جاهز للمعاينة والتحميل"
+  ],
+  "runtime": {
+    "home": [],
+    "product_detail": [],
+    "farmer_crops": [],
+    "cart": [],
+    "orders": []
+  },
+  "flows": [
+    "شراء محصول (10 خطوات)",
+    "إضافة وإدارة محصول (12 خطوات)"
+  ],
+  "flowSteps": [
+    {
+      "flow": "شراء محصول",
+      "steps": [
+        {
+          "role": "merchant"
+        },
+        {
+          "go": "/"
+        },
+        {
+          "expect": "المحاصيل المتاحة"
+        },
+        {
+          "click": "[data-act=details][data-id=products-1]"
+        },
+        {
+          "click": "[data-act=add-to-cart]"
+        },
+        {
+          "fill": {
+            "#order-address": "الخرطوم، شارع الجامعة"
+          }
+        },
+        {
+          "fill": {
+            "#order-phone": "0912345678"
+          }
+        },
+        {
+          "click": "[data-act=submit-order]"
+        },
+        {
+          "expect": "إدارة ومتابعة الطلبات"
+        },
+        {
+          "expectDb": {
+            "col": "orders",
+            "min": 1
+          }
+        }
+      ]
+    },
+    {
+      "flow": "إضافة وإدارة محصول",
+      "steps": [
+        {
+          "role": "farmer"
+        },
+        {
+          "go": "/farmer/crops"
+        },
+        {
+          "expect": "إدارة المحاصيل والإنتاج"
+        },
+        {
+          "click": "[data-act=add-crop]"
+        },
+        {
+          "fill": {
+            "[name=title]": "طماطم عضوية جديدة"
+          }
+        },
+        {
+          "fill": {
+            "[name=price]": "500"
+          }
+        },
+        {
+          "fill": {
+            "[name=unit]": "كجم"
+          }
+        },
+        {
+          "fill": {
+            "[name=stock]": "200"
+          }
+        },
+        {
+          "click": "text:حفظ وإضافة المحصول"
+        },
+        {
+          "go": "/orders"
+        },
+        {
+          "click": "[data-act=accept]"
+        },
+        {
+          "expectDb": {
+            "col": "orders",
+            "min": 1
+          }
+        }
+      ]
+    }
+  ],
+  "reviewIssues": {
+    "home": [],
+    "product_detail": [
+      "مراجعة: زر التواصل عبر الواتساب في شاشة تفاصيل المحصول يفتقر إلى تمرير قيمة رقم الهاتف الحقيقي (data-phone=\"\")، الإصلاح: تعبئة الخاصية بقيمة رقم هاتف المزارع مثل data-phone=\"${UI.esc(product.phone)}\"."
+    ],
+    "farmer_crops": [],
+    "cart": [],
+    "orders": []
+  },
+  "spec": false,
+  "specFallback": [],
+  "flowErr": "",
+  "agent": {
+    "ran": false,
+    "fixed": 0,
+    "steps": 0,
+    "log": []
+  },
+  "fixErrors": [],
+  "review": {
+    "found": 1,
+    "fixed": 1
+  },
+  "screens": [
+    {
+      "id": "home",
+      "route": "/",
+      "roles": [
+        "merchant",
+        "farmer"
+      ],
+      "bytes": 10733
+    },
+    {
+      "id": "product_detail",
+      "route": "/product/:id",
+      "roles": [
+        "merchant",
+        "farmer"
+      ],
+      "bytes": 9055
+    },
+    {
+      "id": "farmer_crops",
+      "route": "/farmer/crops",
+      "roles": [
+        "farmer"
+      ],
+      "bytes": 10298
+    },
+    {
+      "id": "cart",
+      "route": "/cart",
+      "roles": [
+        "merchant"
+      ],
+      "bytes": 9422
+    },
+    {
+      "id": "orders",
+      "route": "/orders",
+      "roles": [
+        "merchant",
+        "farmer"
+      ],
+      "bytes": 11632
+    }
+  ],
+  "kind": {
+    "auth": true,
+    "roles": 2,
+    "usesNet": true,
+    "netHosts": [
+      "api.open-meteo.com",
+      "images.unsplash.com"
+    ],
+    "usesDB": true,
+    "needsData": true,
+    "screens": 5
+  },
+  "live": {
+    "calls": 1,
+    "ok": 1,
+    "fail": 0,
+    "urls": [
+      "https://api.open-meteo.com/v1/forecast?latitude=15.6&longitude=32.5&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=auto"
+    ],
+    "errScreens": [],
+    "pageErrors": []
+  },
+  "design": {
+    "model": "gemini-2.5-flash",
+    "score": null,
+    "min": null,
+    "screens": {}
+  },
+  "alt": {
+    "in": 212717,
+    "out": 63861,
+    "calls": 36,
+    "fallback": 0,
+    "r429": 3,
+    "byModel": {
+      "gemini-flash-lite-latest": 36
+    }
+  }
+}

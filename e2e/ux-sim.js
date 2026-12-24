@@ -140,8 +140,8 @@ function readyApp(status) {
   await closeAll(p);
 
   // ٤) بداية الاشتراك (الخادم أكّد خطة محترف)
-  await run(p, () => { SIM.credits = { plan: 'pro', cycle: 'month', allowance: 8500, used: 300, bonus: 0, remaining: 8200, adsLeft: 0, adPoints: 15, refillAt: 0, at: Date.now() }; SIM.ask = 'free_day'; refreshCredits(true); });
-  await p.waitForTimeout(900); await run(p, () => goTo('build')); await shot(p, 'home-pro', 'بعد ما الخادم أكّد اشتراك «محترف»');
+  await run(p, () => { SIM.credits = { plan: 'key', cycle: 'month', allowance: 750, used: 50, bonus: 0, remaining: 700, adsLeft: 0, adPoints: 15, refillAt: 0, at: Date.now() }; SIM.ask = 'free_day'; refreshCredits(true); });
+  await p.waitForTimeout(900); await run(p, () => goTo('build')); await shot(p, 'home-pro', 'بعد ما الخادم أكّد اشتراك «مفتاحك الخاص»');
   await run(p, () => goTo('prof')); await p.waitForTimeout(500); await shot(p, 'profile-pro', 'الحساب للمشترك');
   await run(p, () => openUpgrade()); await p.waitForTimeout(700); await shot(p, 'plans-pro', 'الخطط والمستخدم مشترك');
   await run(p, () => { const m = document.querySelector('#upg-modal .modal, #upg-modal > div'); if (m) m.scrollTop = 99999; }); await p.waitForTimeout(400); await shot(p, 'plans-pro-bottom', 'أسفل الخطط للمشترك');

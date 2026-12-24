@@ -198,3 +198,27 @@ test('a subscription the server cannot activate is logged with its reason', asyn
   const log = d1("SELECT role FROM usage_log WHERE uid = 'olga' AND model = 'PLAN_CHECK'");
   assert.equal(log[0].role, 'state:SUBSCRIPTION_STATE_EXPIRED');
 });
+
+test('cancelled subscription stays paid until expiry, and the app is told it will not renew', async () => {
+  const t = subscribe('cara', { days: 2 });
+  mock.state.subs[t].subscriptionState = 'SUBSCRIPTION_STATE_CANCELED';
+  const r = await bal('cara', t);
+  assert.equal(r.ok, true);
+  assert.equal(r.credits.plan, 'key');
+  assert.equal(r.credits.renew, false);
+  assert.ok(r.credits.until > Date.now() && r.credits.until < Date.now() + 3 * DAY);
+  // بعد تاريخ الانتهاء: يرجع مجاني
+  mock.state.subs[t].lineItems[0].expiryTime = new Date(Date.now() - DAY).toISOString();
+  const r2 = await bal('cara', t);
+  assert.equal(r2.credits.plan, 'free');
+  assert.equal(r2.credits.until, 0);
+});
+
+test('active auto-renewing subscription reports renew=true with its expiry', async () => {
+  const t = subscribe('dina', { days: 20 });
+  mock.state.subs[t].lineItems[0].autoRenewingPlan = { autoRenewEnabled: true };
+  const r = await bal('dina', t);
+  assert.equal(r.credits.plan, 'key');
+  assert.equal(r.credits.renew, true);
+  assert.ok(r.credits.until > Date.now() + 19 * DAY);
+});

@@ -1,9 +1,9 @@
 // الرصيد: نفس منطق loadState / creditsView / chargeAndReturn في Code.gs، لكن على D1 بعبارات ذرّية بدل القفل
 import { PLANS } from './config.js';
 import { userPlan } from './play.js';
-import { utcDay, nowIso } from './util.js';
+import { utcDay, nowIso, memGet, memPut } from './util.js';
 import { legacyPlan } from './legacy.js';
-import { serverSA } from './google.js';
+import { serverSA, setPlanClaim } from './google.js';
 import { refQualify, yearlyWelcome } from './referrals.js';
 
 // نافذة تجديد نقاط المجاني: كل ٤ ساعات بتوقيت UTC+3 (مطابقة لـ freeWindow في Code.gs)
@@ -57,6 +57,14 @@ export async function loadState(env, cfg, user) {
   if ((changed || fresh) && plan.why === 'ok' && plan.name !== 'free') {
     await refQualify(env, cfg, user, plan);
     if (plan.yearly) { const b = await yearlyWelcome(env, cfg, user, plan); if (b) s = { ...s, bonus: b.bonus }; }
+  }
+  // علامة الخطة في توكن Firebase: لو التوكن اللي جانا فيه خطة غير اللي أكدناها، نحدّثها (التطبيق بيجدد توكنه بعدها).
+  // grace/unchecked ما بنغيّر بيهم العلامة، عشان عطل مؤقت عند Google ما يقفل مزامنة مشترك حقيقي
+  const want = plan.name === 'free' || plan.why === 'ok' ? plan.name : null;
+  if (want && user.idToken && (user.claimPlan || 'free') !== want && !memGet('claim:' + user.uid + ':' + want)) {
+    memPut('claim:' + user.uid + ':' + want, 1, 3600);
+    const c = await setPlanClaim(env, user.uid, want).catch(() => ({ ok: false, why: 'err' }));
+    if (!c.ok && c.why !== 'no_sa') await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'CLAIM_FAIL', String(c.why).slice(0, 40)).run().catch(() => {});
   }
   s.plan = plan.name; s.planWhy = plan.why || '';
   s.cycle = plan.name === 'free' ? '' : plan.yearly ? 'year' : 'month';

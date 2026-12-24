@@ -5831,6 +5831,17 @@ function localKey(){ try { return localStorage.getItem('bgkey') || ''; } catch(e
 // مفتاح المستخدم الخاص: للمشتركين فقط. بلا نقاط ولا حدود، والطلب يذهب من الجهاز إلى Google مباشرة
 // المشترك = ما يقوله الخادم بعد تحققه من Google Play (S.credits.plan)، لا خانة plan في ملف المستخدم (يقدر يعدّلها بنفسه).
 // قبل وصول رد الخادم نستخدم آخر خطة أكدها الخادم لنفس الحساب (حتى ٣ أيام)، وبدون خادم أصلاً (وضع محلي) نرجع لملف المستخدم.
+// الخادم بيكتب الخطة المؤكدة في توكن Firebase (custom claim)، وقواعد Firestore بتسمح بالمزامنة السحابية للمشترك بيها.
+// لو التوكن عندنا لسه بالخطة القديمة نجدده مرة (بعد ثواني، عشان الخادم يكون حدّثها)، بحد مرة كل ١٠ دقائق
+var CLAIM_AT = 0;
+function planClaimSync(plan){
+  if (!plan || !CLOUD || !FB || !FB.auth || !FB.auth.currentUser || Date.now() - CLAIM_AT < 600000) return;
+  FB.auth.currentUser.getIdTokenResult().then(function(r){
+    if (((r && r.claims && r.claims.plan) || 'free') === plan) return;
+    CLAIM_AT = Date.now();
+    setTimeout(function(){ FB.auth.currentUser && FB.auth.currentUser.getIdToken(true).then(function(){ if (paidUser()) cloudPull(); }).catch(function(){}); }, 3000);
+  }).catch(function(){});
+}
 function srvPlanCache(){ try { var c = JSON.parse(localStorage.getItem('bsrvplan') || 'null'); if (c && S.user && c.uid === S.user.uid && Date.now() - c.at < 3 * 864e5) return c.p; } catch(e){} return ''; }
 function paidUser(){
   if (S.credits && S.credits.plan) return S.credits.plan !== 'free';
@@ -6015,6 +6026,7 @@ function setCredits(c){
   if (S.credits && S.credits.at && c.at && c.at < S.credits.at) return; // رد قديم وصل متأخراً
   S.credits = c;
   try { if (c.plan && S.user) localStorage.setItem('bsrvplan', JSON.stringify({ uid: S.user.uid, p: c.plan, at: Date.now() })); } catch(e){}
+  try { planClaimSync(c.plan); } catch(e){}
   try { keyItemSync(); } catch(e){}
   try { planMismatch(c); } catch(e){}
   try { if (!wasSub && paidUser()) cloudPull(); syncPillRender(); } catch(e){}

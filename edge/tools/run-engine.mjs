@@ -8,7 +8,8 @@ import { createHash } from 'node:crypto';
 const [mode = 'record', dir = 'engine-out'] = process.argv.slice(2);
 mkdirSync(dir, { recursive: true });
 const tapePath = dir + '/tape.json';
-const tape = mode === 'replay' ? JSON.parse(readFileSync(tapePath, 'utf8')) : {};
+const tape = mode === 'replay' ? (existsSync(tapePath) ? JSON.parse(readFileSync(tapePath, 'utf8')) : {}) : {};
+if (mode === 'replay' && !Object.keys(tape).length) { console.log('ما في تسجيل لإعادتو (البناء الحقيقي ما اكتمل)'); process.exit(0); }
 const KEYS = (process.env.GEMINI_KEYS || process.env.GEMINI_KEY || '').split(',').map(x => x.trim()).filter(Boolean);
 const DEAD = new Set(); // مفتاح:موديل انتهت حصتو اليوم
 const IDEA = process.env.IDEA || 'تطبيق متجر حلويات صغير: قائمة منتجات بالصور والأسعار، سلة، طلب توصيل، ومتابعة حالة الطلب، ولوحة لصاحب المتجر لإضافة المنتجات واستقبال الطلبات';

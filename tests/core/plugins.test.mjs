@@ -64,3 +64,29 @@ test('المفتاح السري يُرسل في الرأس المعلن ولا �
   assert.equal((await registry.run('plg_crm_add_lead', { name: 'علي' })).result, '{"name":"علي"}');
   assert.equal(hdr.Authorization, 'Bearer tok_123'); assert.doesNotMatch(JSON.stringify(pm.list()), /tok_123/);
 });
+
+test('كتالوج الإضافات بضغطة: كل إضافة صالحة، قراءة فقط، بمضيفات معلنة، وتُثبَّت بموافقة فقط', async () => {
+  const { PLUGIN_CATALOG, catalogManifest } = await import('../../www/core/plugins.js');
+  assert.ok(PLUGIN_CATALOG.length >= 6);
+  const ids = new Set();
+  for (const p of PLUGIN_CATALOG) {
+    assert.ok(!ids.has(p.id), 'معرّف مكرر ' + p.id); ids.add(p.id);
+    const m = catalogManifest(p.id);
+    assert.equal(m.ui, undefined);
+    assert.deepEqual(validateManifest(m), [], p.id);
+    assert.deepEqual(m.permissions.risks, ['read'], p.id);
+    for (const t of m.provides.tools) { assert.equal(t.http.method, 'GET'); assert.equal(t.risk, 'read'); assert.ok(t.description.length > 8); }
+    assert.ok(p.ui && p.ui.d && p.ui.c && p.ui.ini, p.id);
+  }
+  assert.equal(catalogManifest('nope'), null);
+  const store = memoryStore(), registry = createToolRegistry(), calls = [];
+  const fetch = async (url) => { calls.push(url); return { ok: true, status: 200, text: async () => '{"ok":1}' }; };
+  const pm = createPluginManager({ store, registry, fetch });
+  await assert.rejects(pm.install(JSON.stringify(catalogManifest('quran'))), /موافقة/);
+  await pm.install(JSON.stringify(catalogManifest('quran')), { approved: true, source: { type: 'catalog', id: 'quran' } });
+  const r = await registry.run('plg_quran_surah', { number: 36 });
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.equal(calls[0], 'https://api.alquran.cloud/v1/surah/36/quran-uthmani');
+  const r2 = await registry.run('plg_quran_search', { word: 'نور/../x' });
+  assert.ok(r2.ok); assert.ok(calls[1].startsWith('https://api.alquran.cloud/v1/search/'), calls[1]); assert.ok(!calls[1].includes('/../'));
+});

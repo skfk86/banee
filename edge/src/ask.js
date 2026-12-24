@@ -15,7 +15,7 @@ export async function ask(env, cfg, user, req, rawLen, t0) {
   if (v.remaining <= 0) return err('no_credits', MSG.noCredits, { credits: v });
   if (s.plan === 'free' && !(s.bonus > 0)) {
     if (await counter(env, 'free:total') >= cfg.FREE_BUDGET_USD) return err('free_ended', MSG.freeEnded, { credits: v });
-    if (await counter(env, 'freeday:' + day) >= cfg.FREE_DAILY_USD) return err('free_day', MSG.busyFree, { credits: v });
+    if (await counter(env, 'freeday:' + day) >= cfg.FREE_DAILY_USD) return { ok: false, error: { code: 'free_day', message: MSG.busyFree, retryAt: Date.parse(day + 'T00:00:00Z') + 864e5 }, credits: v };
   }
   if (!(await tickAbuse(env, cfg, user, s))) return err('blocked', MSG.blocked);
 
@@ -25,7 +25,7 @@ export async function ask(env, cfg, user, req, rawLen, t0) {
   if ((s.plan === 'free' || s.plan === 'key') && !cfg.GEMINI_ONLY) {
     const r = await routeAsk(env, cfg, req, rawLen, t0);
     if (!r.ok) {
-      if (r.code === 'free_day') return err('free_day', MSG.busyFree);
+      if (r.code === 'free_day') return { ok: false, error: { code: 'free_day', message: MSG.busyFree, retryAt: r.retryAt || 0 } };
       if (r.code === 'too_big') return err('too_big', MSG.tooBig);
       if (r.code === 'timeout') return err('timeout', MSG.timeout);
       if (r.code === 'server') return err('server', MSG.server);

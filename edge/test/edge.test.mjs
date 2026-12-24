@@ -284,5 +284,6 @@ test('providers: everything out for the day gives the free-server message', asyn
   mock.state.mode = 'dayquota';
   const r = await post(askBody('gina'));
   assert.equal(r.ok, false); assert.equal(r.error.code, 'free_day');
+  assert.ok(r.error.retryAt > Date.now(), 'tells the app when the free quota comes back, so the build can wait in the queue');
   mock.state.mode = 'ok';
 });

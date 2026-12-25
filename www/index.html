@@ -1183,6 +1183,17 @@
     @media (prefers-reduced-motion: reduce) { .eng-card, .eng-orb::before, .eng-dot { animation: none !important; opacity: 1; transform: none; } }
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(6,10,20,.55); backdrop-filter: blur(4px); z-index: 300; align-items: flex-end; justify-content: center; }
     .modal-bg.on { display: flex; }
+    #busy-modal .busy-hero { text-align: center; padding: 6px 4px 14px; }
+    #busy-modal .busy-orb { width: 64px; height: 64px; margin: 4px auto 12px; border-radius: 20px; display: grid; place-items: center; background: var(--warning-soft); color: var(--warning); animation: busyPulse 2.4s ease-in-out infinite; }
+    #busy-modal .busy-orb .i { width: 30px; height: 30px; }
+    #busy-modal h3 { font-size: 18px; font-weight: 800; margin-bottom: 6px; } #busy-modal .busy-hero p { font-size: 14px; color: var(--text2); line-height: 1.8; }
+    #busy-modal .busy-when { display: inline-flex; gap: 6px; align-items: center; margin-top: 10px; padding: 6px 12px; border-radius: 99px; background: var(--surface2); font-size: 13px; color: var(--text2); } #busy-modal .busy-when .i { width: 15px; height: 15px; }
+    .busy-opts { display: grid; gap: 10px; margin-bottom: 12px; }
+    .busy-opt { display: flex; gap: 12px; align-items: center; width: 100%; text-align: start; padding: 14px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; transition: transform .15s, border-color .15s; font: inherit; }
+    .busy-opt:active { transform: scale(.98); } .busy-opt.main { border-color: color-mix(in srgb, var(--primary) 45%, transparent); background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+    .busy-opt .bo-ic { width: 42px; height: 42px; flex-shrink: 0; border-radius: 13px; display: grid; place-items: center; background: var(--primary-soft, color-mix(in srgb, var(--primary) 14%, transparent)); color: var(--primary); }
+    .busy-opt b { display: block; font-size: 15px; } .busy-opt small { display: block; font-size: 12.5px; color: var(--text2); margin-top: 2px; line-height: 1.6; }
+    @keyframes busyPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
     .modal-sheet { background: var(--surface); border-radius: 22px 22px 0 0; padding: 12px 18px calc(20px + env(safe-area-inset-bottom, 0px)); width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; animation: slideUp .28s cubic-bezier(.2,.8,.2,1); }
     @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
     .mhandle { width: 36px; height: 4px; background: var(--border-strong); border-radius: 100px; margin: 0 auto 18px; }
@@ -2181,6 +2192,12 @@
 </div>
 
 <!-- UPGRADE MODAL -->
+<div class="modal-bg" id="busy-modal">
+  <div class="modal-sheet">
+    <div class="mhandle"></div>
+    <div id="busy-content"></div>
+  </div>
+</div>
 <div class="modal-bg" id="upg-modal">
   <div class="modal-sheet">
     <div class="mhandle"></div>
@@ -5255,7 +5272,7 @@ function askProxy(role, input, json, level){
         if (c === 'timeout' || c === 'server') throw { retry: true, msg: r.error.message };
         if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, wait: S.credits && S.credits.plan === 'free' && S.credits.refillAt ? S.credits.refillAt + 60000 : 0, short: 'رصيدك المجاني خلص', text: 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
         if (c === 'free_ended') { setTimeout(openUpgrade, 400); throw { fatal: true, text: r.error.message }; }
-        if (c === 'free_day') throw { fatal: true, wait: r.error.retryAt ? r.error.retryAt + 60000 : Date.now() + 30 * 60000, text: 'كل المحركات المجانية خلصت حصتها لليوم' };
+        if (c === 'free_day') { var fw = r.error.retryAt ? r.error.retryAt + 60000 : Date.now() + 30 * 60000; try { busyNotice('day', fw); } catch(e){} throw { fatal: true, wait: fw, text: 'كل المحركات المجانية خلصت حصتها لليوم' }; }
         throw { fatal: true, text: (r.error && r.error.message) || 'تعذّر الطلب' };
       }
       var c0 = r.data.candidates && r.data.candidates[0];
@@ -5266,6 +5283,7 @@ function askProxy(role, input, json, level){
     }, function(){ throw { retry: true, net: true }; })
     .catch(function(err){
       if (err.fatal) throw waitErr(err.text, err.wait, err.short);
+      if (attempt >= (err.swap && err.code !== 404 ? 14 : 5) && err.swap && !err.net && err.code !== 404) { try { busyNotice('now', Date.now() + 3 * 60000); } catch(e){} }
       if (attempt >= (err.swap && err.code !== 404 ? 14 : 5)) throw err.net ? new Error('الشبكة ضعيفة، اضغط متابعة لإكمال البناء من حيث توقف') : waitErr(arErr(err.code, err.msg || ''), err.swap ? Date.now() + 3 * 60000 : 0, 'كل المحركات المجانية مزدحمة هسع');
       attempt++;
       if (err.swap) mi = nextModel(mi, err.code);
@@ -6519,6 +6537,27 @@ function refreshCredits(force){
 }
 
 // ── طابور البناء: لما المحركات المجانية أو الرصيد يخلص، البناء ينتظر ويكمل براهو بدل ما يتوقف ──
+// ── ضغط على الخوادم المجانية: لما كل المفاتيح المجانية تصل حدها، رسالة واضحة فيها الحل بدل ما المستخدم يحتار ──
+var BUSY_AT = 0;
+function busyNotice(kind, at){
+  if (!PROXY_URL || ownKeyOn()) return;
+  if (Date.now() - BUSY_AT < 20 * 60000) return; // مرة واحدة كل ٢٠ دقيقة، عشان ما تبقى مزعجة
+  BUSY_AT = Date.now();
+  var paid = paidUser(), day = kind === 'day';
+  var opt = function(icon, title, sub, act, main){ return '<button class="busy-opt' + (main ? ' main' : '') + '" onclick="busyGo(\'' + act + '\')"><span class="bo-ic">' + ic(icon) + '</span><span><b>' + title + '</b><small>' + sub + '</small></span></button>'; };
+  document.getElementById('busy-content').innerHTML =
+    '<div class="busy-hero"><div class="busy-orb">' + ic('zap') + '</div>' +
+      '<h3>' + (day ? 'الخوادم المجانية وصلت حدها لليوم' : 'الخوادم المجانية عليها ضغط كبير الآن') + '</h3>' +
+      '<p>' + (day ? 'كل مفاتيح الذكاء المجانية استُهلكت اليوم بسبب كثرة الاستخدام.' : 'كل المحركات المجانية مشغولة بسبب كثرة الطلبات في نفس اللحظة.') + ' مشروعك محفوظ وما ضاع منه شيء.</p>' +
+      (at ? '<span class="busy-when">' + ic('clock') + 'بيكمل براهو ' + inTxt(at) + '</span>' : '') + '</div>' +
+    '<div class="busy-opts">' +
+      (paid ? '' : opt('crown', 'اشترك وابنِ بلا انتظار', 'رصيد أكبر، وتقدر تضيف مفتاحك الخاص فتبني فوراً بدون حدود', 'sub', true)) +
+      opt('key', 'أضف مفتاحك الخاص', paid ? 'مفتاح Gemini مجاني من Google في دقيقتين، وتبني فوراً بدون انتظار' : 'مفتاح Gemini مجاني من Google، يشتغل مع الاشتراك وما بيتأثر بالضغط', 'key', paid) +
+    '</div>' +
+    '<button class="btn btn-ghost" onclick="closeModal(\'busy-modal\')">' + (at ? 'أنتظر، يكمّل براهو' : 'حسناً') + '</button>';
+  openModal('busy-modal');
+}
+function busyGo(what){ closeModal('busy-modal'); if (what === 'sub') openUpgrade(); else openKeyModal(); }
 function waitErr(text, at, short){ var e = new Error(text); if (at) { e.wait = at; e.short = short || text; } return e; }
 function inTxt(at){
   var m = Math.max(1, Math.round(((at || 0) - Date.now()) / 60000)); if (!at || m <= 1) return 'خلال دقيقة';

@@ -2,7 +2,7 @@ PASS preview pane starts at top :: {"scroll":0,"gapBottom":9,"frameTop":57,"head
 PASS phone frame fits inside the pane (no outer scroll needed) :: {"scroll":0,"gapBottom":9,"frameTop":57,"headTop":0,"contain":true}
 PASS app header fully visible at frame top :: {"scroll":0,"gapBottom":9,"frameTop":57,"headTop":0,"contain":true}
 PASS scrolling the app does not drag the preview pane
-FAIL pane stays put after scrolling inside the app :: 517
+PASS pane stays put after scrolling inside the app :: 0
 PASS one-line button with min-height not flagged as wrapped
 PASS really wrapped narrow button is flagged
 PASS weather app gets a rich baseline (hourly, 7 days, charts) :: 

@@ -4471,7 +4471,7 @@ function openKeyModal(){
   document.getElementById('kmod').value = '';
   var n = document.getElementById('kmod-note');
   if (n) n.innerHTML = PROXY_URL && !paidUser() ? 'هذه الميزة للمشتركين. أرخص خطة: <b>مفتاحك الخاص</b> <bdi dir="ltr">' + esc(Billing.price('key')) + '</bdi> شهرياً، بلا نقاط ولا حد يومي. <button class="link-btn" onclick="closeModal(\'key-modal\');Billing.buy(\'key\')">اشترك</button>' : 'الطلبات تذهب من جهازك إلى المزوّد مباشرة، ولا يمر المفتاح على خوادم بانِي.';
-  if (n && PROXY_URL && paidUser() && !localKey()) n.innerHTML = '<b>خطوة أخيرة لتفعيل اشتراكك:</b> أضف مفتاح Gemini المجاني (أو Claude إن أردت)، فتبني بلا نقاط ولا حد يومي.<br>١. افتح <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> واشحن رصيداً.<br>٢. اضغط <b>Create Key</b> وانسخه.<br>٣. الصقه هنا واضغط حفظ.';
+  if (n && PROXY_URL && paidUser() && !localKey()) n.innerHTML = '<b>خطوة أخيرة لتفعيل اشتراكك:</b> أضف مفتاح Gemini المجاني (أو Claude إن أردت)، فتبني بلا نقاط ولا حد يومي.<br>١. افتح <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com</a> وادخل بحساب Google.<br>٢. اضغط <b>Create API key</b> وانسخه (مجاني).<br>٣. الصقه هنا واضغط حفظ.';
   var pc = provCfg(), lk = localKey(); PV.id = lk ? keyProv(lk).id : 'gemini'; PV.models = [];
   keyItemSync(); renderEngine(); pvRender();
   if (pc && pc.model) { var sl = document.getElementById('pv-model'); sl.innerHTML = '<option selected>' + esc(pc.model) + '</option>'; if (pc.base && PV.id === 'custom') document.getElementById('pv-base').value = pc.base; document.getElementById('pv-mhint').textContent = 'النموذج الحالي. الصق المفتاح من جديد لتغييره'; }

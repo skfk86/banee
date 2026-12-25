@@ -38,6 +38,23 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
       await p.screenshot({ path: path.join(OUT, tag + '-' + th + '-2.png') });
       console.log('shot', tag, th);
     }
+    // شاشة الخطط والحساب والرئيسية
+    await run(() => { document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')); });
+    if (paid) await run(() => { SIM.credits.plan = 'key'; refreshCredits(true); });
+    await p.waitForTimeout(700);
+    for (const th of ['light', 'dark']) {
+      await run(t => applyTheme(t), th);
+      await run(() => openUpgrade()); await p.waitForTimeout(1200);
+      await p.screenshot({ path: path.join(OUT, 'plans-' + tag + '-' + th + '-1.png') });
+      await run(() => { const c = document.querySelector('.cmp2') || document.querySelector('#plans-box .plan-opt'); if (c) c.scrollIntoView({ block: 'start' }); });
+      await p.waitForTimeout(900);
+      await p.screenshot({ path: path.join(OUT, 'plans-' + tag + '-' + th + '-2.png') });
+      await run(() => { document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')); goTo('prof'); window.scrollTo(0, 0); document.querySelectorAll('.scr').forEach(s => s.scrollTop = 0); });
+      await p.waitForTimeout(600);
+      await p.screenshot({ path: path.join(OUT, 'profile-' + tag + '-' + th + '.png') });
+      await run(() => { goTo('build'); }); await p.waitForTimeout(600);
+      await p.screenshot({ path: path.join(OUT, 'home-' + tag + '-' + th + '.png') });
+    }
     const n = await p.evaluate(() => [...document.querySelectorAll('#eng-list .lg use')].map(u => u.getAttribute('href')).join(','));
     console.log('logos', tag, n);
     await ctx.close();

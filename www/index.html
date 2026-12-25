@@ -7419,7 +7419,7 @@ function designAudit(w, d, root){
     }
     if ((el.tagName === 'BUTTON' || el.classList.contains('icon-btn')) && !el.closest('.bottom-nav')) btns.push({ el: el, r: r });
     var cd = el.parentElement && el.parentElement.closest('.card, .item, .hero');
-    if (cd && seen.edge < 2 && !inScroller(el) && !(cs.position === 'absolute' && !(el.textContent || '').trim())){ var cr = cd.getBoundingClientRect(); if (r.left < cr.left - 2 || r.right > cr.right + 2){ seen.edge = (seen.edge || 0) + 1; out.push('العنصر ' + label(el) + ' يطلع برّه حافة البطاقة ' + label(cd) + '. احذف العرض الثابت أو الهامش السالب واجعله داخل البطاقة.'); } }
+    if (cd && seen.edge < 2 && !(function(){ for (var e = el.parentElement; e && e !== cd; e = e.parentElement){ var o = w.getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll') return true; } return false; })() && !(cs.position === 'absolute' && !(el.textContent || '').trim())){ var cr = cd.getBoundingClientRect(); if (r.left < cr.left - 2 || r.right > cr.right + 2){ seen.edge = (seen.edge || 0) + 1; out.push('العنصر ' + label(el) + ' يطلع برّه حافة البطاقة ' + label(cd) + ' (أو يتقص عندها). احذف العرض الثابت أو الهامش السالب واجعله داخل البطاقة.'); } }
     if (el.tagName === 'IMG' && el.complete && !el.naturalWidth && seen.img < 2){ seen.img++; out.push('صورة لا تُحمَّل: ' + (el.getAttribute('src') || '').slice(0, 80) + '. استخدم صورة من بيانات التطبيق أو أيقونة بديلة.'); }
   });
   // زر فوق نص: أزرار التعديل والحذف تغطي اسم العنصر

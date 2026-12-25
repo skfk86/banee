@@ -1,0 +1,1 @@
+ready-before: true url=https://sim.invalid/new.apk | pending-shows: false polling=true | pending-ready: true url=https://sim.invalid/new.apk poll="" | expired-skip: true

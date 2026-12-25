@@ -75,7 +75,7 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
         goTo('prof'); await new Promise(r => setTimeout(r, 400));
         return 'profile=' + S.profile.plan + ' card=' + document.getElementById('plan-nm').textContent + ' toast=' + ((document.querySelector('.toast') || {}).textContent || '') + ' modal=' + (document.getElementById('verify-modal').classList.contains('on') ? document.getElementById('verify-content').textContent : 'none');
       });
-      await p.waitForTimeout(400); await p.screenshot({ path: path.join(OUT, 'expired-modal-' + th + '.png') });
+      await p.waitForTimeout(400); await p.screenshot({ path: path.join(OUT, 'expired-modal.png') });
       await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on'))); await p.waitForTimeout(300);
       console.log('EXPIRED', ex); fs.writeFileSync(path.join(OUT, 'expired-test.txt'), ex);
       await p.screenshot({ path: path.join(OUT, 'expired-profile.png') });

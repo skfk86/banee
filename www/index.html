@@ -912,6 +912,7 @@
     .msg { display: flex; gap: 8px; max-width: 92%; }
     .msg.me { align-self: flex-start; }
     .msg.me .msg-b { background: var(--primary); color: #fff; border-radius: 16px 16px 4px 16px; }
+    .msg.queued { opacity: .72; } .msg.queued small { display: block; margin-top: 4px; font-size: 11.5px; opacity: .9; } .msg.queued small a { color: inherit; text-decoration: underline; }
     .msg.ai { align-self: flex-end; flex-direction: row; }
     .msg.ai .msg-b { background: var(--surface2); border-radius: 16px 16px 16px 4px; }
     .msg-rep { display: block; margin-top: 6px; margin-inline-start: auto; background: none; border: 0; color: var(--text3); font: inherit; font-size: 11.5px; cursor: pointer; padding: 2px 0; }
@@ -9698,7 +9699,8 @@ function stTest(){
     out += sec('🔴 أعطال في الشاشات', groups.crash) + sec('🟠 رحلات لا تكتمل', groups.flow) + sec('🟡 البيانات', groups.data) + sec('ملاحظات أخرى', groups.other) + sec('🎨 التصميم', groups.design);
     out += total ? '\n\nاكتب **أصلح** وسأصلحها بنفسي، ثم أجرّب التطبيق من جديد ولا أبقي إلا ما يحسّنه.' : (groups.design.length ? '\n\nلا أعطال وظيفية. ملاحظات التصميم اختيارية، اكتب **أصلح** إن أردت تحسينها.' : '\n\nكل شيء يعمل 👌');
     app.chat.push({ role: 'ai', text: out, fixable: !!(total || groups.design.length) });
-  }).then(function(){ ST.busy = false; saveApps(); stChat(); stFiles(); });
+  }).catch(function(e){ app.chat.push({ role: 'ai', text: 'تعذّر إكمال الفحص: ' + ((e && e.message) || 'خطأ غير معروف') + '. تطبيقك ما اتغيّر، اضغط فحص مرة تانية.' }); })
+  .then(function(){ ST.busy = false; saveApps(); stChat(); stFiles(); });
 }
 // زر الرجوع في أندرويد: يغلق ما هو مفتوح خطوة بخطوة بدل الخروج من بانِي
 (function(){
@@ -10018,7 +10020,9 @@ function stChat(){
       '<div class="msg-b">'+(m.role==='ai' ? '<div class="md">'+md(m.text)+'</div>' : '<p>'+esc(m.text).replace(/\n/g,'<br>')+'</p>')+(files?'<div class="fchips">'+files+'</div>':'')+metaRow+(acts?'<div class="msg-acts">'+acts+'</div>':'')+baHTML(app, mi)+(m.role==='ai' ? '<button class="msg-rep" onclick="reportAi('+mi+')"'+(m.reported?' disabled':'')+'>'+(m.reported?'أُبلغ عنه':'إبلاغ')+'</button>' : '')+'</div></div>';
   }).join('') + (ST.busy ? '<div class="msg ai"><span class="msg-av">'+ic('sparkles','i-sm')+'</span><div class="msg-b think"><div class="th-head"><span class="btn-spin"></span><b id="chat-stage">'+esc(ST.stage||'يقرأ ملفات التطبيق')+'</b><span class="th-time" id="chat-time">'+thTime()+'</span><button class="st-stop" onclick="stStop()"' + (ST.stopReq ? ' disabled' : '') + '>' + ic('x-circle','i-sm') + (ST.stopReq ? 'يتوقف…' : 'إيقاف') + '</button></div><div class="th-steps" id="chat-trail">' + trailHtml() + '</div></div></div>' + apprCard() : '');
   log.scrollTop = log.scrollHeight;
-  document.getElementById('chat-send').disabled = ST.busy;
+  // زر الإرسال يفضل شغال أثناء عمل الوكيل: الرسالة تتحفظ وتتنفذ بعده بدل زر ميت ما بيرد
+  var sb = document.getElementById('chat-send'); sb.disabled = false; sb.classList.toggle('is-busy', !!ST.busy); sb.title = ST.busy ? 'الوكيل شغال: رسالتك حتتنفذ بعد ما يخلص' : '';
+  stQueueChip();
 }
 // ════ جسر نواة الوكيل (www/core): بحث الويب، إضافات الأدوات، الموافقات — يُحمَّل عند أول حاجة ════
 var CORE_P = null, CORE_OBJ = null, APPR = null;
@@ -10057,6 +10061,19 @@ function stTrail(t){
   var el = document.getElementById('chat-trail'); if (el) el.innerHTML = trailHtml();
   if (!ST.thTimer) ST.thTimer = setInterval(function(){ if (!ST.busy) { clearInterval(ST.thTimer); ST.thTimer = null; ST.busyAt = 0; ST.trail = null; return; } var e = document.getElementById('chat-time'); if (e) e.textContent = thTime(); }, 1000);
 }
+function stQueueChip(){
+  var el = document.getElementById('chat-queued'), q = ST.queued, log = document.getElementById('chat-log');
+  if (!q) { if (el) el.remove(); return; }
+  if (!el && log) { el = document.createElement('div'); el.id = 'chat-queued'; el.className = 'msg me queued'; log.appendChild(el); }
+  if (el) { el.innerHTML = '<div class="msg-b">' + esc(q.msg) + '<small>منتظرة: حتتنفذ بعد ما الوكيل يخلص · <a href="#" onclick="ST.queued=null;stQueueChip();return false">إلغاء</a></small></div>'; log.scrollTop = log.scrollHeight; }
+}
+setInterval(function(){
+  var q = ST && ST.queued; if (!q || ST.busy) return;
+  var app = stApp(); ST.queued = null; stQueueChip();
+  if (!app || app.id !== q.app) return;
+  var inp = document.getElementById('chat-in'); if (!inp) return;
+  inp.value = q.msg; stSend();
+}, 1200);
 function stStop(){ if (!ST.busy) return; ST.stopReq = true; if (APPR) stAgentAnswer(false); ST.stage = 'يتوقف بعد الخطوة الحالية'; stChat(); }
 function stAskFix(){
   var errs = stIssues(); if (!errs.length) return;
@@ -10163,7 +10180,8 @@ function stCmdHint(inp){
 function stPut(t, full){ var inp = document.getElementById('chat-in'); inp.value = full ? t : t; inp.focus(); stCmdHint(inp); }
 function stPlanToggle(b){ ST.planMode = !ST.planMode; b.classList.toggle('on', ST.planMode); toast(ST.planMode ? 'وضع التخطيط: يقترح خطة أولاً ولا يعدّل حتى توافق' : 'وضع التنفيذ: يعدّل مباشرة', 'suc'); }
 function stRunPlan(mi){
-  var app = stApp(), m = app && app.chat[mi]; if (!m || ST.busy) return;
+  var app = stApp(), m = app && app.chat[mi]; if (!m) return;
+  if (ST.busy) { stBusyNote('تقدر تنفّذ الخطة'); return; }
   m.planDone = true; document.getElementById('chat-in').value = 'نفّذ هذه الخطة كما هي:\n' + m.text.replace(/^###[^\n]*\n/, ''); ST.planOnce = false; ST.forceBuild = true; stSend();
 }
 // ── عرض التغييرات (diff) لكل تعديل من المساعد ──
@@ -10196,7 +10214,9 @@ function stDiff(mi){
 }
 function stSend(){
   var app = stApp(), inp = document.getElementById('chat-in'), msg = inp.value.trim();
-  if (!msg || ST.busy) return;
+  if (!msg) return;
+  // الوكيل شغال: الرسالة ما تضيع ولا الضغط يمرّ بدون رد، بتتحفظ وتتنفذ أول ما يخلص
+  if (ST.busy) { ST.queued = { msg: msg, app: app && app.id }; inp.value = ''; stCmdHint(inp); toast('الوكيل لسه شغال. حفظت رسالتك وحأنفذها أول ما يخلص', 'suc'); stQueueChip(); return; }
   ST.stopReq = false;
   if (msg.charAt(0) === '/') { if (stCmd(app, msg)) { inp.value = ''; stCmdHint(inp); return; } msg = inp.value.trim(); }
   var planNow = !ST.forceBuild && (ST.planOnce || ST.planMode); ST.planOnce = false; ST.forceBuild = false;

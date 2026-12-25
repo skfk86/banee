@@ -64,6 +64,23 @@ const HOME = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ic
   ok('agent not stuck busy', fx.busy === false);
   await p.waitForTimeout(400);
   await p.screenshot({ path: path.join(OUT, 'fix-msg.png') });
+  // رسالة أثناء شغل الوكيل: ما تضيع، تتحفظ وتتنفذ بعده، وزر الإرسال ما يبقى ميت
+  const q = await p.evaluate(async () => {
+    const app = stApp(); ST.busy = true; stChat();
+    const sendDisabled = document.getElementById('chat-send').disabled;
+    document.getElementById('chat-in').value = 'كبّر خط الحرارة'; stSend();
+    const queued = ST.queued && ST.queued.msg, chip = !!document.getElementById('chat-queued');
+    const t = (document.querySelector('.toast, #toast') || {}).textContent || '';
+    let sent = null; window.stSend = function(){ sent = document.getElementById('chat-in').value; };
+    ST.busy = false; stChat(); await new Promise(r => setTimeout(r, 1700));
+    return { sendDisabled, queued, chip, t, sent, left: !!ST.queued };
+  });
+  ok('send button stays usable while the agent works', q.sendDisabled === false);
+  ok('message sent while busy is kept and shown as waiting', q.queued === 'كبّر خط الحرارة' && q.chip && /حفظت رسالتك/.test(q.t), JSON.stringify(q));
+  ok('waiting message runs by itself when the agent finishes', q.sent === 'كبّر خط الحرارة' && !q.left, JSON.stringify(q));
+  // الفحص لو رمى خطأ: الوكيل ما يعلق «شغال» للأبد
+  const tf = await p.evaluate(async () => { window.runtimeTest = () => Promise.reject(new Error('انقطع')); stTest(); await new Promise(r => setTimeout(r, 400)); const a = stApp(); return { busy: ST.busy, last: a.chat[a.chat.length - 1].text }; });
+  ok('a failed check does not leave the agent stuck busy', tf.busy === false && /تعذّر إكمال الفحص/.test(tf.last), JSON.stringify(tf));
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n') + '\n');
   console.log(R.join('\n'));

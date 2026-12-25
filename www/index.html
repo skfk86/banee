@@ -2615,7 +2615,25 @@ var FB_VERSION = '13.0.0';
 var PROXY_URL = 'https://script.google.com/macros/s/AKfycbzfkGenieSi64wGJCrczWqmaeKw5Ye59DlZmJDU24DPXz-CLwSnZJb2E3S1_coYUlyKsQ/exec';
 // خادم بانِي على Cloudflare: كل العمليات تذهب له. إذا تُرك فارغاً يعود كل شيء لـ Apps Script (PROXY_URL) كما كان.
 // لو تعذّر الوصول لـ Cloudflare (شبكة) ترجع عمليات القراءة وطلبات الذكاء فقط لـ Apps Script، حتى لا تُسجّل نقاط أو مشتريات في مكان لا يقرأ منه الخادم
-var EDGE_URL = 'https://banee-edge.ly2666257.workers.dev';
+// عناوين الخادم بالترتيب: الدومين أولاً لأن بعض شبكات السودان بتحجب workers.dev، ولو ما وصل نرجع للتاني.
+// العنوان اللي نجح آخر مرة بيتجرّب أولاً في المرة الجاية.
+var EDGE_BASES = ['https://banee.sarrapay.com', 'https://banee-edge.ly2666257.workers.dev'];
+var EDGE_URL = (function(){ try { var b = localStorage.getItem('edgeBase'); if (EDGE_BASES.indexOf(b) >= 0) return b; } catch(_){} return EDGE_BASES[0]; })();
+function edgeOrder(){ return [EDGE_URL].concat(EDGE_BASES.filter(function(b){ return b !== EDGE_URL; })); }
+function edgeGood(b){ if (b === EDGE_URL) return; EDGE_URL = b; try { localStorage.setItem('edgeBase', b); } catch(_){} }
+// يجرّب العناوين بالترتيب. ينتقل للتالي فقط لو الاتصال نفسه فشل بسرعة (حجب أو اسم ما موجود)، مش لو الخادم استلم الطلب
+function edgeTry(mk){
+  var list = edgeOrder(), i = 0;
+  var next = function(){
+    var b = list[i++], t0 = Date.now();
+    return mk(b).then(function(v){ edgeGood(b); return v; }, function(e){
+      var quick = e && e.name !== 'AbortError' && Date.now() - t0 < 12000;
+      if (quick && i < list.length) return next();
+      throw e;
+    });
+  };
+  return next();
+}
 var EDGE_FALLBACK = { balance: 1, ask: 1, fetch: 1, apkStatus: 1, playStatus: 1 };
 var PACKS = { banee_credits_small: { points: 1360, fallbackPrice: '$3' }, banee_credits_large: { points: 4000, fallbackPrice: '$8' } };
 // معرّفات الاشتراكات كما تنشئها في Play Console ← Monetize ← Subscriptions
@@ -6578,7 +6596,7 @@ function engLoad(force){
   if (!force && ENG.list && Date.now() - ENG.at < 30000) return Promise.resolve(ENG.list);
   if (ENG.loading) return ENG.loading;
   var ctrl = new AbortController(), t = setTimeout(function(){ ctrl.abort(); }, 8000);
-  ENG.loading = fetch(EDGE_URL + '/providers', { signal: ctrl.signal }).then(function(r){ return r.json(); }).then(function(d){
+  ENG.loading = edgeTry(function(base){ return fetch(base + '/providers', { signal: ctrl.signal }).then(function(r){ return r.json(); }); }).then(function(d){
     clearTimeout(t); ENG.loading = null; ENG.err = false;
     if (!d || !d.ok || !d.providers || !d.providers.length) throw new Error('empty');
     ENG.list = d.providers; ENG.at = Date.now(); ENG.auto = d.auto || ''; ENG.paid = d.paid || null;
@@ -6757,7 +6775,7 @@ function proxyCall(body){
         .then(function(r){ clearTimeout(timer); return r.json(); }, function(e){ clearTimeout(timer); throw e; });
     };
     if (!edge) return send(PROXY_URL);
-    return send(EDGE_URL).catch(function(e){
+    return edgeTry(send).catch(function(e){
       if (e && e.name === 'AbortError') throw e;
       if (PROXY_URL && EDGE_FALLBACK[body.op]) return send(PROXY_URL);
       throw e;

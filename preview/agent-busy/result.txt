@@ -10,4 +10,14 @@ PASS catches label with no value
 PASS label with value not flagged
 PASS catches raw null
 PASS catches element outside card edge
+PASS vague messages detected :: [true,true,true,false,false]
+PASS interpreter sees measured issues
+PASS interpreter keeps only real screens :: ["home"]
+PASS low confidence ignored
+PASS agent gets precise problem + expected
+PASS components: title not cut
+PASS components: action buttons one line :: 48,48
+PASS components: card actions never cover title
+PASS components: empty value shows —
+PASS components: nothing outside screen
 PASS no page errors

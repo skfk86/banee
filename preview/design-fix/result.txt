@@ -1,0 +1,20 @@
+PASS title not cut with dots :: font 23.04
+PASS title font capped :: 23.04
+PASS icon-only buttons marked
+PASS icon buttons 40px :: 40,40,40,40,40,40,40,40
+PASS icon buttons do not cover title
+PASS «إضافة مصروف» one line :: h=48
+PASS nav labels one line :: 18,18,18
+PASS banner small one line :: {"h":22,"w":156}
+PASS banner fades by itself
+PASS audit flags cut title
+PASS audit flags wrapped button
+PASS preview frame full phone width :: 360px
+PASS fullscreen covers viewport :: {"x":0,"y":0,"w":360,"h":780,"vw":360,"vh":780}
+PASS can scroll down in fullscreen :: scrollTop=466
+PASS fullscreen closes cleanly
+PASS logo saved and small :: 10KB
+FAIL icon uses picked logo :: 254,254,254
+PASS adaptive background from logo edge :: 242,201,76
+PASS change/reset buttons shown :: تغيير الشعارالشعار التلقائي
+PASS no page errors

@@ -648,6 +648,8 @@
       .st-check { height: 36px; padding: 0 10px; gap: 5px; }
     .st-approve { background: var(--primary); color: #fff; height: 36px; padding: 0 12px; }
     .st-approve.ok { background: var(--success-soft); color: var(--success); }
+    .st-top .is-busy, .st-top .st-approve.is-busy:not(.ok) { background: var(--surface2) !important; color: var(--text3) !important; box-shadow: none !important; cursor: progress; }
+    .btn-spin { width: 13px; height: 13px; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent; animation: v3Spin .8s linear infinite; flex: none; }
     .ap-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
     .ap-row { display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface2); font-size: 14px; }
     .ap-row .i { margin-top: 3px; } .ap-row.ok .i { color: var(--success); } .ap-row.warn .i { color: var(--warning); }
@@ -917,6 +919,15 @@
     .fchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
     .fchip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); font-family: 'JetBrains Mono', monospace; font-size: 12px; cursor: pointer; direction: ltr; color: var(--text); }
     .typing { display: flex; align-items: center; gap: 4px; color: var(--text3); font-size: 13px; }
+    .msg-b.think { display: flex; flex-direction: column; gap: 6px; min-width: min(280px, 100%); }
+    .th-head { display: flex; align-items: center; gap: 8px; color: var(--text); }
+    .th-head b { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 700; line-height: 1.5; }
+    .th-head .btn-spin { color: var(--primary); }
+    .th-time { font-size: 11.5px; color: var(--text3); font-variant-numeric: tabular-nums; }
+    .th-steps { display: flex; flex-direction: column; gap: 3px; border-inline-start: 2px solid var(--border); padding-inline-start: 10px; margin-inline-start: 5px; }
+    .th-steps:empty { display: none; }
+    .th-step { display: flex; align-items: flex-start; gap: 6px; font-size: 12.5px; color: var(--text3); line-height: 1.5; animation: v3In .3s var(--ease-out) both; }
+    .th-step .i { color: var(--success); flex: none; margin-top: 3px; }
     .typing i { width: 6px; height: 6px; border-radius: 50%; background: var(--text3); animation: blink 1.2s infinite; }
     .typing i:nth-child(2) { animation-delay: .2s; } .typing i:nth-child(3) { animation-delay: .4s; margin-left: 6px; }
     .chat-box { display: flex; gap: 8px; align-items: flex-end; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--border); }
@@ -7119,6 +7130,7 @@ function runtimeTest(app, onProgress){
         if (el.querySelector('.sk')) note(s.id, 'الشاشة بقيت عالقة في حالة التحميل (skeleton لم يُستبدل بعد mount)');
         if (!el.textContent.trim() && !el.querySelector('img,svg,i,input,button')) note(s.id, 'الشاشة فارغة تماماً');
         if (/undefined|\[object Object\]|NaN/.test(el.textContent.replace(new RegExp(LEGIT_WORDS, 'g'), ''))) note(s.id, 'يظهر للمستخدم نص مثل undefined أو [object Object] أو NaN — حقل غير موجود أو اسم خاطئ');
+        try { dataGaps(w, el).forEach(function(m){ note(s.id, m); }); } catch(e){}
         try { designAudit(w, d, el).forEach(function(m){ note(s.id, 'تصميم: ' + m); }); } catch(e){}
         // قيمة حالة خام (requested, in_progress) ظاهرة للمستخدم بدل اسمها العربي
         try { var stW = {}, CC = contractOf(plan); Object.keys(CC).forEach(function(c){ CC[c].statuses.forEach(function(x){ if (/^[a-z_]{3,}$/i.test(x)) stW[x] = 1; }); });
@@ -7354,6 +7366,20 @@ function runFlows(app, w, d, note, setCur){
   return chain;
 }
 
+// ════ فحص المعلومات الناقصة: عنوان بلا قيمة («الميزانية:» وبعدها فاضي)، null، تاريخ غير صالح، قالب ما اتعبّى ════
+function dataGaps(w, root){
+  var out = [], seen = 0, vis = root.innerText || '';
+  if (/(^|[\s:(])null([\s).،]|$)|Invalid Date|\$\{|\{\{/.test(vis) && seen < 3){ seen++; out.push('يظهر للمستخدم نص خام مثل null أو Invalid Date أو ${...}: حقل ناقص أو قالب ما اتعبّى. اعرض بديلاً واضحاً (— أو «غير محدد») واحسب القيمة من DB.'); }
+  root.querySelectorAll('*').forEach(function(el){
+    if (seen >= 4 || el.children.length > 2) return;
+    var t = (el.textContent || '').trim(); if (!/[:：]$/.test(t) || t.length > 40) return;
+    var r = el.getBoundingClientRect(); if (!r.width) return;
+    var nx = el.nextElementSibling, empty = nx ? !(nx.textContent || '').trim() && !nx.querySelector('img,svg,input,canvas') : ((el.parentElement && el.parentElement.textContent || '').trim() === t);
+    if (empty){ seen++; out.push('معلومة ناقصة: «' + t.slice(0, 30) + '» يظهر بدون قيمة بعده. اعرض القيمة من البيانات أو بديلاً مثل «لا يوجد» لما تكون فاضية.'); }
+  });
+  return out;
+}
+
 // ════ فحص التصميم الآلي: يقيس الشاشة المعروضة فعلاً ويُرجع عيوباً يصلحها المصحّح ════
 function designAudit(w, d, root){
   var out = [], VW = d.documentElement.clientWidth;
@@ -7372,7 +7398,7 @@ function designAudit(w, d, root){
   function hex6(c){ return '#' + [c.r, c.g, c.b].map(function(v){ return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); }
   function label(el){ var t = (el.textContent || el.getAttribute('alt') || '').trim().replace(/\s+/g,' ').slice(0, 40); return '"' + (t || el.className || el.tagName.toLowerCase()) + '"'; }
   function inScroller(el){ for (var e = el.parentElement; e && e !== root; e = e.parentElement){ var o = w.getComputedStyle(e).overflowX; if (o === 'auto' || o === 'scroll' || o === 'hidden') return true; } return false; }
-  var seen = { overflow:0, contrast:0, md:0, img:0, clip:0, cut:0, wrap:0, hit:0 }, btns = [], texts = [];
+  var seen = { overflow:0, contrast:0, md:0, img:0, clip:0, cut:0, wrap:0, hit:0, edge:0 }, btns = [], texts = [];
   root.querySelectorAll('*').forEach(function(el){
     if (el.closest('.lucide, svg') && el.tagName !== 'svg') return;
     var r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
@@ -7392,6 +7418,8 @@ function designAudit(w, d, root){
       texts.push({ el: el, r: r });
     }
     if ((el.tagName === 'BUTTON' || el.classList.contains('icon-btn')) && !el.closest('.bottom-nav')) btns.push({ el: el, r: r });
+    var cd = el.parentElement && el.parentElement.closest('.card, .item, .hero');
+    if (cd && seen.edge < 2 && !inScroller(el) && !(cs.position === 'absolute' && !(el.textContent || '').trim())){ var cr = cd.getBoundingClientRect(); if (r.left < cr.left - 2 || r.right > cr.right + 2){ seen.edge = (seen.edge || 0) + 1; out.push('العنصر ' + label(el) + ' يطلع برّه حافة البطاقة ' + label(cd) + '. احذف العرض الثابت أو الهامش السالب واجعله داخل البطاقة.'); } }
     if (el.tagName === 'IMG' && el.complete && !el.naturalWidth && seen.img < 2){ seen.img++; out.push('صورة لا تُحمَّل: ' + (el.getAttribute('src') || '').slice(0, 80) + '. استخدم صورة من بيانات التطبيق أو أيقونة بديلة.'); }
   });
   // زر فوق نص: أزرار التعديل والحذف تغطي اسم العنصر
@@ -8091,6 +8119,7 @@ function b64text(b){ try { return decodeURIComponent(escape(atob(b))); } catch(e
 // ── الواجهة ──
 function stAndroid(){
   var app = stApp(); if (!app) return;
+  if (ST.busy) { stBusyNote('تقدر تحوّله لأندرويد'); return; }
   if (!app.approved) { toast('اعتمد التطبيق أولاً','err'); return; }
   closeModal('approve-modal');
   var a = app.android || {};
@@ -8145,7 +8174,13 @@ function stAndroidZip(cloud){
   if (cfg.ads && !/^ca-app-pub-\d+~\d+$/.test(cfg.admobAppId)) { err.textContent = 'معرّف AdMob غير صالح، شكله: ca-app-pub-0000000000000000~0000000000'; err.classList.add('on'); return; }
   err.classList.remove('on');
   app.android = cfg; saveApps();
-  var btn = document.getElementById('an-go'); btn.disabled = true; btn.textContent = 'يجهّز قاعدة البيانات...';
+  // التقدّم يظهر على الزر اللي ضغطه المستخدم (كان يظهر على زر التحميل بس فزر «ابنِ APK» يبدو كأنه ما اشتغل)، والأزرار الثلاثة تتقفل لحد ما يخلص
+  if (ST.zipBusy) { toast('بانِي لسه بيجهّز التطبيق، استنى شوية', 'err'); return; }
+  var btn = document.getElementById(cloud === 'store' ? 'an-store' : cloud ? 'an-apk' : 'an-go') || document.getElementById('an-go');
+  var allB = ['an-apk', 'an-store', 'an-go'].map(function(id){ return document.getElementById(id); }).filter(Boolean), orig = btn.innerHTML;
+  ST.zipBusy = true; allB.forEach(function(b){ b.disabled = true; });
+  function zipDone(html){ ST.zipBusy = false; allB.forEach(function(b){ b.disabled = false; }); btn.innerHTML = html || orig; }
+  btn.textContent = 'يجهّز قاعدة البيانات...';
   var useCloud = !!app.fb, files;
   ensureAppKey(app).then(function(){ return useCloud; })
   .then(function(ok){
@@ -8183,13 +8218,13 @@ function stAndroidZip(cloud){
                { path: 'assets/splash.png', data: img[3] }, { path: 'assets/splash-dark.png', data: img[4] });
     var blob = makeZip(files);
     window._lastZip = blob;
-    if (cloud) { btn.disabled = false; btn.innerHTML = ic('download') + 'تحميل المشروع (zip) للبناء بنفسك'; cfg.mode = cloud === 'store' ? 'store' : 'apk'; return cloudApk(app, blob, cfg); }
+    if (cloud) { zipDone(); cfg.mode = cloud === 'store' ? 'store' : 'apk'; return cloudApk(app, blob, cfg); }
     saveFile(cfg.slug + '-android.zip', blob);
     app.chat.push({ role: 'ai', text: 'جهّزت مشروع أندرويد "' + cfg.slug + '-android.zip" (' + toAr(Math.round(blob.size/1024)) + ' ك.ب). الخطوات في ملف README: ارفعه لمستودع جديد على GitHub، وبعد ٥–١٠ دقائق تجد ملف APK في Releases.' });
     saveApps(); stChat();
-    btn.disabled = false; btn.innerHTML = ic('check') + 'تم التحميل — حمّله مرة أخرى';
+    zipDone(ic('check') + 'تم التحميل — حمّله مرة أخرى');
     toast('تم تجهيز المشروع','suc');
-  }).catch(function(e){ btn.disabled = false; btn.innerHTML = ic('download') + 'تحميل المشروع (zip)'; err.textContent = 'تعذّر التجهيز: ' + e.message; err.classList.add('on'); });
+  }).catch(function(e){ zipDone(); err.textContent = 'تعذّر التجهيز: ' + e.message; err.classList.add('on'); });
 }
 
 // ════ حزمة Google Play: وصف المتجر، الصور، سياسة الخصوصية، دليل النشر ════
@@ -9273,6 +9308,7 @@ function stRender(){
   var ab = document.getElementById('st-approve');
   ab.className = 'btn btn-sm st-approve' + (app.approved ? ' ok' : '');
   ab.innerHTML = app.approved ? ic('check-circle','i-sm') + 'معتمد' : ic('check','i-sm') + 'اعتماد';
+  if (ST.busy) stBusyUi();
   stFiles(); stOpenFile(ST.file, true); stChat();
 }
 
@@ -9379,8 +9415,19 @@ function unapprove(app){
   app.approved = false;
   app.chat.push({ role: 'sys', text: 'أُلغي الاعتماد بسبب تعديل جديد، راجع واعتمد مرة أخرى' });
 }
+function stBusyNote(what){ toast('الوكيل لسه شغال: ' + (ST.stage || 'يكمل طلبك') + '. ' + what + ' بعد ما يخلص، أو اضغط «إيقاف»', 'err'); stTab('chat'); }
+// حالة أزرار الشريط العلوي: أثناء شغل الوكيل تظهر «الوكيل شغال…» بدل ما الضغط يمرّ بدون أي رد
+function stBusyUi(){
+  var app = stApp(), ab = document.getElementById('st-approve'), tb = document.getElementById('st-test'); if (!app || !ab) return;
+  var busy = !!ST.busy;
+  ab.classList.toggle('is-busy', busy); ab.setAttribute('aria-disabled', busy ? 'true' : 'false');
+  ab.innerHTML = busy ? '<span class="btn-spin"></span>الوكيل شغال' : app.approved ? ic('check-circle','i-sm') + 'معتمد' : ic('check','i-sm') + 'اعتماد';
+  ab.className = 'btn btn-sm st-approve' + (app.approved && !busy ? ' ok' : '') + (busy ? ' is-busy' : '');
+  if (tb) { tb.classList.toggle('is-busy', busy); tb.setAttribute('aria-disabled', busy ? 'true' : 'false'); }
+}
 function stApproveOpen(){
-  var app = stApp(); if (!app || ST.busy) return;
+  var app = stApp(); if (!app) return;
+  if (ST.busy) { stBusyNote('تقدر تعتمد'); return; }
   if (ST.dirty) { toast('احفظ تعديلك أولاً','err'); return; }
   var plan = app.ck.plan, rt = app.ck.runtime, issues = 0;
   plan.screens.forEach(function(s){ issues += checkScreen(app.ck.screens[s.id]||'', s, plan).length + ((rt && rt[s.id]) || []).length; });
@@ -9403,6 +9450,8 @@ function stApproveOpen(){
 }
 function stApprove(){
   var app = stApp(); if (!app) return;
+  if (ST.busy) { closeModal('approve-modal'); stBusyNote('تقدر تعتمد'); return; }
+  if (app.approved && app.approvedVer === verNo(app)) { stApproveOpen(); return; } // ضغطة ثانية على نفس النسخة ما تكرر الرسالة
   app.approved = true; app.approvedVer = verNo(app); app.approvedAt = Date.now();
   app.chat.push({ role: 'ai', text: 'تم اعتماد النسخة ' + toAr(verNo(app)) + '. اضغط «التحويل إلى أندرويد» لتحميل مشروع Capacitor كامل بالأيقونة وشاشة البداية والبناء التلقائي.' });
   saveApps(); stRender(); stApproveOpen();
@@ -9444,9 +9493,10 @@ function stDeleteAsk(){
   openModal('approve-modal');
 }
 function stTest(){
-  var app = stApp(); if (!app || ST.busy) return;
+  var app = stApp(); if (!app) return;
+  if (ST.busy) { stBusyNote('تقدر تفحص'); return; }
   if (ST.dirty) { toast('احفظ تعديلك أولاً','err'); return; }
-  ST.busy = true; ST.stage = 'يشغّل التطبيق ويجرّب كل شاشة وكل زر';
+  ST.busy = true; ST.busyAt = 0; ST.stage = 'يشغّل التطبيق ويجرّب كل شاشة وكل زر'; stTrail(ST.stage);
   app.chat.push({ role: 'me', text: 'افحص التطبيق' }); stTab('chat'); stChat();
   runtimeTest(app, function(s, n, t){ ST.stage = 'يجرّب "' + s.title + '" (' + toAr(n) + ' من ' + toAr(t) + ')'; var e = document.getElementById('chat-stage'); if (e) e.textContent = ST.stage; })
   .then(function(res){
@@ -9755,6 +9805,7 @@ function baHTML(app, mi){
   return '<div class="ba">' + (b.before ? im(b.before, 'قبل') : '') + im(b.after, 'بعد') + '</div>';
 }
 function stChat(){
+  try { stBusyUi(); } catch (e) {}
   var app = stApp(), log = document.getElementById('chat-log');
   log.innerHTML = app.chat.map(function(m, mi){
     if (m.role === 'sys') return '<div class="msg sys">'+ic('rotate','i-sm')+esc(m.text)+'</div>';
@@ -9766,7 +9817,7 @@ function stChat(){
     var metaRow = (vBadge || skChips || agChips) ? '<div class="msg-meta-row">' + vBadge + skChips + agChips + '</div>' : '';
     return '<div class="msg '+m.role+'">'+(m.role==='ai'?'<span class="msg-av">'+ic('sparkles','i-sm')+'</span>':'')+
       '<div class="msg-b">'+(m.role==='ai' ? '<div class="md">'+md(m.text)+'</div>' : '<p>'+esc(m.text).replace(/\n/g,'<br>')+'</p>')+(files?'<div class="fchips">'+files+'</div>':'')+metaRow+(acts?'<div class="msg-acts">'+acts+'</div>':'')+baHTML(app, mi)+(m.role==='ai' ? '<button class="msg-rep" onclick="reportAi('+mi+')"'+(m.reported?' disabled':'')+'>'+(m.reported?'أُبلغ عنه':'إبلاغ')+'</button>' : '')+'</div></div>';
-  }).join('') + (ST.busy ? '<div class="msg ai"><span class="msg-av">'+ic('sparkles','i-sm')+'</span><div class="msg-b typing"><i></i><i></i><i></i><span id="chat-stage">'+esc(ST.stage||'يقرأ ملفات التطبيق')+'</span><button class="st-stop" onclick="stStop()"' + (ST.stopReq ? ' disabled' : '') + '>' + ic('x-circle','i-sm') + (ST.stopReq ? 'يتوقف…' : 'إيقاف') + '</button></div></div>' + apprCard() : '');
+  }).join('') + (ST.busy ? '<div class="msg ai"><span class="msg-av">'+ic('sparkles','i-sm')+'</span><div class="msg-b think"><div class="th-head"><span class="btn-spin"></span><b id="chat-stage">'+esc(ST.stage||'يقرأ ملفات التطبيق')+'</b><span class="th-time" id="chat-time">'+thTime()+'</span><button class="st-stop" onclick="stStop()"' + (ST.stopReq ? ' disabled' : '') + '>' + ic('x-circle','i-sm') + (ST.stopReq ? 'يتوقف…' : 'إيقاف') + '</button></div><div class="th-steps" id="chat-trail">' + trailHtml() + '</div></div></div>' + apprCard() : '');
   log.scrollTop = log.scrollHeight;
   document.getElementById('chat-send').disabled = ST.busy;
 }
@@ -9795,10 +9846,19 @@ function apprCard(){
   var q = APPR.q, inp = JSON.stringify(q.input || {}, null, 1);
   return '<div class="appr" role="alertdialog" aria-label="طلب موافقة"><div class="appr-h">' + ic('shield','i-sm') + '<b>يحتاج المساعد موافقتك</b><span class="appr-r ' + esc(q.risk) + '">' + esc(RISK_AR[q.risk] || q.risk) + '</span></div>' +
     '<p>' + esc(q.description || q.tool) + '</p><code dir="ltr">' + esc(q.tool) + '</code>' + (inp.length > 2 ? '<pre dir="ltr">' + esc(inp.slice(0, 600)) + '</pre>' : '') +
-    '<div class="msg-acts"><button class="msg-act pri" onclick="stApprove(true)">' + ic('check','i-sm') + 'سماح هذه المرة</button><button class="msg-act" onclick="stApprove(\'always\')">سماح دائماً لهذه الأداة</button><button class="msg-act danger" onclick="stApprove(false)">' + ic('x-circle','i-sm') + 'رفض</button></div></div>';
+    '<div class="msg-acts"><button class="msg-act pri" onclick="stAgentAnswer(true)">' + ic('check','i-sm') + 'سماح هذه المرة</button><button class="msg-act" onclick="stAgentAnswer(\'always\')">سماح دائماً لهذه الأداة</button><button class="msg-act danger" onclick="stAgentAnswer(false)">' + ic('x-circle','i-sm') + 'رفض</button></div></div>';
 }
-function stApprove(ans){ var a = APPR; APPR = null; if (a) a.res(ans); stChat(); }
-function stStop(){ if (!ST.busy) return; ST.stopReq = true; if (APPR) stApprove(false); ST.stage = 'يتوقف بعد الخطوة الحالية'; stChat(); }
+// رد صاحب التطبيق على طلب إذن من الوكيل (كانت باسم stApprove فتلغي دالة الاعتماد ويصير زر «أعتمد» بلا أثر)
+function stAgentAnswer(ans){ var a = APPR; APPR = null; if (a) a.res(ans); stChat(); }
+function thTime(){ var t = Math.max(0, Math.round((Date.now() - (ST.busyAt || Date.now())) / 1000)); return toAr(Math.floor(t / 60)) + ':' + toAr(('0' + t % 60).slice(-2)); }
+function trailHtml(){ var tr = (ST.trail || []).slice(0, -1).slice(-5); return tr.map(function(x){ return '<div class="th-step">' + ic('check','i-sm') + '<span>' + esc(x.t) + '</span></div>'; }).join(''); }
+function stTrail(t){
+  if (!ST.busyAt || !ST.trail) { ST.trail = []; ST.busyAt = Date.now(); }
+  var L = ST.trail[ST.trail.length - 1]; if (!L || L.t !== t) ST.trail.push({ t: t, at: Date.now() }); if (ST.trail.length > 14) ST.trail.shift();
+  var el = document.getElementById('chat-trail'); if (el) el.innerHTML = trailHtml();
+  if (!ST.thTimer) ST.thTimer = setInterval(function(){ if (!ST.busy) { clearInterval(ST.thTimer); ST.thTimer = null; ST.busyAt = 0; ST.trail = null; return; } var e = document.getElementById('chat-time'); if (e) e.textContent = thTime(); }, 1000);
+}
+function stStop(){ if (!ST.busy) return; ST.stopReq = true; if (APPR) stAgentAnswer(false); ST.stage = 'يتوقف بعد الخطوة الحالية'; stChat(); }
 function stAskFix(){
   var errs = stIssues(); if (!errs.length) return;
   document.getElementById('chat-in').value = 'أصلح هذه المشاكل في ' + ST.file + '.js:\n- ' + errs.join('\n- ');
@@ -9948,7 +10008,7 @@ function stSend(){
   if (ST.dirty) { toast('احفظ تعديلك اليدوي أولاً','err'); return; }
   var lastAi = app.chat.slice().reverse().filter(function(m){ return m.role === 'ai'; })[0];
   if (lastAi && lastAi.fixable && /^أصلح|^اصلح|^صلح/.test(msg) && app.ck.runtime) {
-    inp.value = ''; app.chat.push({ role: 'me', text: msg }); lastAi.fixable = false; ST.busy = true; ST.stage = 'يصلح الأخطاء المكتشفة'; stChat();
+    inp.value = ''; app.chat.push({ role: 'me', text: msg }); lastAi.fixable = false; ST.busy = true; ST.busyAt = 0; ST.stage = 'يصلح الأخطاء المكتشفة'; stTrail(ST.stage); stChat();
     snapshot(app, 'إصلاح أخطاء الفحص');
     var plan0 = app.ck.plan, combined = {};
     plan0.screens.forEach(function(s){ combined[s.id] = checkScreen(app.ck.screens[s.id] || '', s, plan0).concat(app.ck.runtime[s.id] || []); });
@@ -9964,11 +10024,11 @@ function stSend(){
   }
   if (ST.picking) pickMode(false);
   var picks = (ST.picks || []).slice(), pick = picks[0] || null; ST.picks = []; pickChip(); inp.placeholder = 'اطلب تعديلاً… مثلاً: أضف زر مشاركة في صفحة المنتج';
-  inp.value = ''; app.chat.push({ role: 'me', text: picks.length ? msg + '\n— عن ' + (picks.length > 1 ? toAr(picks.length) + ' عناصر: ' : 'العنصر: ') + picks.map(pickLabel).join('، ') : msg }); ST.busy = true; ST.stage = 'يفهم طلبك'; stChat();
+  inp.value = ''; app.chat.push({ role: 'me', text: picks.length ? msg + '\n— عن ' + (picks.length > 1 ? toAr(picks.length) + ' عناصر: ' : 'العنصر: ') + picks.map(pickLabel).join('، ') : msg }); ST.busy = true; ST.busyAt = 0; ST.stage = 'يفهم طلبك'; stChat();
   var plan = app.ck.plan, agentMsg = picks.length ? msg + pickPrompt(picks) : msg;
   // صورة «قبل»: الشاشة المعنية (المحددة، أو الأولى) قبل أي تعديل، للمقارنة بعده
   var shotRoute = pick ? pick.route : null, beforeShot = shotRoute ? liveLook(app, shotRoute, null).then(function(r){ return r.image; }, function(){ return null; }) : Promise.resolve(null);
-  function stage(t){ ST.stage = t; var el = document.getElementById('chat-stage'); if (el) el.textContent = t; }
+  function stage(t){ ST.stage = t; var el = document.getElementById('chat-stage'); if (el) el.textContent = t; stTrail(t); }
   var prev = { ck: deepCopy({ plan: app.ck.plan, screens: app.ck.screens, seed: app.ck.plan.seed || null }), color: app.color, name: app.name, approved: app.approved, screens: app.screens };
   var base = baseline(app).catch(function(){ return null; }), b0 = null;
   var LBL = { plan: 'يكتب خطة التنفيذ', mcp: 'يستعين بأداة خارجية ', skill: 'يحمّل مهارة ', delegate: 'يفوّض وكيلاً فرعياً ', remember: 'يحفظ تفضيلك ', read: 'يقرأ ', search: 'يبحث عن ', edit: 'يعدّل ', multiedit: 'يعدّل عدة مواضع', write: 'يعيد كتابة ', add: 'يضيف شاشة ', remove: 'يحذف ', collection: 'يضيف بيانات ', seed: 'يضيف بيانات أولية ', set: 'يغيّر الإعدادات', run: 'يشغّل التطبيق ويجرّبه', look: 'ينظر إلى الشاشة ', try: 'يجرّب بنفسه كمستخدم', ask: 'يحتاج توضيحاً', done: 'يكتب الرد' };
@@ -10068,7 +10128,7 @@ function stApply(app, r, msg, key, base){
     }));
   }
   var b0 = null, reverted = null;
-  function stage(t){ ST.stage = t; var el = document.getElementById('chat-stage'); if (el) el.textContent = t; }
+  function stage(t){ ST.stage = t; var el = document.getElementById('chat-stage'); if (el) el.textContent = t; stTrail(t); }
   function worse(res){
     var out = [];
     plan.screens.forEach(function(s){

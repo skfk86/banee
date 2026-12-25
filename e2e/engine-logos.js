@@ -70,11 +70,13 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
         await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
       }
       const ex = await p.evaluate(async () => {
-        S.profile = Object.assign(S.profile || {}, { plan: 'key', planSource: 'google_play', planUntil: Date.now() + 20 * 864e5 }); S.credits = null;
+        localStorage.removeItem('subEndSeen'); S.profile = Object.assign(S.profile || {}, { plan: 'key', planSource: 'google_play', planUntil: Date.now() + 20 * 864e5 }); S.credits = null;
         setCredits({ plan: 'free', planWhy: 'state:SUBSCRIPTION_STATE_EXPIRED', allowance: 250, used: 0, remaining: 250, at: Date.now() });
         goTo('prof'); await new Promise(r => setTimeout(r, 400));
-        return 'profile=' + S.profile.plan + ' card=' + document.getElementById('plan-nm').textContent + ' toast=' + ((document.querySelector('.toast') || {}).textContent || '');
+        return 'profile=' + S.profile.plan + ' card=' + document.getElementById('plan-nm').textContent + ' toast=' + ((document.querySelector('.toast') || {}).textContent || '') + ' modal=' + (document.getElementById('verify-modal').classList.contains('on') ? document.getElementById('verify-content').textContent : 'none');
       });
+      await p.waitForTimeout(400); await p.screenshot({ path: path.join(OUT, 'expired-modal-' + th + '.png') });
+      await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on'))); await p.waitForTimeout(300);
       console.log('EXPIRED', ex); fs.writeFileSync(path.join(OUT, 'expired-test.txt'), ex);
       await p.screenshot({ path: path.join(OUT, 'expired-profile.png') });
       await run(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); });

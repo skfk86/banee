@@ -4423,6 +4423,16 @@ function verifyNotice(force){
     '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'verify-modal\')">لاحقاً</button>';
   openModal('verify-modal');
 }
+// الاشتراك انتهى في Google Play: نافذة واضحة فيها زر اشتراك، مرة في اليوم بالكتير
+function subEndedNotice(){
+  try { var k = 'subEndSeen', last = +localStorage.getItem(k) || 0; if (Date.now() - last < 864e5) return; localStorage.setItem(k, String(Date.now())); } catch(_){}
+  document.getElementById('verify-content').innerHTML =
+    '<div class="vf-hero"><div class="vf-orb">' + ic('crown') + '</div><h3>اشتراكك انتهى</h3>' +
+    '<p>Google Play بتقول اشتراكك ما فعّال هسع، فرجعت للخطة المجانية. تطبيقاتك ومشاريعك كلها محفوظة. اشتراكات الاختبار بتنتهي براها بعد دقايق.</p></div>' +
+    '<button class="btn btn-primary btn-lg" onclick="closeModal(\'verify-modal\');openUpgrade()">' + ic('crown') + 'اشترك من جديد</button>' +
+    '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'verify-modal\')">لاحقاً</button>';
+  openModal('verify-modal');
+}
 function verifyResend(){
   var b = document.getElementById('vf-resend'), wait = 60000 - (Date.now() - VERIFY.sentAt);
   if (wait > 0) { toast('تقدر تعيد الإرسال بعد ' + toAr(Math.ceil(wait / 1000)) + ' ثانية', 'err'); return; }
@@ -6819,10 +6829,10 @@ function planMismatch(c){
   var w = String(c.planWhy || '');
   if (/^state:SUBSCRIPTION_STATE_EXPIRED/.test(w)) { // Google قالت انتهى: نرجّع الجهاز مجاني فوراً عشان ما يفضل يعرض الخطة القديمة وزر الترقية معاها
     var pf = { plan: 'free', planUntil: 0 }; Object.assign(S.profile, pf); try { saveProfile(pf); } catch(e){}
-    toast(PLAN_WHY[w], 'err'); try { updatePlan(); } catch(e){} return;
+    try { updatePlan(); } catch(e){} subEndedNotice(); return;
   }
   if (planMismatchTries++ < 1) { setTimeout(function(){ refreshCredits(true); }, 4000); return; }
-  var msg = PLAN_WHY[w] || PLAN_WHY[w.split(':')[0]] || 'اشتراكك ظاهر في Google Play لكنه لم يُفعَّل على الخادم بعد (' + (w || 'سبب غير معروف') + '). اضغط «استعادة المشتريات».';
+  var msg = PLAN_WHY[w] || PLAN_WHY[w.split(':')[0]] || 'اشتراكك ظاهر في Google Play، لكن الخادم ما أكّده لسه. اضغط «استعادة المشتريات»، ولو اتكرر راسلنا.';
   toast(msg, 'err');
   reportErr('planMismatch', new Error('local=' + local + ' server=free why=' + w));
 }

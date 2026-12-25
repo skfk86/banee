@@ -1,5 +1,5 @@
 name: edge-probe
-# يتأكد هل خادم banee-edge الحي شغال بالكود الجديد (مسار /dl/ اللي اتضاف مع إصلاحات الفحص)
+# فحص سريع: هل خادم banee-edge الحي بيرد؟
 on:
   push:
     branches: [claude/ux-sim]
@@ -11,10 +11,6 @@ jobs:
     steps:
       - run: |
           U=https://banee-edge.ly2666257.workers.dev
-          for i in 1 2 3 4 5 6 7 8 9 10; do
-            B=$(curl -s "$U/dl/apk-AAAAAAAAAAAAAAAAAAAA/app.apk")
-            echo "try $i: $B"
-            if [ "$B" = "not found" ]; then echo "EDGE_PROBE new-code-live"; break; fi
-            sleep 60
-          done
-          curl -s "$U/health" | head -c 400; echo
+          for p in /health /providers; do echo "== $p"; curl -s -m 25 -o /tmp/b -w "HTTP %{http_code} in %{time_total}s\n" "$U$p"; head -c 600 /tmp/b; echo; done
+          echo "== POST balance (no token)"; curl -s -m 25 -X POST -d '{"op":"balance"}' -w "\nHTTP %{http_code} in %{time_total}s\n" "$U/" | head -c 400; echo
+          echo "== DNS"; getent hosts banee-edge.ly2666257.workers.dev

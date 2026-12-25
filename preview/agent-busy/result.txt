@@ -1,0 +1,13 @@
+PASS approve modal opens
+PASS «أعتمد هذه النسخة» approves :: {"opened":true,"hadBtn":true,"approved":true,"top":"معتمد"}
+PASS top button shows معتمد :: معتمد
+PASS approve shows «الوكيل شغال» while busy :: الوكيل شغال
+PASS pressing approve while busy explains (no silent) :: الوكيل لسه شغال: يعدّل خط العناوين. تقدر تعتمد بعد ما يخلص، أو اضغط «إيقاف»
+PASS thinking trail shows finished steps :: 2
+PASS thinking timer runs :: ٠:٠٢
+PASS buttons back to normal after agent finishes :: اعتماد
+PASS catches label with no value
+PASS label with value not flagged
+PASS catches raw null
+FAIL catches element outside card edge
+PASS no page errors

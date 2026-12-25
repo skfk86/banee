@@ -79,6 +79,11 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
       await p.screenshot({ path: path.join(OUT, 'expired-profile.png') });
       const er = await p.evaluate(async () => { S.credits = null; S.creditsErr = false; window.proxyCall = () => Promise.reject(new Error('net')); await refreshCredits(true); return document.getElementById('plan-apps').textContent; });
       console.log('CREDITS-ERR', er); fs.appendFileSync(path.join(OUT, 'expired-test.txt'), ' | err=' + er);
+      await run(() => { S.profile.plan = 'key'; updatePlan(); window.scrollTo(0, 0); }); await p.waitForTimeout(300);
+      await p.screenshot({ path: path.join(OUT, 'credits-error.png') });
+      await run(() => { REF.data = null; window.proxyCall = () => Promise.reject(Object.assign(new Error('t'), { name: 'TimeoutError' })); openRef(); }); await p.waitForTimeout(800);
+      await p.screenshot({ path: path.join(OUT, 'ref-error.png') });
+      await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
     }
     if (!paid) { // متابعة آخر بناء بعد فتح التطبيق تاني
       const res = await p.evaluate(async () => {

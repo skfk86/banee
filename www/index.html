@@ -711,6 +711,12 @@
     .pl-step ol { margin: 0 0 8px; padding-inline-start: 18px; font-size: 13px; color: var(--text2); line-height: 1.9; }
     .pl-step code { direction: ltr; unicode-bidi: embed; background: var(--surface2); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
     /* نافذة ربط Google Play: كروت خطوات مرتبة، نص بيلف جوه الشاشة، واختيار ملف بتصميم التطبيق */
+    .srv-err { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; margin: 8px 0; border-radius: 14px; background: var(--error-soft, #FDECEC); border: 1px solid color-mix(in srgb, #C42D33 30%, transparent); text-align: start; }
+    .srv-err .se-ic { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: #C42D33; }
+    .srv-err .se-ic .i { width: 17px; height: 17px; }
+    .srv-err > div { flex: 1; min-width: 150px; } .srv-err b { display: block; font-size: 13.5px; color: var(--text); } .srv-err small { display: block; font-size: 12px; color: var(--text2); line-height: 1.6; }
+    .srv-err .btn { flex: none; }
+    :root[data-theme="dark"] .srv-err { background: #2A1214; }
     .pl-ok { overflow-wrap: anywhere; } .pl-ok > div { min-width: 0; }
     .pls { display: flex; flex-direction: column; gap: 10px; }
     .pls-card { min-width: 0; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 20px -18px rgba(15,23,42,.5); overflow-wrap: anywhere; opacity: 0; transform: translateY(6px); animation: engIn .4s ease forwards; animation-delay: calc(var(--i) * 60ms); }
@@ -4229,10 +4235,10 @@ function updatePlan() {
     document.getElementById('plan-nm').textContent = (PLANS[(S.profile && S.profile.plan) || 'free'] || PLANS.free).name;
     var pa = document.getElementById('plan-apps');
     if (S.OFFLINE) pa.textContent = 'يظهر رصيدك عند الاتصال بالإنترنت';
-    else if (S.creditsErr) pa.innerHTML = 'تعذّر تحميل رصيدك من الخادم. <button class="link-btn" onclick="S.creditsErr=false;updatePlan();refreshCredits(true)">إعادة المحاولة</button>';
+    else if (S.creditsErr) pa.textContent = 'رصيدك ما وصل من الخادم';
     else pa.textContent = 'جارٍ تحميل رصيدك…';
     document.getElementById('plan-bar').style.width = '0%';
-    document.getElementById('plan-cnt').textContent = '';
+    document.getElementById('plan-cnt').innerHTML = S.creditsErr && !S.OFFLINE ? srvErrHtml('ممكن الشبكة ضعيفة أو في حظر على الاتصال بخادم بانِي. جرّب شبكة تانية لو اتكرر.', 'S.creditsErr=false;updatePlan();refreshCredits(true)') : '';
     return;
   }
   var plan = curPlan(), P = PLANS[plan], used = buildsUsed();
@@ -4378,10 +4384,16 @@ function openRef(){
   openModal('ref-modal');
   if (REF.data) renderRef(REF.data); else renderRef(null);
   if (!proxyMode() || !CLOUD || !FB || !FB.auth.currentUser) { document.getElementById('ref-body').insertAdjacentHTML('beforeend', '<p class="rf-fine">سجّل الدخول وافتح بانِي على أندرويد لتظهر دعواتك.</p>'); return; }
+  var fail = function(msg){ if (REF.data) return; renderRef(null); var b = document.getElementById('ref-body'); if (b) b.insertAdjacentHTML('afterbegin', srvErrHtml(msg, 'openRef()')); };
   proxyCall({ op: 'refInfo', device: devId() }).then(function(r){
-    if (!r.ok) { toast(r.error ? r.error.message : 'تعذّر تحميل الدعوات', 'err'); return; }
+    if (!r || !r.ok) { fail((r && r.error && r.error.message) || 'تعذّر تحميل الدعوات من الخادم.'); return; }
     REF.data = r; if (r.credits) setCredits(r.credits); renderRef(r);
-  }).catch(function(){ toast('تعذّر الاتصال، أعد المحاولة', 'err'); });
+  }).catch(function(e){ fail(e && e.name === 'TimeoutError' || e && e.name === 'AbortError' ? 'الخادم ما ردّ في الوقت. ممكن الشبكة ضعيفة أو في حظر على الاتصال.' : 'تعذّر الاتصال بالخادم.'); });
+}
+// بطاقة خطأ موحّدة لأي شاشة بتنتظر الخادم: سبب واضح وزر إعادة بدل تحميل مستمر
+function srvErrHtml(msg, retry){
+  return '<div class="srv-err" role="alert"><span class="se-ic">' + ic('alert') + '</span><div><b>ما قدرنا نجيب البيانات</b><small>' + esc(msg) + '</small></div>' +
+    '<button class="btn btn-sm btn-primary" onclick="this.closest(\'.srv-err\').remove();' + retry + '">' + ic('rotate', 'i-sm') + 'إعادة المحاولة</button></div>';
 }
 function refTag(x, rules){
   if (x.state === 'rewarded') return '<span class="rf-tag ok">+' + fmtN(x.points) + ' نقطة</span>';
@@ -6668,15 +6680,19 @@ function engNote(r){
     engLoad(true);
   }
 }
+// طلبات سريعة (رصيد، دعوات، حالة ربط...): لو الشبكة علّقت نرجع خطأ بعد ثواني بدل تحميل بلا نهاية
+var QUICK_OPS = { balance: 1, refInfo: 1, refClaim: 1, playStatus: 1, playUnlink: 1, apkStatus: 1, apkKeybox: 1, clientErr: 1, cloudBuildGet: 1 };
+function withTimeout(pr, ms){ return new Promise(function(res, rej){ var t = setTimeout(function(){ var e = new Error('timeout'); e.name = 'TimeoutError'; rej(e); }, ms); pr.then(function(v){ clearTimeout(t); res(v); }, function(e){ clearTimeout(t); rej(e); }); }); }
 function proxyCall(body){
-  return FB.auth.currentUser.getIdToken().then(function(tok){
+  // تجديد رمز الدخول ممكن يعلّق لو خوادم Google ما وصلت: ما ننتظره أكتر من ٢٠ ثانية
+  return withTimeout(FB.auth.currentUser.getIdToken(), 20000).then(function(tok){
     body.idToken = tok;
     devSeen(FB.auth.currentUser.uid);
     body.planToken = (S.profile && S.profile.planToken) || '';
     body.planClaim = (S.profile && S.profile.planSource === 'google_play' && S.profile.planProduct) || '';
     var edge = !!EDGE_URL, payload = JSON.stringify(body); // بلا content-type: طلب بسيط بلا preflight، مثل Apps Script
     var send = function(url){
-      var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 330000); // أقصى مدة Apps Script ٦ دقائق: لا نعيد الطلب والخادم ما زال يعمل عليه فيُخصم مرتين
+      var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, QUICK_OPS[body.op] ? 25000 : 330000); // أقصى مدة Apps Script ٦ دقائق: لا نعيد الطلب والخادم ما زال يعمل عليه فيُخصم مرتين
       return fetch(url, { method: 'POST', body: payload, signal: ctrl.signal, redirect: 'follow' })
         .then(function(r){ clearTimeout(timer); return r.json(); }, function(e){ clearTimeout(timer); throw e; });
     };

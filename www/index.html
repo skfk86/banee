@@ -6537,13 +6537,13 @@ function engLoad(force){
   if (ENG.loading) return ENG.loading;
   var ctrl = new AbortController(), t = setTimeout(function(){ ctrl.abort(); }, 8000);
   ENG.loading = fetch(EDGE_URL + '/providers', { signal: ctrl.signal }).then(function(r){ return r.json(); }).then(function(d){
-    clearTimeout(t); ENG.loading = null;
+    clearTimeout(t); ENG.loading = null; ENG.err = false;
     if (!d || !d.ok || !d.providers || !d.providers.length) throw new Error('empty');
     ENG.list = d.providers; ENG.at = Date.now(); ENG.auto = d.auto || ''; ENG.paid = d.paid || null;
     try { localStorage.setItem('beng_list', JSON.stringify({ providers: d.providers.map(function(p){ return { id: p.id, name: p.name, by: p.by, color: p.color, tags: p.tags, vision: p.vision, limits: p.limits }; }) })); } catch(e){}
     if (ENG.pick !== 'auto' && !engById(ENG.pick)) ENG.pick = 'auto'; // المزوّد لم يعد متاحاً على الخادم
     engChip(); return ENG.list;
-  }).catch(function(){ clearTimeout(t); ENG.loading = null; if (!ENG.list) ENG.list = ENG_STATIC.map(function(p){ return Object.assign({ state: 'unknown' }, p); }); engChip(); return ENG.list; });
+  }).catch(function(){ clearTimeout(t); ENG.loading = null; ENG.err = true; try { engRender(); } catch(e){} if (!ENG.list) ENG.list = ENG_STATIC.map(function(p){ return Object.assign({ state: 'unknown' }, p); }); engChip(); return ENG.list; });
   return ENG.loading;
 }
 function engBack(ts){
@@ -6557,7 +6557,7 @@ function engStateHtml(p){
   if (s === 'ok') return '<span class="eng-state"><i class="eng-dot"></i>متاح الآن</span>';
   if (s === 'busy') return '<span class="eng-state busy"><i class="eng-dot busy"></i>مزدحم لحظياً</span>';
   if (s === 'out') return '<span class="eng-state out"><i class="eng-dot out"></i>ترجع ' + esc(engBack(p.back)) + '</span>';
-  return '<span class="eng-state unknown"><i class="eng-dot unknown"></i>يتحقق…</span>';
+  return '<span class="eng-state unknown"><i class="eng-dot unknown"></i>' + (ENG.err ? 'غير معروف' : 'يتحقق…') + '</span>';
 }
 function engLetter(p){ return esc((p.name || '?').replace(/^Workers /, 'W').charAt(0)); }
 // الشعار الرسمي لكل مزود (LobeHub Icons، رخصة MIT)، ولو مزود جديد ما عندو شعار نرجع للحرف
@@ -6579,7 +6579,7 @@ function engRender(){
   var ok = list.filter(function(p){ return p.state === 'ok' || p.state === 'busy'; }), known = list.some(function(p){ return p.state && p.state !== 'unknown'; });
   var now = engById(ENG.auto) || ok[0];
   if (live) live.innerHTML = '<i class="eng-dot' + (known ? (ok.length ? '' : ' out') : ' unknown') + '"></i>' +
-    (known ? '<span><b>' + toAr(ok.length) + '</b> من ' + toAr(list.length) + ' محركات متاحة الآن</span>' : '<span>يتحقق من حالة المحركات…</span>') +
+    (known ? '<span><b>' + toAr(ok.length) + '</b> من ' + toAr(list.length) + ' محركات متاحة الآن</span>' : ENG.err ? '<span>ما قدرنا نوصل للخادم. اضغط التحديث، أو جرّب شبكة تانية.</span>' : '<span>يتحقق من حالة المحركات…</span>') +
     '<span class="spacer"></span><button class="eng-refresh" id="eng-ref" onclick="engRefresh()" aria-label="تحديث"><svg class="i"><use href="#i-rotate"/></svg></button>';
   var stack = list.slice(0, 5).map(function(p){ return '<span class="' + (ENG_LOGOS[p.id] ? 'brand' : '') + '" style="--pc:' + esc(p.color) + '">' + engLogo(p.id, p) + '</span>'; }).join('');
   var sub = subEngine(), hp = document.getElementById('eng-hero-p');

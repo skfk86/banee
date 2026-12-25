@@ -84,6 +84,12 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
       await run(() => { REF.data = null; window.proxyCall = () => Promise.reject(Object.assign(new Error('t'), { name: 'TimeoutError' })); openRef(); }); await p.waitForTimeout(800);
       await p.screenshot({ path: path.join(OUT, 'ref-error.png') });
       await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
+      for (const th of ['light', 'dark']) { // شاشة «مفتاحك الخاص» بشعارات المزودين
+        await run(t => applyTheme(t), th);
+        await run(() => { openKeyModal(); const g = document.getElementById('pv-grid'); if (g) g.scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(800);
+        await p.screenshot({ path: path.join(OUT, 'ownkey-' + th + '.png') });
+        await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
+      }
     }
     if (!paid) { // متابعة آخر بناء بعد فتح التطبيق تاني
       const res = await p.evaluate(async () => {

@@ -4,7 +4,7 @@ const fs = require('fs'), path = require('path');
 const SRC = path.resolve('www/sim.html'), OUT = 'preview/agent-busy';
 fs.mkdirSync(OUT, { recursive: true });
 const R = [], ok = (n, c, x) => R.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: ' + x : ''));
-const SCR = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', icon: 'home', nav: true, render() { return \`<div class="card"><div class="row"><span>الميزانية:</span><b></b></div><div class="row"><span>المنفق:</span><b>0 ج.س</b></div><p>آخر عملية: null</p><div style="width:520px;background:var(--primary-soft)">شريط عريض يطلع برّه البطاقة</div></div>\`; }, async mount(el) {} });`;
+const SCR = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', icon: 'home', nav: true, render() { return \`<div class="card"><div class="row"><span>الميزانية:</span><b></b></div><div class="row"><span>المنفق:</span><b>0 ج.س</b></div><p>آخر عملية: null</p><div style="margin-inline-start:-60px;background:var(--primary-soft)">شريط يطلع برّه البطاقة</div></div>\`; }, async mount(el) {} });`;
 (async () => {
   const b = await chromium.launch(), errors = [];
   const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, locale: 'ar', isMobile: true, hasTouch: true });

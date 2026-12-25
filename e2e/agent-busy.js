@@ -85,7 +85,7 @@ const SCR = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
     const t = document.querySelector('.page-head .title'), cards = [...document.querySelectorAll('.x-card')], over = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2; };
     return { cut: t.scrollWidth > t.clientWidth + 2, acts: [...document.querySelectorAll('.x-actions .btn')].map(b => Math.round(b.getBoundingClientRect().height)),
       hit: cards.some(c => [...c.querySelectorAll('.xc-acts button')].some(b => over(b, c.querySelector('.item-title')))),
-      dash: [...document.querySelectorAll('.kv b')].some(b => b.textContent === '—'), statDash: [...document.querySelectorAll('.stat b')].some(b => b.textContent === '٠'),
+      dash: [...document.querySelectorAll('.kv b')].some(b => b.textContent === '—'), statDash: [...document.querySelectorAll('.stat b')].some(b => b.textContent === '—'),
       out: [...document.querySelectorAll('.screen *')].some(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }) };
   });
   console.log('comp:', JSON.stringify(cm));

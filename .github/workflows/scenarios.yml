@@ -1,0 +1,33 @@
+name: scenarios
+# سيناريوهات حقيقية للوكيل بمفتاح Gemini: بناء تطبيق معقد، رسائل مبهمة، مهمة صعبة، شبكة مقطوعة وبطيئة، فحص وإصلاح، اعتماد
+on:
+  push:
+    branches: [claude/weather-fix]
+    paths: ['e2e/scenarios.js', '.github/workflows/scenarios.yml']
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-core fonts-noto-ui-core >/dev/null || true
+      - run: sed "s#^var PROXY_URL = '[^']*';#var PROXY_URL = '';#" www/index.html > www/sim.html
+      - name: السيناريوهات
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}
+          GEMINI_KEY2: ${{ secrets.GEMINI_KEY2 }}
+          GEMINI_KEY3: ${{ secrets.GEMINI_KEY3 }}
+          GEMINI_KEY4: ${{ secrets.GEMINI_KEY4 }}
+        run: node e2e/scenarios.js
+      - name: Save to branch
+        if: always()
+        run: |
+          rm -f www/sim.html
+          git config user.name scenarios; git config user.email scenarios@users.noreply.github.com
+          git add preview/scenarios
+          git commit -qm "نتائج السيناريوهات من ${GITHUB_SHA::7}" && git pull -q --rebase origin ${GITHUB_REF_NAME} && git push -q origin HEAD:${GITHUB_REF_NAME} || echo "no change"

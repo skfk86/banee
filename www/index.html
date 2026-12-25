@@ -5613,8 +5613,14 @@ function askClaude(key, role, input, json){
   }
   return once();
 }
+// الشبكة انقطعت تماماً: ننتظر رجوعها (حتى دقيقتين) بدل ما نحرق المحاولات ونقول «الشبكة ضعيفة» والجوال لسه بيدوّر على إشارة
+function waitOnline(ms){
+  if (navigator.onLine) return sleep(1500);
+  try { var el = document.getElementById('chat-stage'); if (el && ST && ST.busy) el.textContent = 'الشبكة انقطعت، منتظر ترجع'; if (ST && ST.busy) stTrail('الشبكة انقطعت، منتظر ترجع'); } catch(e){}
+  return new Promise(function(res){ var t = setTimeout(done, ms || 120000); function done(){ clearTimeout(t); window.removeEventListener('online', on); res(); } function on(){ setTimeout(done, 1500); } window.addEventListener('online', on); });
+}
 function ask(key, role, input, json, level){
-  var attempt = 0, mi = firstAlive();
+  var attempt = 0, off = 0, mi = firstAlive();
   if (key === 'PROXY') return askProxy(role, input, json, level);
   if (/^sk-ant-/.test(key)) return askClaude(key, role, input, json);
   if (key && key === localKey() && keyProv(key).base !== undefined) return askOAI(key, role, input, json);
@@ -5652,6 +5658,7 @@ function ask(key, role, input, json, level){
     .catch(function(err){
       var busy = (err.swap && err.code !== 404) || err.quota;
       if (err.quota) { if (attempt >= 30) throw new Error(arErr(429, err.msg || '')); attempt++; return once(); } // انتظار الحد فقط، بلا استهلاك محاولات الموديلات
+      if (err.net && !navigator.onLine && off < 3) { off++; return waitOnline(120000).then(once); }
       if (err.fatal || attempt >= (busy ? 14 : 6)) throw new Error(err.net ? 'الشبكة ضعيفة، اضغط متابعة لإكمال البناء من حيث توقف' : arErr(err.code, err.msg || ''));
       attempt++;
       if (err.swap) mi = nextModel(mi, err.code);
@@ -5668,7 +5675,7 @@ function partsOf(input){
   return [{ text: input.text || '' }].concat((input.images || []).map(function(b){ return { inline_data: { mime_type: 'image/jpeg', data: b } }; }));
 }
 function askProxy(role, input, json, level){
-  var attempt = 0, mi = 0;
+  var attempt = 0, off = 0, mi = 0;
   function once(){
     var cfg = thinkCfg(role, MODELS[mi], { temperature: json ? 0.4 : 0.5, maxOutputTokens: 12000 }, level);
     if (json) cfg.responseMimeType = 'application/json';
@@ -5696,6 +5703,7 @@ function askProxy(role, input, json, level){
     }, function(){ throw { retry: true, net: true }; })
     .catch(function(err){
       if (err.fatal) throw waitErr(err.text, err.wait, err.short);
+      if (err.net && !navigator.onLine && off < 3) { off++; return waitOnline(120000).then(once); }
       if (attempt >= (err.swap && err.code !== 404 ? 14 : 5) && err.swap && !err.net && err.code !== 404) { try { busyNotice('now', Date.now() + 3 * 60000); } catch(e){} }
       if (attempt >= (err.swap && err.code !== 404 ? 14 : 5)) throw err.net ? new Error('الشبكة ضعيفة، اضغط متابعة لإكمال البناء من حيث توقف') : waitErr(arErr(err.code, err.msg || ''), err.swap ? Date.now() + 3 * 60000 : 0, 'كل المحركات المجانية مزدحمة هسع');
       attempt++;
@@ -9751,7 +9759,7 @@ function pvFit(){
   if (h > 320) ph.style.height = h + 'px';
 }
 function pvContain(f){
-  try { var d = f.contentDocument; if (!d || !d.head || d.getElementById('pv-contain')) return; var st = d.createElement('style'); st.id = 'pv-contain'; st.textContent = 'html,body{overscroll-behavior-y:contain}'; d.head.appendChild(st); } catch(e){}
+  try { var d = f.contentDocument; if (!d || !d.head || d.getElementById('pv-contain')) return; var st = d.createElement('style'); st.id = 'pv-contain'; st.textContent = 'html,body,#app,.sheet,[style*="overflow"]{overscroll-behavior-y:contain}'; d.head.appendChild(st); } catch(e){}
 }
 window.addEventListener('resize', function(){ if (ST && ST.tab === 'preview') pvFit(); });
 function stPreview(){

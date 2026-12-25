@@ -1,5 +1,5 @@
 name: edge-probe
-# فحص سريع: هل خادم banee-edge الحي بيرد؟ ومين شاغل أسماء sarrapay.com الفرعية؟
+# قراءة سجلات DNS لـ sarrapay.com قبل نقلها لـ Cloudflare (قراءة فقط)
 on:
   push:
     branches: [claude/ux-sim]
@@ -10,7 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for n in sarrapay.com www.sarrapay.com api.sarrapay.com banee.sarrapay.com edge.sarrapay.com docs.sarrapay.com pay.sarrapay.com; do
-            echo "== $n"; dig +short NS $n | head -3; dig +short CNAME $n; dig +short A $n | head -3; dig +short AAAA $n | head -2
+          D=sarrapay.com; NS=launch1.spaceship.net
+          echo "== AXFR"; dig @$NS $D AXFR +short | head -40
+          for t in SOA NS A AAAA MX TXT CAA HTTPS SRV; do echo "== apex $t"; dig @$NS +short $t $D; done
+          for n in www api docs pay app admin dashboard merchant merchants mail webmail smtp imap pop autodiscover autoconfig dev staging status blog help support shop store m wallet checkout sandbox test cdn static assets files _dmarc _domainkey google._domainkey default._domainkey s1._domainkey s2._domainkey k1._domainkey selector1._domainkey selector2._domainkey resend._domainkey send mx _netlify _github-pages-challenge-skfk86 _acme-challenge _vercel; do
+            r=$(for t in CNAME A AAAA MX TXT; do v=$(dig @$NS +short $t $n.$D | tr '\n' ' '); [ -n "$v" ] && echo -n "$t: $v | "; done); [ -n "$r" ] && echo "$n => $r"
           done
-          for n in api banee; do echo "== https $n"; curl -s -m 15 -o /dev/null -w "HTTP %{http_code}\n" https://$n.sarrapay.com/ || echo none; done
+          echo "== wildcard"; dig @$NS +short A zzzq-nothere.$D; dig @$NS +short CNAME zzzq-nothere.$D
+          echo "== send.sarrapay MX/TXT"; dig @$NS +short MX send.$D; dig @$NS +short TXT send.$D

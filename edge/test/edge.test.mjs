@@ -305,13 +305,13 @@ test('email+password account that did not verify its email gets no free points',
 test('free points are one pool per phone: a second account on the same phone shares it', async () => {
   mock.state.mode = 'ok';
   const dev = 'phone-abc-12345';
-  const r = await post(askBody('devA', { device: dev }));
+  const r = await post(askBody('deva', { device: dev }));
   assert.equal(r.ok, true, JSON.stringify(r));
   const used = r.credits.used;
   assert.ok(used > 0);
-  const b = await post({ op: 'balance', idToken: tok('devB'), device: dev });
+  const b = await post({ op: 'balance', idToken: tok('devb'), device: dev });
   assert.equal(b.credits.remaining, 250 - used);
   assert.equal(b.credits.shared, true);
-  const c = await post({ op: 'balance', idToken: tok('devC'), device: 'other-phone-999' });
+  const c = await post({ op: 'balance', idToken: tok('devc'), device: 'other-phone-999' });
   assert.equal(c.credits.remaining, 250);
 });

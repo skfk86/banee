@@ -304,6 +304,7 @@ test('email+password account that did not verify its email gets no free points',
 
 test('free points are one pool per phone: a second account on the same phone shares it', async () => {
   mock.state.mode = 'ok';
+  d1("DELETE FROM counters WHERE key LIKE 'dead:%' OR key LIKE 'pdead:%' OR key LIKE 'freeday:%' OR key LIKE 'free:%' OR key LIKE 'day:%'");
   const dev = 'phone-abc-12345';
   const r = await post(askBody('deva', { device: dev }));
   assert.equal(r.ok, true, JSON.stringify(r));

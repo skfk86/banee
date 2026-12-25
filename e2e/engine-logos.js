@@ -77,12 +77,16 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
       });
       console.log('EXPIRED', ex); fs.writeFileSync(path.join(OUT, 'expired-test.txt'), ex);
       await p.screenshot({ path: path.join(OUT, 'expired-profile.png') });
-      const er = await p.evaluate(async () => { S.credits = null; S.creditsErr = false; window.proxyCall = () => Promise.reject(new Error('net')); await refreshCredits(true); return document.getElementById('plan-apps').textContent; });
+      await run(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); });
+      const er = await p.evaluate(async () => { CLOUD = true; FB = FB || { a: {}, f: {} }; FB.auth = { currentUser: { uid: 'shot', email: 'sara@banee.app', getIdToken: () => Promise.resolve('t') } }; PROXY_URL = 'https://sim.invalid/exec'; S.credits = null; S.creditsErr = false; window.proxyCall = () => Promise.reject(new Error('net')); await refreshCredits(true); document.querySelectorAll('.toast').forEach(t => t.remove()); return document.getElementById('plan-apps').textContent + ' / ' + document.getElementById('plan-cnt').textContent; });
       console.log('CREDITS-ERR', er); fs.appendFileSync(path.join(OUT, 'expired-test.txt'), ' | err=' + er);
-      await run(() => { S.profile.plan = 'key'; updatePlan(); window.scrollTo(0, 0); }); await p.waitForTimeout(300);
+      await run(() => { window.scrollTo(0, 0); }); await p.waitForTimeout(300);
       await p.screenshot({ path: path.join(OUT, 'credits-error.png') });
       await run(() => { REF.data = null; window.proxyCall = () => Promise.reject(Object.assign(new Error('t'), { name: 'TimeoutError' })); openRef(); }); await p.waitForTimeout(800);
       await p.screenshot({ path: path.join(OUT, 'ref-error.png') });
+      await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
+      await run(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); VERIFY.shown = false; verifyNotice(true); }); await p.waitForTimeout(700);
+      await p.screenshot({ path: path.join(OUT, 'verify-email.png') });
       await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
       for (const th of ['light', 'dark']) { // شاشة «مفتاحك الخاص» بشعارات المزودين
         await run(t => applyTheme(t), th);

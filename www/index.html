@@ -5242,6 +5242,7 @@ ROLES.analyst =
 'كلام صاحب التطبيق الصريح يغلب أي استنتاج («بدون لوحة تحكم»، «يشتغل بدون نت»، «بدون تسجيل»، «الدفع ببنكك»). وفي unsure اذكر فقط القرارات التي لا تقدر تستنتجها بثقة، واسأل عنها بسؤال له key ونفس قيم الحقل في values.\n' +
 'أعد JSON فقط:\n{"summary":"فهمك للفكرة في جملتين","features":["ميزة","ميزة"],"profile":{"admin":"yes|no","storage":"local|cloud","auth":"none|optional|required","payments":[],"subscription":false},"unsure":["admin"],' +
 '"questions":[{"q":"هل تحتاج لوحة تدير منها المحتوى والمستخدمين؟","key":"admin","options":["أيوة، لوحة إدارة","لا، كل مستخدم لنفسه"],"values":["yes","no"],"multi":false},{"q":"سؤال عن الميزات","options":["خيار","خيار"],"multi":false}]}\n' +
+'رتّب الأسئلة بحسب الأثر × عدم اليقين (طريقة clarify في spec-kit): القرار الذي يغيّر بنية التطبيق ولا تعرفه أولاً. لكل سؤال rec = رقم الخيار الذي تنصح به (من ٠)، ويظهر مختاراً مسبقاً فيكفي صاحب التطبيق أن يوافق.\n' +
 'القواعد: من ٠ إلى ٤ أسئلة فقط، وأسئلة البنية (key) أولاً ولا تسأل عن قرار متأكد منه. كل سؤال ٢-٤ خيارات قصيرة (٢-٥ كلمات) بلغة بسيطة بلا مصطلحات تقنية. multi=true إذا كان يمكن اختيار أكثر من خيار (ومنها payments). إذا كان الوصف واضحاً بما يكفي أعد questions فارغة.';
 
 ROLES.designer =
@@ -5315,6 +5316,7 @@ function buildApp() {
     var d = parseJSON(raw) || {};
     d.questions = (d.questions || []).filter(function(q){ return q && q.q && Array.isArray(q.options) && q.options.length >= 2; }).slice(0, 4);
     d.profile = normProfile(d.profile, desc);
+    d.questions.forEach(function(q, qi){ var r = Number(q.rec); if (r >= 0 && r < q.options.length && r === Math.floor(r)) RQ.ans[qi] = [r]; }); // الخيار المنصوح به مختار مسبقاً
     RQ.data = d;
     if (!d.questions.length) { rqStart(); return; }
     rqRender();

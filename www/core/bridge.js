@@ -3,7 +3,7 @@
 import { createResearch, searchProviders, isSafeUrl } from './research.js';
 import { createToolRegistry } from './tools.js';
 import { createPermissions } from './permissions.js';
-import { createPluginManager, validateManifest } from './plugins.js';
+import { createPluginManager, validateManifest, PLUGIN_CATALOG, catalogManifest } from './plugins.js';
 import { createSkillsManager } from './skills.js';
 import { localStore, memoryStore, isSecret } from './memory.js';
 
@@ -64,6 +64,10 @@ export function createStudioCore(env) {
   }
   return {
     web, runPluginTool, toolsCtx, plugins, skills, permissions, isSecret, ready,
+    // كتالوج إضافات الأدوات بضغطة: يُفحص الملف ويُعرض على المستخدم، ولا يُثبَّت إلا بعد موافقته (approved)
+    catalog: PLUGIN_CATALOG,
+    inspectCatalog: (id) => { const m = catalogManifest(id); if (!m) throw new Error('إضافة غير موجودة في الكتالوج'); return plugins.inspect(JSON.stringify(m), { type: 'catalog', id }); },
+    installCatalog: (id, approved) => { const m = catalogManifest(id); if (!m) throw new Error('إضافة غير موجودة في الكتالوج'); return plugins.install(JSON.stringify(m), { approved: !!approved, source: { type: 'catalog', id } }); },
     webCfg, setWebCfg: (c) => store.set(cfgKey, { provider: c.provider || 'auto', key: c.key || '', base: c.base || '' }),
     // الموافقة على أداة MCP قد تغيّر بيانات (تستعمل نفس مدير الصلاحيات وذاكرة «سماح دائم»)
     approveExternal: (name, risk, input, description) => permissions.check({ name, risk: risk || 'external', description }, input || {})

@@ -58,6 +58,28 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
       await run(() => { goTo('build'); }); await p.waitForTimeout(600);
       await p.screenshot({ path: path.join(OUT, 'home-' + tag + '-' + th + '.png') });
     }
+    if (!paid) { // نافذة ربط Google Play، واشتراك منتهي
+      for (const th of ['light', 'dark']) {
+        await run(t => applyTheme(t), th);
+        await run(() => { window.proxyCall = () => Promise.resolve({ ok: true }); openPlayLink(); }); await p.waitForTimeout(1200);
+        await p.screenshot({ path: path.join(OUT, 'playlink-' + th + '-1.png') });
+        await run(() => { const d = document.querySelector('.pls-help'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }); await p.waitForTimeout(500);
+        await p.screenshot({ path: path.join(OUT, 'playlink-' + th + '-2.png') });
+        await run(() => { const d = document.getElementById('pl-drop'); d.classList.add('on'); document.getElementById('pl-fname').textContent = 'banee-publish-3f2a1c.json'; document.getElementById('pl-fsub').textContent = '٢٫٣ كيلوبايت · اضغط «تحقق واربط»'; document.getElementById('pl-go').disabled = false; d.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(400);
+        await p.screenshot({ path: path.join(OUT, 'playlink-' + th + '-3.png') });
+        await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
+      }
+      const ex = await p.evaluate(async () => {
+        S.profile = Object.assign(S.profile || {}, { plan: 'key', planSource: 'google_play', planUntil: Date.now() + 20 * 864e5 }); S.credits = null;
+        setCredits({ plan: 'free', planWhy: 'state:SUBSCRIPTION_STATE_EXPIRED', allowance: 250, used: 0, remaining: 250, at: Date.now() });
+        goTo('prof'); await new Promise(r => setTimeout(r, 400));
+        return 'profile=' + S.profile.plan + ' card=' + document.getElementById('plan-nm').textContent + ' toast=' + ((document.querySelector('.toast') || {}).textContent || '');
+      });
+      console.log('EXPIRED', ex); fs.writeFileSync(path.join(OUT, 'expired-test.txt'), ex);
+      await p.screenshot({ path: path.join(OUT, 'expired-profile.png') });
+      const er = await p.evaluate(async () => { S.credits = null; S.creditsErr = false; window.proxyCall = () => Promise.reject(new Error('net')); await refreshCredits(true); return document.getElementById('plan-apps').textContent; });
+      console.log('CREDITS-ERR', er); fs.appendFileSync(path.join(OUT, 'expired-test.txt'), ' | err=' + er);
+    }
     if (!paid) { // متابعة آخر بناء بعد فتح التطبيق تاني
       const res = await p.evaluate(async () => {
         const out = [];

@@ -710,6 +710,29 @@
     .pl-step p { margin: 0 0 8px; font-size: 13px; color: var(--text2); line-height: 1.8; }
     .pl-step ol { margin: 0 0 8px; padding-inline-start: 18px; font-size: 13px; color: var(--text2); line-height: 1.9; }
     .pl-step code { direction: ltr; unicode-bidi: embed; background: var(--surface2); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+    /* نافذة ربط Google Play: كروت خطوات مرتبة، نص بيلف جوه الشاشة، واختيار ملف بتصميم التطبيق */
+    .pl-ok { overflow-wrap: anywhere; } .pl-ok > div { min-width: 0; }
+    .pls { display: flex; flex-direction: column; gap: 10px; }
+    .pls-card { min-width: 0; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 20px -18px rgba(15,23,42,.5); overflow-wrap: anywhere; opacity: 0; transform: translateY(6px); animation: engIn .4s ease forwards; animation-delay: calc(var(--i) * 60ms); }
+    .pls-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .pls-h b { font-size: 14.5px; font-weight: 800; line-height: 1.5; min-width: 0; }
+    .pls-n { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px; background: linear-gradient(140deg, #6366F1, #2C64DD); box-shadow: 0 6px 14px -6px #2C64DD; }
+    .pls-card p, .pls-card ol { margin: 0 0 10px; font-size: 13px; line-height: 1.9; color: var(--text2); }
+    .pls-card ol { padding-inline-start: 18px; } .pls-card li + li { margin-top: 4px; }
+    .pls-k { display: inline-block; max-width: 100%; padding: 0 6px; border-radius: 6px; background: var(--surface2); color: var(--text); font: 600 12px/1.8 ui-monospace, 'JetBrains Mono', monospace; overflow-wrap: anywhere; vertical-align: baseline; }
+    .pls-link { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--surface)); text-decoration: none; max-width: 100%; }
+    .pls-link .i { width: 15px; height: 15px; flex: none; } .pls-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pls-help { margin-top: 10px; border-radius: 12px; background: color-mix(in srgb, #F59E0B 9%, var(--surface)); border: 1px dashed color-mix(in srgb, #F59E0B 45%, var(--border)); padding: 0 12px; }
+    .pls-help summary { list-style: none; display: flex; align-items: center; gap: 7px; min-height: 42px; font-size: 12.5px; font-weight: 800; color: #B45309; cursor: pointer; }
+    .pls-help summary::-webkit-details-marker { display: none; } .pls-help summary .i { width: 15px; height: 15px; flex: none; }
+    :root[data-theme="dark"] .pls-help summary { color: #FBBF24; }
+    .pls-help[open] { padding-bottom: 12px; } .pls-help p, .pls-help ol { font-size: 12.5px; }
+    .pls-drop { display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 10px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--primary) 45%, var(--border)); background: color-mix(in srgb, var(--primary) 5%, var(--surface)); cursor: pointer; transition: all .2s; min-width: 0; }
+    .pls-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .pls-dic { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: var(--primary); background: color-mix(in srgb, var(--primary) 13%, var(--surface)); }
+    .pls-dt { min-width: 0; display: flex; flex-direction: column; } .pls-dt b { font-size: 13.5px; overflow-wrap: anywhere; } .pls-dt small { font-size: 12px; color: var(--text3); }
+    .pls-drop.on { border-style: solid; border-color: #10B981; background: color-mix(in srgb, #10B981 9%, var(--surface)); } .pls-drop.on .pls-dic { color: #fff; background: #10B981; }
+    .pls-last .btn { width: 100%; }
     .pl-note { display: block; padding: 12px 14px; border-radius: 14px; background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); text-align: start; }
     .pl-note > .i { color: var(--warning); vertical-align: middle; margin-inline-end: 6px; } .pl-note small { display: block; margin-top: 4px; color: var(--text2); }
     .pl-note .pl-steps { margin: 8px 0; padding-inline-start: 20px; font-size: 13px; line-height: 1.9; } .pl-note .pl-steps a:not(.btn) { color: var(--primary); font-weight: 700; }
@@ -4204,7 +4227,10 @@ function updatePlan() {
   }
   if (PROXY_URL && CLOUD) { // الرصيد لم يصل من الخادم بعد: لا نعرض نظام «تطبيق تجريبي» القديم
     document.getElementById('plan-nm').textContent = (PLANS[(S.profile && S.profile.plan) || 'free'] || PLANS.free).name;
-    document.getElementById('plan-apps').textContent = S.OFFLINE ? 'يظهر رصيدك عند الاتصال بالإنترنت' : 'جارٍ تحميل رصيدك…';
+    var pa = document.getElementById('plan-apps');
+    if (S.OFFLINE) pa.textContent = 'يظهر رصيدك عند الاتصال بالإنترنت';
+    else if (S.creditsErr) pa.innerHTML = 'تعذّر تحميل رصيدك من الخادم. <button class="link-btn" onclick="S.creditsErr=false;updatePlan();refreshCredits(true)">إعادة المحاولة</button>';
+    else pa.textContent = 'جارٍ تحميل رصيدك…';
     document.getElementById('plan-bar').style.width = '0%';
     document.getElementById('plan-cnt').textContent = '';
     return;
@@ -4329,7 +4355,12 @@ var Billing = {
   restore: function(){
     if (!this.native()) { toast('استعادة المشتريات تعمل داخل التطبيق على أندرويد', 'err'); return; }
     var self = this; toast('جارٍ استعادة اشتراكك...');
-    this.store.restorePurchases().then(function(){ self.sync(); toast('تمت المزامنة مع Google Play', 'suc'); });
+    this.store.restorePurchases().then(function(){
+      self.sync();
+      var owned = ['key', 'starter', 'pro', 'business'].some(function(k){ return self.store.owned(PLANS[k].product); });
+      if (owned) { toast('تمت المزامنة مع Google Play', 'suc'); setTimeout(function(){ refreshCredits(true); }, 1200); }
+      else { toast('ما لقينا اشتراك فعّال لحسابك في Google Play. لو كان اشتراك اختبار فهو بينتهي بعد دقايق، اشترك من جديد.', 'err'); refreshCredits(true); }
+    }, function(){ toast('تعذّر الاتصال بـ Google Play، حاول مرة تانية', 'err'); });
   },
   manage: function(){
     window.open('https://play.google.com/store/account/subscriptions', '_blank');
@@ -6682,14 +6713,22 @@ var PLAN_WHY = {
   play_api: 'خادم بانِي لم يستطع سؤال Google Play عن اشتراكك (إعداد ربط Google Play بالخادم). نعمل على إصلاحه، واشتراكك محفوظ.',
   'state:SUBSCRIPTION_STATE_PENDING': 'الدفع ما زال قيد المعالجة في Google Play. سيُفعَّل تلقائياً عند اكتماله.',
   account_mismatch: 'هذا الاشتراك مرتبط بحساب بانِي آخر. سجّل الدخول بالحساب الذي اشتركت به.',
-  token_other_user: 'هذا الاشتراك مسجّل لحساب بانِي آخر. سجّل الدخول بالحساب الذي اشتركت به.'
+  token_other_user: 'هذا الاشتراك مسجّل لحساب بانِي آخر. سجّل الدخول بالحساب الذي اشتركت به.',
+  'state:SUBSCRIPTION_STATE_EXPIRED': 'اشتراكك في Google Play انتهى. اشتراكات الاختبار بتنتهي براها بعد دقايق. اشترك من جديد من «الخطط والأسعار».',
+  'state:SUBSCRIPTION_STATE_ON_HOLD': 'اشتراكك موقوف في Google Play لأن الدفع ما تم. صلّح طريقة الدفع من اشتراكات Google Play ويرجع براهو.',
+  'state:SUBSCRIPTION_STATE_PAUSED': 'اشتراكك موقوف مؤقتاً في Google Play. استأنفه من اشتراكات Google Play.'
 };
 var planMismatchTries = 0;
 function planMismatch(c){
   var local = (S.profile && S.profile.plan) || 'free';
   if (local === 'free' || !c || c.plan !== 'free' || !S.profile || S.profile.planSource !== 'google_play') return;
+  var w = String(c.planWhy || '');
+  if (/^state:SUBSCRIPTION_STATE_EXPIRED/.test(w)) { // Google قالت انتهى: نرجّع الجهاز مجاني فوراً عشان ما يفضل يعرض الخطة القديمة وزر الترقية معاها
+    var pf = { plan: 'free', planUntil: 0 }; Object.assign(S.profile, pf); try { saveProfile(pf); } catch(e){}
+    toast(PLAN_WHY[w], 'err'); try { updatePlan(); } catch(e){} return;
+  }
   if (planMismatchTries++ < 1) { setTimeout(function(){ refreshCredits(true); }, 4000); return; }
-  var w = String(c.planWhy || ''), msg = PLAN_WHY[w] || PLAN_WHY[w.split(':')[0]] || 'اشتراكك ظاهر في Google Play لكنه لم يُفعَّل على الخادم بعد (' + (w || 'سبب غير معروف') + '). اضغط «استعادة المشتريات».';
+  var msg = PLAN_WHY[w] || PLAN_WHY[w.split(':')[0]] || 'اشتراكك ظاهر في Google Play لكنه لم يُفعَّل على الخادم بعد (' + (w || 'سبب غير معروف') + '). اضغط «استعادة المشتريات».';
   toast(msg, 'err');
   reportErr('planMismatch', new Error('local=' + local + ' server=free why=' + w));
 }
@@ -6740,7 +6779,10 @@ function planNoteRender(){
 function planNoteSeen(){ try { var e = JSON.parse(localStorage.getItem(planEndKey()) || 'null'); if (e) { e.seen = Date.now(); localStorage.setItem(planEndKey(), JSON.stringify(e)); } } catch(x){} planNoteRender(); }
 function refreshCredits(force){
   if (!proxyMode()) return Promise.resolve();
-  return proxyCall({ op: 'balance', refresh: !!force }).then(function(r){ if (r.ok) setCredits(r.credits); }).catch(function(){});
+  return proxyCall({ op: 'balance', refresh: !!force }).then(function(r){
+    if (r && r.ok) { S.creditsErr = false; setCredits(r.credits); return; }
+    if (!S.credits) { S.creditsErr = true; updatePlan(); }
+  }).catch(function(){ if (!S.credits) { S.creditsErr = true; updatePlan(); } });
 }
 
 // ── طابور البناء: لما المحركات المجانية أو الرصيد يخلص، البناء ينتظر ويكمل براهو بدل ما يتوقف ──
@@ -8783,12 +8825,43 @@ function renderPlayLink(){
       '<button class="btn btn-ghost btn-sm" style="color:#C42D33;margin-top:8px" onclick="playUnlink()">إلغاء الربط</button>';
     return;
   }
-  b.innerHTML =
-    '<div class="pl-step"><span class="pl-n">١</span><div><b>فعّل واجهة Google Play في Google Cloud</b><p>افتح الرابط بحساب Google نفسه الذي تملك به حساب المطوّر، واختر مشروعاً (أو أنشئ واحداً باسم banee-publish) ثم اضغط <b>Enable / تفعيل</b>.</p>' + L('https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com', 'فتح صفحة التفعيل') + '</div></div>' +
-    '<div class="pl-step"><span class="pl-n">٢</span><div><b>أنشئ «حساب خدمة» وحمّل مفتاحه</b><ol><li>افتح الرابط واكتب اسماً مثل <code>banee</code> ثم <b>Create and continue</b> ثم <b>Done</b> (لا تحتاج أدواراً هنا).</li><li>اضغط على حساب الخدمة الجديد ← تبويب <b>Keys / المفاتيح</b> ← <b>Add key</b> ← <b>Create new key</b> ← <b>JSON</b>.</li><li>سيُحمَّل ملف ينتهي بـ <code>.json</code> على جهازك. احتفظ به.</li></ol>' + L('https://console.cloud.google.com/iam-admin/serviceaccounts/create', 'إنشاء حساب الخدمة') + '</div></div>' +
-    '<div class="pl-step"><span class="pl-n">٣</span><div><b>امنحه صلاحية النشر في Play Console</b><ol><li>افتح Play Console ← <b>المستخدمون والأذونات</b> ← <b>دعوة مستخدمين جدد</b>.</li><li>الصق بريد حساب الخدمة (تجده داخل ملف JSON بعد <code>client_email</code>، وينتهي بـ <code>iam.gserviceaccount.com</code>).</li><li>في <b>أذونات الحساب</b> فعّل: <b>إصدار التطبيقات في مسارات الاختبار</b> و<b>إصدار إلى الإنتاج</b> و<b>إدارة الإصدارات</b>، ثم <b>دعوة مستخدم</b>.</li></ol>' + L('https://play.google.com/console/users-and-permissions', 'فتح المستخدمين والأذونات') + '</div></div>' +
-    '<div class="pl-step"><span class="pl-n">٤</span><div><b>ارفع ملف المفتاح هنا</b><p>يُحفظ لدى بانِي مرتبطاً بحسابك فقط، ولا يُستخدم إلا لرفع تطبيقاتك عندما تطلب ذلك. تستطيع إلغاء الربط في أي وقت.</p>' +
-    '<div class="pl-up"><input type="file" id="pl-file" accept=".json,application/json"><button class="btn btn-primary" id="pl-go" onclick="playLinkSave()">' + ic('check') + 'تحقق واربط</button></div></div></div>';
+  var A = function(u, t){ return '<a class="pls-link" href="' + u + '" target="_blank" rel="noopener">' + ic('ext') + '<span>' + t + '</span></a>'; };
+  var K = function(t){ return '<bdi class="pls-k" dir="ltr">' + t + '</bdi>'; };
+  b.innerHTML = '<div class="pls">' +
+    '<div class="pls-card" style="--i:0"><div class="pls-h"><span class="pls-n">١</span><b>فعّل واجهة Google Play في Google Cloud</b></div>' +
+      '<p>افتح الرابط بنفس حساب Google اللي عندك بيه حساب المطوّر، واختر مشروع (أو أنشئ مشروع باسم ' + K('banee-publish') + ')، وبعدين اضغط ' + K('Enable') + '.</p>' +
+      A('https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com', 'فتح صفحة التفعيل') + '</div>' +
+    '<div class="pls-card" style="--i:1"><div class="pls-h"><span class="pls-n">٢</span><b>أنشئ «حساب خدمة» وحمّل مفتاحه</b></div>' +
+      '<ol><li>افتح الرابط، واكتب اسم زي ' + K('banee') + '، واضغط ' + K('Create and continue') + ' ثم ' + K('Done') + '. ما محتاج تختار أدوار.</li>' +
+      '<li>افتح حساب الخدمة الجديد، ومن تبويب ' + K('Keys') + ' اضغط ' + K('Add key') + ' ثم ' + K('Create new key') + ' واختار ' + K('JSON') + '.</li>' +
+      '<li>بيتحمّل ملف ينتهي بـ ' + K('.json') + ' في جوالك. احتفظ بيه.</li></ol>' +
+      A('https://console.cloud.google.com/iam-admin/serviceaccounts/create', 'إنشاء حساب الخدمة') +
+      '<details class="pls-help"><summary>' + ic('info') + 'طلعت ليك رسالة إن إنشاء المفاتيح ممنوع؟</summary>' +
+        '<p>ده إعداد أمان بيكون شغّال افتراضياً في حسابات Google Cloud الجديدة التابعة لشركة أو منظمة. الحسابات الشخصية (Gmail) غالباً ما بيظهر فيها.</p>' +
+        '<ol><li>افتح ' + K('IAM & Admin') + ' ثم ' + K('Organization Policies') + ' من الرابط تحت.</li>' +
+        '<li>ابحث عن ' + K('Disable service account key creation') + ' واضغط ' + K('Manage policy') + '.</li>' +
+        '<li>اختار ' + K('Override parent\'s policy') + ' ثم ' + K('Not enforced') + ' واضغط ' + K('Set policy') + '.</li>' +
+        '<li>ارجع للخطوة ٢ وأنشئ المفتاح. ممكن ترجّع المنع بعد ما تحمّل الملف.</li></ol>' +
+        '<p>تغيير السياسة محتاج دور ' + K('Organization Policy Administrator') + '. لو ما عندك، الأسهل تعمل المشروع بحسابك الشخصي.</p>' +
+        A('https://console.cloud.google.com/iam-admin/orgpolicies/iam-disableServiceAccountKeyCreation', 'فتح سياسة المفاتيح') + '</details></div>' +
+    '<div class="pls-card" style="--i:2"><div class="pls-h"><span class="pls-n">٣</span><b>امنحه صلاحية النشر في Play Console</b></div>' +
+      '<ol><li>افتح Play Console ثم <b>المستخدمون والأذونات</b> ثم <b>دعوة مستخدمين جدد</b>.</li>' +
+      '<li>الصق بريد حساب الخدمة. بتلقاه في ملف JSON بعد ' + K('client_email') + '، وبينتهي بـ ' + K('iam.gserviceaccount.com') + '.</li>' +
+      '<li>في <b>أذونات الحساب</b> فعّل: إصدار التطبيقات في مسارات الاختبار، والإصدار للإنتاج، وإدارة الإصدارات، ثم اضغط <b>دعوة مستخدم</b>.</li></ol>' +
+      A('https://play.google.com/console/users-and-permissions', 'فتح المستخدمين والأذونات') + '</div>' +
+    '<div class="pls-card pls-last" style="--i:3"><div class="pls-h"><span class="pls-n">٤</span><b>ارفع ملف المفتاح هنا</b></div>' +
+      '<p>بيتحفظ عند بانِي مربوط بحسابك بس، وما بيُستعمل إلا لرفع تطبيقاتك لما تطلب. تقدر تلغي الربط في أي وقت.</p>' +
+      '<label class="pls-drop" id="pl-drop"><input type="file" id="pl-file" accept=".json,application/json" onchange="plFilePicked(this)">' +
+        '<span class="pls-dic">' + ic('download') + '</span><span class="pls-dt"><b id="pl-fname">اختار ملف المفتاح (JSON)</b><small id="pl-fsub">اللي حمّلته في الخطوة ٢</small></span></label>' +
+      '<button class="btn btn-primary" id="pl-go" onclick="playLinkSave()" disabled>' + ic('check') + 'تحقق واربط</button></div>' +
+  '</div>';
+}
+function plFilePicked(inp){
+  var f = inp.files && inp.files[0], d = document.getElementById('pl-drop'), go = document.getElementById('pl-go');
+  if (!f) { d.classList.remove('on'); go.disabled = true; return; }
+  d.classList.add('on'); go.disabled = false;
+  document.getElementById('pl-fname').textContent = f.name;
+  document.getElementById('pl-fsub').textContent = (f.size / 1024).toFixed(1).replace('.', '٫') + ' كيلوبايت · اضغط «تحقق واربط»';
 }
 function playLinkSave(){
   var f = document.getElementById('pl-file'), b = document.getElementById('pl-go');

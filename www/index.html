@@ -8787,27 +8787,29 @@ function cloudSync(app, opts){
   });
 }
 // المساعد أضاف بيانات: نكتبها في قاعدة المعاينة ونتأكد إنها وصلت، ولو ما وصلت نشيل «مُتحقَّق» ونقول بصراحة
-function dataVerdict(app, m){
+function dataVerdict(app, m, before){
   if (!m) return Promise.resolve();
   var soft = { code: 'partly', label: 'البيانات لسه ما اتأكدت في المعاينة ◐', cls: 'part' };
   var orig = m.verdict; if (orig && orig.code === 'verified') m.verdict = soft;
   var done = function(v, note){ m.verdict = v; if (note) m.text += note; saveApps(); if (ST.id === app.id) { try { stChat(); } catch(e){} } };
   if (!CLOUD || !FB || !FB.auth || !FB.auth.currentUser || app.pvOff) { done({ code: 'partly', label: 'البيانات محفوظة في التطبيق، والمعاينة محلية ◐', cls: 'part' }); return Promise.resolve(); }
-  return cloudSync(app).then(function(){ return seedLanded(app); }).then(function(miss){
+  return cloudSync(app).then(function(){ return seedLanded(app, before || {}); }).then(function(miss){
     if (miss && miss.length) done({ code: 'unverified', label: 'البيانات ما وصلت للمعاينة ✗', cls: 'fail' }, '\n\n⚠ ' + toAr(miss.length) + ' من العناصر الجديدة ما وصلت لقاعدة المعاينة. اضغط تحديث المعاينة أو جرّب تاني.');
     else done(orig || soft);
     try { var fr = document.getElementById('st-frame'); if (fr && stApp() === app && app.cloudId) fr.srcdoc = assemble(app, { preview: true }); } catch(e){}
   }, function(){ done({ code: 'unverified', label: 'ما قدرنا نوصل البيانات للمعاينة ✗', cls: 'fail' }); });
 }
 // بعد تعديل بيانات بالمساعد: نتأكد إن كل عناصر البيانات الأولية وصلت فعلاً لقاعدة المعاينة قبل ما نقول «مُتحقَّق»
-function seedLanded(app){
+// before = البيانات الأولية قبل التعديل: نفحص العناصر الجديدة بس (عنصر قديم مسحه المستخدم من المعاينة مش خطأ)
+function seedLanded(app, before){
   if (!app.cloudId || !CLOUD || !FB || !FB.auth.currentUser) return Promise.resolve(null);
   var f = FB.f, seed = mergedSeed(app), modes = collModes(app.ck.plan);
   var cols = Object.keys(seed).filter(function(c){ return (modes[c] || 'content') === 'content' && (seed[c] || []).length; });
   return Promise.all(cols.map(function(c){
     return f.getDocs(fcol('apps', app.cloudId, c)).then(function(q){
       var have = q.docs.map(function(d){ return d.id; });
-      return (seed[c] || []).map(function(x, i){ return String(x.id || 's' + (i + 1)); }).filter(function(id){ return have.indexOf(id) < 0; }).map(function(id){ return c + '/' + id; });
+      var old = ((before || {})[c] || []).map(function(x, i){ return String((x && x.id) || 's' + (i + 1)); });
+      return (seed[c] || []).map(function(x, i){ return String(x.id || 's' + (i + 1)); }).filter(function(id){ return old.indexOf(id) < 0 && have.indexOf(id) < 0; }).map(function(id){ return c + '/' + id; });
     });
   })).then(function(l){ return [].concat.apply([], l); });
 }
@@ -9895,7 +9897,7 @@ function stSend(){
       // «مُتحقَّق» بس لو آخر تشغيل كان على الكود الحالي نفسه، مش نتيجة قديمة من قبل التعديل
       var finalVerdict = computeVerdict({ edited: true, staticOk: true, testedAfterEdit: !!app.ck.runtime && app.ck.rtHash === codeHash(app), issues: finalIssues });
       app.chat.push({ role: 'ai', text: (r.reply || 'تم التعديل.') + planTxt + (r.asked ? '\n\n' + r.asked : ''), files: files, diff: Object.keys(diff).length ? diff : undefined, verdict: finalVerdict, usedSkills: r.usedSkills, delegated: r.delegated });
-      if (r.touched && r.touched.__data) dataVerdict(app, app.chat[app.chat.length - 1]);
+      if (r.touched && r.touched.__data) dataVerdict(app, app.chat[app.chat.length - 1], (prev.ck.plan && prev.ck.plan.seed) || {});
       var mi = app.chat.length - 1, rt = shotRoute || (function(){ var s0 = app.ck.plan.screens.filter(function(x){ return x.id === ids[0]; })[0]; return s0 && !/:/.test(s0.route) ? s0.route : null; })();
       if (rt) liveLook(app, rt, null).then(function(a){ if (!a.image) return; ST.shots = ST.shots || {}; ST.shots[app.id + ':' + mi] = { before: ST.before, after: a.image }; if (ST.id === app.id) stChat(); }, function(){});
       if (ST.id === app.id && files[0] && files[0].kind !== 'remove') ST.file = files[0].id;

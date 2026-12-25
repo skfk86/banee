@@ -50,16 +50,18 @@ const SRC = path.resolve('www/sim.html');
 
     // ٥) شارة التحقق: لو العناصر ما وصلت، ما في «مُتحقَّق»
     const V = mk(); await cloudSync(V);
+    let before = JSON.parse(JSON.stringify(V.ck.plan.seed));
     V.ck.plan.seed.adhkar.push({ id: 'x1', text: 'ذكر', cat: 'sleep' });
     failIds = ['x1'];
     const m = { role: 'ai', text: 'تمت إضافة الأذكار', verdict: { code: 'verified', label: 'مُتحقَّق ✓', cls: 'ok' } };
-    await dataVerdict(V, m);
+    await dataVerdict(V, m, before);
     ok('verdict drops when data missing', m.verdict.code === 'unverified', m.verdict.label);
     ok('message says data missing', /ما وصلت/.test(m.text));
     failIds = [];
     const m2 = { role: 'ai', text: 'تمت', verdict: { code: 'verified', label: 'مُتحقَّق ✓', cls: 'ok' } };
+    before = JSON.parse(JSON.stringify(V.ck.plan.seed));
     V.ck.plan.seed.adhkar.push({ id: 'x2', text: 'ذكر', cat: 'sleep' });
-    await dataVerdict(V, m2);
+    await dataVerdict(V, m2, before);
     ok('verdict stays when data landed', m2.verdict.code === 'verified', m2.verdict.label);
 
     // ٦) التطبيق المنشور: الجديد يتكتب، وتطبيق قديم بدون سجل ما نكتب فيه حاجة (صاحب التطبيق ممكن مسح عناصر بقصد)

@@ -24,7 +24,7 @@ PASS explicit «بدون لوحة تحكم» wins
 PASS explicit «بدون نت» → local, no sign-in
 PASS payments: only supported + «ببنكك» added :: ["cod","bankak"]
 PASS plan follows profile (no admin, local, no auth)
-FAIL built app has no admin panel
+PASS built app has no admin panel
 PASS answer to architecture question sets decision :: yes
 PASS brief carries architecture decisions for planner
 PASS no page errors

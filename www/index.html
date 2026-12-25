@@ -1174,6 +1174,12 @@
     .eng-stack span:first-child { margin-inline-start: 0; }
     .eng-stack em { font-style: normal; font-size: 12px; color: var(--text2); margin-inline-start: 8px; }
     .eng-rec { position: absolute; top: -9px; left: 14px; height: 20px; padding: 0 9px; border-radius: 100px; background: linear-gradient(135deg, #6366F1, #2C64DD); color: #fff; font-size: 10.5px; font-weight: 800; display: inline-flex; align-items: center; box-shadow: 0 6px 14px -6px #2C64DD; }
+    .eng-rec.sub { background: linear-gradient(135deg, #F59E0B, #EA580C); box-shadow: 0 6px 14px -6px #EA580C; }
+    .eng-paid { padding: 15px 14px; border-radius: 20px; background: linear-gradient(135deg, color-mix(in srgb, #4D6BFE 12%, var(--surface)), var(--surface)); }
+    .eng-paid .eng-logo { background: linear-gradient(135deg, #4D6BFE, #2E47C9); }
+    .eng-paid.tier-pro .eng-logo { background: linear-gradient(135deg, #1E2A78, #4D6BFE); }
+    .eng-cost { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 11.5px; font-weight: 700; color: var(--text2); }
+    .eng-cost b { color: #4D6BFE; font-weight: 800; }
     .eng-sec { display: flex; align-items: center; gap: 8px; margin: 16px 2px 9px; font-size: 12.5px; font-weight: 800; color: var(--text3); letter-spacing: .2px; }
     .eng-sec::after { content: ''; flex: 1; height: 1px; background: var(--border); }
     .eng-sk { height: 74px; border-radius: 18px; margin-bottom: 9px; background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%); background-size: 200% 100%; animation: engSh 1.2s infinite; }
@@ -2443,11 +2449,11 @@
     <div class="mhandle"></div>
     <div class="eng-hero">
       <div class="eng-orb"><svg class="i"><use href="#i-zap"/></svg></div>
-      <div><h3>محرّك الذكاء</h3><p>كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.</p></div>
+      <div><h3>محرّك الذكاء</h3><p id="eng-hero-p">كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.</p></div>
     </div>
     <div class="eng-live" id="eng-live"></div>
     <div id="eng-list"></div>
-    <div class="eng-foot"><svg class="i"><use href="#i-shield"/></svg><span>لو المحرك اللي اخترته خلصت حصته أو ازدحم، بانِي بيكمل تلقائياً بأقرب محرك متاح، ومشروعك ما بيقيف. النقاط نفسها في كل المحركات.</span></div>
+    <div class="eng-foot"><svg class="i"><use href="#i-shield"/></svg><span id="eng-foot-t">لو المحرك اللي اخترته خلصت حصته أو ازدحم، بانِي بيكمل تلقائياً بأقرب محرك متاح، ومشروعك ما بيقيف. النقاط نفسها في كل المحركات.</span></div>
   </div>
 </div>
 
@@ -5260,7 +5266,7 @@ function askProxy(role, input, json, level){
   function once(){
     var cfg = thinkCfg(role, MODELS[mi], { temperature: json ? 0.4 : 0.5, maxOutputTokens: 12000 }, level);
     if (json) cfg.responseMimeType = 'application/json';
-    return proxyCall({ op: 'ask', role: role, model: MODELS[mi], provider: freeEngine(), systemInstruction: { parts: [{ text: ROLES[role] }] },
+    return proxyCall({ op: 'ask', role: role, model: MODELS[mi], provider: freeEngine(), tier: ENG.tier, systemInstruction: { parts: [{ text: ROLES[role] }] },
       contents: [{ role: 'user', parts: partsOf(input) }], generationConfig: cfg })
     .then(function(r){
       if (r.credits) setCredits(r.credits);
@@ -6332,8 +6338,11 @@ var ENG_STATIC = [
   { id: 'workersai', name: 'Workers AI', by: 'Cloudflare', color: '#F38020', tags: [], limits: { day: 'حوالي ١٥ طلباً كبيراً يومياً' } }
 ];
 var ENG_TAG = { best: ['الأذكى في الكود', 't-best'], fast: ['سريع جداً', 't-fast'], big: ['حصة كبيرة', 't-big'] };
-var ENG = { list: null, at: 0, auto: '', loading: null, warned: {} };
+var ENG = { list: null, at: 0, auto: '', loading: null, warned: {}, paid: null };
 try { ENG.pick = localStorage.getItem('beng') || 'auto'; } catch(e){ ENG.pick = 'auto'; }
+// محرك المشتركين (DeepSeek بمفتاح بانِي، بالنقاط): العادي أو الأقوى
+try { ENG.tier = localStorage.getItem('btier') === 'pro' ? 'pro' : 'flash'; } catch(e){ ENG.tier = 'flash'; }
+function subEngine(){ return !!(ENG.paid && paidUser() && S.credits && S.credits.plan !== 'key' && !ownKeyOn()); }
 try { var _ec = JSON.parse(localStorage.getItem('beng_list') || 'null'); if (_ec && _ec.providers) { ENG.list = _ec.providers.map(function(p){ return Object.assign({}, p, { state: 'unknown' }); }); } } catch(e){}
 function freeEngine(){ var p = ENG.pick || 'auto'; if (p !== 'auto' && !ENG_STATIC.some(function(e){ return e.id === p; })) { p = ENG.pick = 'auto'; try { localStorage.setItem('beng', 'auto'); } catch(e){} } return p; }
 function engById(id){ return (ENG.list || ENG_STATIC).filter(function(p){ return p.id === id; })[0] || null; }
@@ -6346,7 +6355,7 @@ function engLoad(force){
   ENG.loading = fetch(EDGE_URL + '/providers', { signal: ctrl.signal }).then(function(r){ return r.json(); }).then(function(d){
     clearTimeout(t); ENG.loading = null;
     if (!d || !d.ok || !d.providers || !d.providers.length) throw new Error('empty');
-    ENG.list = d.providers; ENG.at = Date.now(); ENG.auto = d.auto || '';
+    ENG.list = d.providers; ENG.at = Date.now(); ENG.auto = d.auto || ''; ENG.paid = d.paid || null;
     try { localStorage.setItem('beng_list', JSON.stringify({ providers: d.providers.map(function(p){ return { id: p.id, name: p.name, by: p.by, color: p.color, tags: p.tags, vision: p.vision, limits: p.limits }; }) })); } catch(e){}
     if (ENG.pick !== 'auto' && !engById(ENG.pick)) ENG.pick = 'auto'; // المزوّد لم يعد متاحاً على الخادم
     engChip(); return ENG.list;
@@ -6386,7 +6395,11 @@ function engRender(){
     (known ? '<span><b>' + toAr(ok.length) + '</b> من ' + toAr(list.length) + ' محركات متاحة الآن</span>' : '<span>يتحقق من حالة المحركات…</span>') +
     '<span class="spacer"></span><button class="eng-refresh" id="eng-ref" onclick="engRefresh()" aria-label="تحديث"><svg class="i"><use href="#i-rotate"/></svg></button>';
   var stack = list.slice(0, 5).map(function(p){ return '<span style="--pc:' + esc(p.color) + '">' + engLetter(p) + '</span>'; }).join('');
-  box.innerHTML =
+  var sub = subEngine(), hp = document.getElementById('eng-hero-p');
+  var ft = document.getElementById('eng-foot-t');
+  if (ft) ft.textContent = sub ? 'محرك المشتركين بيخصم من نقاط اشتراكك بتكلفته الحقيقية. لو وقف أو نقاطك خلصت، بانِي بيكمّل بالمحركات المجانية بدون نقاط، ومشروعك ما بيقيف.' : 'لو المحرك اللي اخترته خلصت حصته أو ازدحم، بانِي بيكمل تلقائياً بأقرب محرك متاح، ومشروعك ما بيقيف. النقاط نفسها في كل المحركات.';
+  if (hp) hp.textContent = sub ? 'اشتراكك بيبني بـ DeepSeek على خادم بانِي، ولو وقف بنكمل بالمحركات المجانية.' : 'كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.';
+  box.innerHTML = (sub ? engPaidHtml() + '<div class="eng-sec">لو وقف أو نقاطك خلصت، نكمّل بلا نقاط بـ</div>' : '') +
     '<button class="eng-card eng-auto' + (ENG.pick === 'auto' ? ' on' : '') + '" style="--i:0" onclick="engPick(\'auto\')" role="radio" aria-checked="' + (ENG.pick === 'auto') + '">' +
       '<span class="eng-rec">مستحسن</span>' +
       '<span class="eng-logo"><svg class="i"><use href="#i-sparkles"/></svg></span>' +
@@ -6396,6 +6409,35 @@ function engRender(){
       '<span class="eng-side"><span class="eng-radio"><svg class="i"><use href="#i-check"/></svg></span></span></button>' +
     '<div class="eng-sec">أو اختر محركاً بعينه</div>' +
     list.map(engCard).join('');
+}
+function engPaidState(){
+  var st = ENG.paid && ENG.paid.state;
+  if (S.credits && S.credits.remaining <= 0) return '<span class="eng-state out"><i class="eng-dot out"></i>نقاطك خلصت</span>';
+  if (st === 'ok') return '<span class="eng-state"><i class="eng-dot"></i>متاح الآن</span>';
+  if (st === 'cap') return '<span class="eng-state busy"><i class="eng-dot busy"></i>يرجع بكرة</span>';
+  return '<span class="eng-state out"><i class="eng-dot out"></i>متوقف شوية</span>';
+}
+function engPaidHtml(){
+  var t = [
+    { id: 'flash', name: 'DeepSeek', by: 'محرك المشتركين', cost: 'سريع، وبيصرف نقاط أقل', note: 'الأنسب لمعظم التطبيقات' },
+    { id: 'pro', name: 'DeepSeek Pro', by: 'الأقوى', cost: 'أذكى في التخطيط والتصميم، بيصرف حوالي <b>٣٫٥ ضعف</b> النقاط', note: '' }
+  ];
+  return t.map(function(x, i){
+    var on = ENG.tier === x.id;
+    return '<button class="eng-card eng-paid tier-' + x.id + (on ? ' on' : '') + '" style="--i:' + i + ';--pc:#4D6BFE" onclick="engPickTier(\'' + x.id + '\')" role="radio" aria-checked="' + on + '">' +
+      (i === 0 ? '<span class="eng-rec sub">لاشتراكك</span>' : '') +
+      '<span class="eng-logo"><bdi dir="ltr">' + (x.id === 'pro' ? 'D+' : 'D') + '</bdi></span>' +
+      '<span class="eng-body"><span class="eng-name">' + x.name + '<small>' + x.by + '</small></span>' +
+      '<span class="eng-cost"><svg class="i"><use href="#i-zap"/></svg><span>' + x.cost + '</span></span>' +
+      (x.note ? '<span class="eng-lim" style="margin-top:3px">' + x.note + '</span>' : '') + '</span>' +
+      '<span class="eng-side">' + engPaidState() + '<span class="eng-radio"><svg class="i"><use href="#i-check"/></svg></span></span></button>';
+  }).join('');
+}
+function engPickTier(t){
+  ENG.tier = t === 'pro' ? 'pro' : 'flash'; try { localStorage.setItem('btier', ENG.tier); } catch(e){}
+  engRender(); engChip();
+  toast(ENG.tier === 'pro' ? 'بانِي حيبني بـ DeepSeek Pro: أقوى وبيصرف نقاط أكتر' : 'بانِي حيبني بـ DeepSeek', 'suc');
+  setTimeout(function(){ closeModal('eng-modal'); }, 420);
 }
 function engRefresh(){ var b = document.getElementById('eng-ref'); if (b) b.classList.add('spin'); engLoad(true).then(function(){ engRender(); }); }
 function openEngine(){ engRender(); openModal('eng-modal'); engLoad(true).then(engRender); }
@@ -6413,6 +6455,16 @@ function engChip(){
   var p = ENG.pick === 'auto' ? null : engById(ENG.pick), list = ENG.list || ENG_STATIC;
   var st = p ? (p.state || 'unknown') : (list.some(function(x){ return x.state === 'ok' || x.state === 'busy'; }) ? 'ok' : list.some(function(x){ return x.state === 'out'; }) ? 'out' : 'unknown');
   var nm = p ? p.name : 'تلقائي';
+  if (subEngine()) {
+    nm = ENG.tier === 'pro' ? 'DeepSeek Pro' : 'DeepSeek';
+    st = S.credits && S.credits.remaining <= 0 ? 'out' : ENG.paid.state === 'ok' ? 'ok' : ENG.paid.state === 'cap' ? 'busy' : 'out';
+    if (si) si.textContent = nm + ' · محرك المشتركين';
+    if (!el) return;
+    el.hidden = !engVisible();
+    el.style.setProperty('--ec', '#4D6BFE');
+    el.innerHTML = '<span class="eng-mini">D</span>المحرك <b>' + nm + '</b><i class="eng-dot ' + (st === 'ok' ? '' : st) + '"></i>';
+    return;
+  }
   if (si) si.textContent = nm + ' · ' + toAr(list.length) + ' محركات مجانية';
   if (!el) return;
   el.hidden = !engVisible();
@@ -6422,6 +6474,13 @@ function engChip(){
 // بعد كل رد: لو انتقل الخادم لمحرك غير المختار نخبر المستخدم مرة واحدة في الجلسة لكل محرك
 function engNote(r){
   if (!r || !r.provider) return;
+  // المشترك رجع للمجاني: نخبره مرة في الجلسة لكل سبب
+  if (r.paidFallback && !ENG.warned['paid:' + r.paidFallback]) {
+    ENG.warned['paid:' + r.paidFallback] = 1;
+    toast(r.paidFallback === 'points' ? 'نقاط اشتراكك خلصت هذا الشهر، كمّلنا بالمحركات المجانية بدون توقف' : r.paidFallback === 'cap' ? 'محرك المشتركين وصل حده اليوم، كمّلنا بالمحركات المجانية ويرجع بكرة' : 'محرك المشتركين متوقف شوية، كمّلنا بالمحركات المجانية بدون توقف', 'suc');
+    engLoad(true);
+  }
+  if (r.provider === 'deepseek') return;
   ENG.auto = r.provider;
   if (r.fellBack && !ENG.warned[ENG.pick]) {
     ENG.warned[ENG.pick] = 1;

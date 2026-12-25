@@ -16,7 +16,10 @@ export function nextRefill(cfg) {
   x.setUTCHours(h, 0, 0, 0); return x.getTime() - 3 * 3600000;
 }
 export function planPoints(cfg, s) {
-  return s.plan === 'free' ? cfg.FREE_DAY_POINTS : s.plan === 'key' ? Math.max(cfg.FREE_DAY_POINTS, PLANS.key.points) : PLANS[s.plan].points;
+  if (s.plan === 'free') return cfg.FREE_DAY_POINTS;
+  if (s.plan === 'key') return Math.max(cfg.FREE_DAY_POINTS, PLANS.key.points);
+  // مع DeepSeek: نقاط بقيمة 35% من صافي الاشتراك، عشان كل مشترك يغطي تكلفته ويفضل ربح
+  return cfg.PAID_ON && cfg.PAID_POINTS && cfg.PAID_POINTS[s.plan] ? cfg.PAID_POINTS[s.plan] : PLANS[s.plan].points;
 }
 
 export async function loadState(env, cfg, user) {
@@ -110,7 +113,7 @@ export async function tickAbuse(env, cfg, user, s) {
 }
 
 // الخصم بعد الرد: من رصيد الخطة أولاً ثم من الرصيد الإضافي (bonus)، في عبارة واحدة
-export async function charge(env, cfg, user, s, model, role, inT, outT, usd) {
+export async function charge(env, cfg, user, s, model, role, inT, outT, usd, paidUsd) {
   const pts = usd / cfg.POINT_USD, allow = planPoints(cfg, s), iso = nowIso(), day = utcDay();
   const stmts = [
     env.DB.prepare(`UPDATE users SET
@@ -121,6 +124,11 @@ export async function charge(env, cfg, user, s, model, role, inT, outT, usd) {
     env.DB.prepare('INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated').bind('day:' + day, usd, iso),
     env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, in_t, out_t, usd) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(iso, user.uid, model, String(role || '').slice(0, 40), inT, outT, usd)
   ];
+  // صرف حقيقي من رصيد DeepSeek: عدّاد كلي وعدّاد يومي للسقف والاحتياطي
+  if (paidUsd > 0) {
+    const up = 'INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated';
+    stmts.push(env.DB.prepare(up).bind('paid:total', paidUsd, iso), env.DB.prepare(up).bind('paidday:' + day, paidUsd, iso));
+  }
   const fromPlan = Math.min(pts, Math.max(0, allow - s.used));
   if (s.plan === 'free' && fromPlan > 0) {
     const freeUsd = usd * fromPlan / pts;

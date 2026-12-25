@@ -37,7 +37,15 @@ export const CFG = {
   REF_TOTAL_CAP: 200,
   REF_ALLOW_TEST: false,
   // الخطة السنوية: هدية ترحيب مرة واحدة لكل اشتراك سنوي، والنقاط الشهرية تتجدد كل شهر كالشهري
-  YEARLY_BONUS: 3000
+  YEARLY_BONUS: 3000,
+  // المحرك المدفوع للمشتركين (DeepSeek، تفاصيله في paid.js). بيشتغل براهو لما يتضاف السر DEEPSEEK_KEY
+  PAID_BUDGET_USD: 20,     // جملة اللي اتشحن في DeepSeek من البداية. كل ما تشحن زِد الرقم في KV
+  PAID_RESERVE_PCT: 0.15,  // تحت 15% من الرصيد المدفوع بيقف والمشتركين بيكملوا بالمجاني
+  PAID_RESERVE_USD: 0,     // رقم ثابت بدل النسبة لو حبيت (مثلاً 15 لما الرصيد يبقى 100)
+  PAID_DAILY_USD: 0,       // 0 = الرصيد المتبقي ÷ 30 تلقائياً
+  PAID_OFF: false,         // true يقفل المدفوع فوراً بلا نشر
+  // نقاط الشهر للمشترك لما DeepSeek شغّال: 35% من صافي الاشتراك (بعد الضريبة ورسوم جوجل) ÷ سعر النقطة
+  PAID_POINTS: { starter: 3000, pro: 6300, business: 16200 }
 };
 
 // معرّف الخطة الأساسية السنوية في Play Console (الاسم المقترح: yearly)
@@ -96,5 +104,7 @@ export const MSG = {
 export async function loadConfig(env) {
   let over = null;
   try { over = env.CONFIG ? await env.CONFIG.get('cfg', 'json') : null; } catch (e) { over = null; }
-  return over && typeof over === 'object' ? { ...CFG, ...over, ABUSE: { ...CFG.ABUSE, ...(over.ABUSE || {}) } } : CFG;
+  const c = over && typeof over === 'object' ? { ...CFG, ...over, ABUSE: { ...CFG.ABUSE, ...(over.ABUSE || {}) }, PAID_POINTS: { ...CFG.PAID_POINTS, ...(over.PAID_POINTS || {}) } } : { ...CFG };
+  c.PAID_ON = !!(env && env.DEEPSEEK_KEY) && !c.PAID_OFF;
+  return c;
 }

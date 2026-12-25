@@ -13,6 +13,7 @@ import { ask } from './ask.js';
 import { memGet, memPut } from './util.js';
 import { serveDownload } from './builds.js';
 import { providersStatus, providerList, configured } from './providers.js';
+import { paidState } from './paid.js';
 import { refInfo, refClaim, refSettle } from './referrals.js';
 
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, GET, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' };
@@ -91,13 +92,20 @@ export default {
           Object.assign(out, c);
         }
         out.providers = providerList(await loadConfig(env)).filter(p => configured(env, p)).map(p => p.id);
+        { const pc = await loadConfig(env); out.paid = pc.PAID_ON ? (await paidState(env, pc)).state : 'off'; }
         return json(out);
       }
       // قائمة المحركات المجانية وحالتها الآن (للتطبيق، بلا أسرار)، محفوظة 30 ثانية داخل العزلة
       if (url.pathname.startsWith('/dl/')) return serveDownload(env, url);
       if (url.pathname === '/providers') {
         let v = memGet('prov-status');
-        if (!v) { v = await providersStatus(env, await loadConfig(env)); memPut('prov-status', v, 30); }
+        if (!v) {
+          const cfg = await loadConfig(env);
+          v = await providersStatus(env, cfg);
+          // محرك المشتركين (بلا أرقام الرصيد): التطبيق بيعرضه للمشتركين بس
+          if (cfg.PAID_ON) v.paid = { name: 'DeepSeek', state: (await paidState(env, cfg)).state };
+          memPut('prov-status', v, 30);
+        }
         return new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=30', ...CORS } });
       }
       return json({ ok: false, error: { code: 'not_found', message: 'غير موجود' } }, 404);

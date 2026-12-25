@@ -2,7 +2,7 @@
 import http from 'node:http';
 
 export function startMock(port) {
-  const state = { mode: 'ok', calls: [], oai: [], legacy: [], tokens: new Set(), fs: [], gh: [], subs: {}, playCalls: 0 };
+  const state = { mode: 'ok', dsMode: 'ok', ds: [], calls: [], oai: [], legacy: [], tokens: new Set(), fs: [], gh: [], subs: {}, playCalls: 0 };
   const srv = http.createServer((req, res) => {
     let body = '';
     req.on('data', c => body += c);
@@ -27,7 +27,7 @@ export function startMock(port) {
         state.legacy.push(b.op);
         if (b.op === 'balance') {
           const old = uid.startsWith('old');
-          return send(200, { ok: true, credits: { plan: uid === 'oldpro' ? 'pro' : 'free', planWhy: 'ok', no: old ? 7 : 0, used: old ? 100 : 0, bonus: old ? 50 : 0, blocked: false } });
+          return send(200, { ok: true, credits: { plan: uid === 'oldpro' || uid.startsWith('pro') ? 'pro' : 'free', planWhy: 'ok', no: old ? 7 : 0, used: old ? 100 : 0, bonus: old ? 50 : 0, blocked: false } });
         }
         if (b.op === 'topup') { if (state.tokens.has(b.purchaseToken)) return send(200, { ok: true, already: true }); state.tokens.add(b.purchaseToken); return send(200, { ok: true, added: 1360 }); }
         if (b.op === 'adReward') return send(200, { ok: true, added: 15 });
@@ -52,6 +52,15 @@ export function startMock(port) {
         if (mode === 'minute') return send(429, { error: { message: 'Rate limit reached: requests per minute (RPM)' } });
         if (mode === 'busy') return send(503, { error: { message: 'overloaded' } });
         return send(200, { choices: [{ message: { role: 'assistant', content: '<think>خطة</think>مرحبا من ' + b.model }, finish_reason: 'stop' }], usage: { prompt_tokens: 1000, completion_tokens: 500 } });
+      }
+      // DeepSeek (المحرك المدفوع للمشتركين)
+      if (req.url === '/ds/chat/completions') {
+        const b = JSON.parse(body || '{}');
+        state.ds.push({ auth: req.headers.authorization, body: b });
+        if (state.dsMode === 'empty') return send(402, { error: { message: 'Insufficient Balance' } });
+        if (state.dsMode === 'busy') return send(503, { error: { message: 'Server overloaded' } });
+        return send(200, { choices: [{ message: { role: 'assistant', content: 'مرحبا من ' + b.model, reasoning_content: 'تفكير' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 200000, prompt_cache_hit_tokens: 100000, prompt_cache_miss_tokens: 100000, completion_tokens: 80000 } });
       }
       const g = /^\/v1beta\/models\/([^:]+):generateContent/.exec(req.url);
       if (g) {

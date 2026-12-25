@@ -2,7 +2,8 @@
 import { PRICES, FALLBACK, MSG } from './config.js';
 import { loadState, creditsView, counter, tickAbuse, charge } from './credits.js';
 import { utcDay, nowIso } from './util.js';
-import { routeAsk } from './providers.js';
+import { routeAsk, hasImages } from './providers.js';
+import { paidState, dsAsk } from './paid.js';
 
 const err = (code, message, extra) => ({ ok: false, error: { code, message }, ...(extra || {}) });
 
@@ -12,6 +13,8 @@ export async function ask(env, cfg, user, req, rawLen, t0) {
   if (user.anon && s.plan === 'free' && !(s.bonus > 0)) return err('anon', MSG.anon, { credits: creditsView(cfg, s) });
   const day = utcDay();
   if (await counter(env, 'day:' + day) >= cfg.DAILY_CAP_USD) return err('daily_cap', MSG.busyFree);
+  // المشتركين مع DeepSeek: مسار خاص، وما بيقيف حتى لو نقاطهم خلصت (بيكمّلوا بالمجاني)
+  if (cfg.PAID_ON && s.plan !== 'free' && s.plan !== 'key') return paidRoute(env, cfg, user, s, req, rawLen, t0);
   const v = creditsView(cfg, s);
   if (v.remaining <= 0) return err('no_credits', MSG.noCredits, { credits: v });
   if (s.plan === 'free' && !(s.bonus > 0)) {
@@ -23,22 +26,7 @@ export async function ask(env, cfg, user, req, rawLen, t0) {
   // حجم الطلب من طول النص الخام (بدون إعادة تحويل JSON: توفير معالجة)
   if (rawLen > cfg.MAX_INPUT_CHARS) return err('too_big', MSG.tooBig);
   // المجاني و«مفتاحك»: عدة مزوّدين مجانيين، اختيار المستخدم أولاً ثم انتقال تلقائي عند نفاد الحصة
-  if ((s.plan === 'free' || s.plan === 'key') && !cfg.GEMINI_ONLY) {
-    const r = await routeAsk(env, cfg, req, rawLen, t0);
-    if (!r.ok) {
-      if (r.code === 'free_day') return { ok: false, error: { code: 'free_day', message: MSG.busyFree, retryAt: r.retryAt || 0 } };
-      if (r.code === 'too_big') return err('too_big', MSG.tooBig);
-      if (r.code === 'timeout') return err('timeout', MSG.timeout);
-      if (r.code === 'server') return err('server', MSG.server);
-      return { ok: false, error: { code: 'busy', status: r.status || 503, message: MSG.busyNow } };
-    }
-    const u = r.data.usageMetadata || {}, p = PRICES[r.model] || PRICES[cfg.FREE_MODEL];
-    const inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
-    const usd = (inT * p.in + outT * p.out) / 1e6;
-    const s2 = await charge(env, cfg, user, s, r.provider.id + ':' + r.model, req.role, inT, outT, usd);
-    return { ok: true, data: r.data, model: r.model, provider: r.provider.id, providerName: r.provider.name, fellBack: !!r.fellBack,
-      cost: { points: Math.round(s2.pts), ms: Date.now() - t0 }, credits: creditsView(cfg, s2) };
-  }
+  if ((s.plan === 'free' || s.plan === 'key') && !cfg.GEMINI_ONLY) return freeRoute(env, cfg, user, s, req, rawLen, t0, false);
   if (!env.GEMINI_KEY) return err('server', MSG.server);
   let model = s.plan === 'free' || s.plan === 'key' ? cfg.FREE_MODEL : (PRICES[req.model] ? req.model : cfg.DEFAULT_MODEL);
   const gc = (req.generationConfig && typeof req.generationConfig === 'object') ? { ...req.generationConfig } : {};
@@ -86,4 +74,43 @@ export async function ask(env, cfg, user, req, rawLen, t0) {
   const usd = (inT * p.in + outT * p.out) / 1e6;
   const s2 = await charge(env, cfg, user, s, model, req.role, inT, outT, usd);
   return { ok: true, data, model, cost: { points: Math.round(s2.pts), ms: Date.now() - t0 }, credits: creditsView(cfg, s2) };
+}
+
+// المحركات المجانية (المجاني و«مفتاحك»، والمشترك لما المدفوع ما متاح). noCharge: المشترك ما بيدفع نقاط على المجاني
+async function freeRoute(env, cfg, user, s, req, rawLen, t0, noCharge, extra) {
+  const r = await routeAsk(env, cfg, req, rawLen, t0);
+  if (!r.ok) {
+    if (r.code === 'free_day') return { ok: false, error: { code: 'free_day', message: MSG.busyFree, retryAt: r.retryAt || 0 }, ...(extra || {}) };
+    if (r.code === 'too_big') return err('too_big', MSG.tooBig);
+    if (r.code === 'timeout') return err('timeout', MSG.timeout);
+    if (r.code === 'server') return err('server', MSG.server);
+    return { ok: false, error: { code: 'busy', status: r.status || 503, message: MSG.busyNow } };
+  }
+  const u = r.data.usageMetadata || {}, p = PRICES[r.model] || PRICES[cfg.FREE_MODEL];
+  const inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
+  const usd = noCharge ? 0 : (inT * p.in + outT * p.out) / 1e6;
+  const s2 = await charge(env, cfg, user, s, r.provider.id + ':' + r.model, req.role, inT, outT, usd);
+  return { ok: true, data: r.data, model: r.model, provider: r.provider.id, providerName: r.provider.name, fellBack: !!r.fellBack,
+    cost: { points: Math.round(s2.pts), ms: Date.now() - t0 }, credits: creditsView(cfg, s2), ...(extra || {}) };
+}
+
+// المشترك: DeepSeek بنقاطه، وأي حماية تمنع (نقاطه خلصت، سقف اليوم، الاحتياطي، صورة، خطأ) يكمّل بالمجاني بلا خصم
+async function paidRoute(env, cfg, user, s, req, rawLen, t0) {
+  if (!(await tickAbuse(env, cfg, user, s))) return err('blocked', MSG.blocked);
+  if (rawLen > cfg.MAX_INPUT_CHARS) return err('too_big', MSG.tooBig);
+  const tier = req.tier === 'pro' ? 'pro' : 'flash';
+  const v = creditsView(cfg, s), ps = await paidState(env, cfg);
+  let why = v.remaining <= 0 ? 'points' : ps.state !== 'ok' ? ps.state : hasImages(req) ? 'images' : '';
+  if (!why) {
+    const r = await dsAsk(env, cfg, req, tier, t0);
+    if (r.ok) {
+      const s2 = await charge(env, cfg, user, s, 'deepseek:' + r.model, req.role, r.inT, r.outT, r.usd, r.usd);
+      return { ok: true, data: r.data, model: r.model, provider: 'deepseek', providerName: tier === 'pro' ? 'DeepSeek Pro' : 'DeepSeek', tier, fellBack: false,
+        cost: { points: Math.round(s2.pts), ms: Date.now() - t0 }, credits: creditsView(cfg, s2) };
+    }
+    if (r.status === 0 && Date.now() - t0 > cfg.TIMEOUT_MS) return err('timeout', MSG.timeout);
+    why = 'error';
+  }
+  // الصور ما بتعتبر رجوع: DeepSeek ما بيقرأ الصور، فبتمشي لـ Gemini عادي
+  return freeRoute(env, cfg, user, s, req, rawLen, t0, true, why === 'images' ? null : { paidFallback: why });
 }

@@ -1,0 +1,20 @@
+name: edge-probe
+# يتأكد هل خادم banee-edge الحي شغال بالكود الجديد (مسار /dl/ اللي اتضاف مع إصلاحات الفحص)
+on:
+  push:
+    branches: [claude/ux-sim]
+    paths: ['.github/workflows/edge-probe.yml']
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          U=https://banee-edge.ly2666257.workers.dev
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            B=$(curl -s "$U/dl/apk-AAAAAAAAAAAAAAAAAAAA/app.apk")
+            echo "try $i: $B"
+            if [ "$B" = "not found" ]; then echo "EDGE_PROBE new-code-live"; break; fi
+            sleep 60
+          done
+          curl -s "$U/health" | head -c 400; echo

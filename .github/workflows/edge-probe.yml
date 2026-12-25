@@ -1,5 +1,5 @@
 name: edge-probe
-# قراءة سجلات sarrapay.com من خوادم Cloudflare (المنطقة الجديدة) ومقارنتها مع Spaceship (قراءة فقط)
+# فحص: خادم بانِي على banee.sarrapay.com، وموقع صُرّة والبريد بعد النقل لـ Cloudflare (قراءة فقط)
 on:
   push:
     branches: [claude/ux-sim]
@@ -11,14 +11,11 @@ jobs:
     steps:
       - shell: bash
         run: |
-          set +e; D=sarrapay.com
-          for CF in ada.ns.cloudflare.com kai.ns.cloudflare.com; do echo "#### via $CF"; dig @$CF +short NS $D; done
-          CF=$(dig @ada.ns.cloudflare.com +short NS $D | head -1); [ -z "$CF" ] && CF=ada.ns.cloudflare.com
-          for S in "$CF" launch1.spaceship.net; do
-            echo "######## $S"
-            for t in SOA A AAAA MX TXT CAA; do echo "apex $t: $(dig @$S +short $t $D | tr '\n' ' ')"; done
-            for n in www api docs pay dashboard app admin mail banee _dmarc; do
-              r=""; for t in CNAME A AAAA MX TXT; do v=$(dig @$S +short $t $n.$D | tr '\n' ' '); [ -n "$v" ] && r="$r$t: $v | "; done
-              if [ -n "$r" ]; then echo "$n => $r"; fi
-            done
+          set +e
+          for u in https://banee.sarrapay.com/health https://banee.sarrapay.com/providers https://banee-edge.ly2666257.workers.dev/health https://sarrapay.com/ https://www.sarrapay.com/ https://api.sarrapay.com/ https://docs.sarrapay.com/ https://pay.sarrapay.com/ https://dashboard.sarrapay.com/; do
+            curl -s -m 20 -o /tmp/b -w "$u -> HTTP %{http_code} %{time_total}s\n" "$u"; head -c 160 /tmp/b | tr '\n' ' '; echo
           done
+          echo "NS: $(dig +short NS sarrapay.com | tr '\n' ' ')"
+          echo "MX: $(dig +short MX sarrapay.com | tr '\n' ' ')"
+          echo "TXT: $(dig +short TXT sarrapay.com | tr '\n' ' ')"
+          for n in sarrapay.com www api docs pay dashboard banee; do h=$n; [ $n != sarrapay.com ] && h=$n.sarrapay.com; echo "$h => $(dig +short $h | tr '\n' ' ')"; done

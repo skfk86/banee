@@ -382,6 +382,7 @@
     .screen .row > *, .screen .item > *, .screen .section-head > *, .screen .card > div { min-width: 0; }
     .screen .btn { white-space: nowrap; min-width: 0; }
     .screen .grid2 > .btn, .screen .row > .btn { overflow: hidden; text-overflow: ellipsis; }
+    .screen .btn-inrow { width: auto !important; flex: 0 1 auto; max-width: 62%; overflow: hidden; text-overflow: ellipsis; }
     .screen .ico-only { flex: none !important; width: 40px !important; min-width: 40px !important; max-width: 40px !important; height: 40px !important; padding: 0 !important; gap: 0 !important; display: inline-grid !important; place-items: center !important; }
     .nav-item { min-width: 0; padding-inline: 2px; }
     .nav-item > span { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -492,7 +493,7 @@
       esc(s) { return UI._e(String(s ?? '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*\*/g, '').replace(/^\s*(?:>|#{1,6})\s+/gm, '')); },
 _e(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
       icons() { document.querySelectorAll('[data-lucide]').forEach(n => { const v = n.getAttribute('data-lucide'); if (/[A-Z_ ]/.test(v)) n.setAttribute('data-lucide', v.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replace(/[_ ]+/g, '-').toLowerCase()); }); try { window.lucide.createIcons(); } catch (e) {}
-        try { document.querySelectorAll('.screen button, .screen a.btn').forEach(b => { const ic = b.querySelector('svg, i[data-lucide]'); b.classList.toggle('ico-only', !!ic && !b.textContent.trim() && b.children.length === 1); }); } catch (e) {}
+        try { document.querySelectorAll('.screen button, .screen a.btn').forEach(b => { const ic = b.querySelector('svg, i[data-lucide]'); b.classList.toggle('ico-only', !!ic && !b.textContent.trim() && b.children.length === 1); const pc = b.parentElement && getComputedStyle(b.parentElement); b.classList.toggle('btn-inrow', !!pc && /flex/.test(pc.display) && !/column/.test(pc.flexDirection) && b.classList.contains('btn') && [].some.call(b.parentElement.children, c => !c.matches('.btn, button, .icon-btn'))); }); } catch (e) {}
         // أيقونة باسم غير موجود في Lucide تبقى مربعاً فارغاً: نجرّب اسماً قريباً ثم أيقونة بديلة حسب المعنى
         const L = window.lucide && window.lucide.icons; if (!L || !Object.keys(L).length) return;
         const has = n => !!L[n.replace(/(^|-)([a-z0-9])/g, (_, a, c) => c.toUpperCase())];

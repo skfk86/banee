@@ -3,6 +3,7 @@ PASS title font capped :: 23.04
 PASS icon-only buttons marked
 PASS icon buttons 40px :: 40,40,40,40,40,40,40,40
 PASS icon buttons do not cover title
+PASS row button not stretched :: btn=136 text=156
 PASS «إضافة مصروف» one line :: h=48
 PASS nav labels one line :: 18,18,18
 PASS banner small one line :: {"h":22,"w":156}
@@ -14,7 +15,7 @@ PASS fullscreen covers viewport :: {"x":0,"y":0,"w":360,"h":780,"vw":360,"vh":78
 PASS can scroll down in fullscreen :: scrollTop=466
 PASS fullscreen closes cleanly
 PASS logo saved and small :: 10KB
-FAIL icon uses picked logo :: 254,254,254
+PASS icon uses picked logo :: 26,94,30
 PASS adaptive background from logo edge :: 242,201,76
 PASS change/reset buttons shown :: تغيير الشعارالشعار التلقائي
 PASS no page errors

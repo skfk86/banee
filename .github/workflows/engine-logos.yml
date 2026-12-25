@@ -2,7 +2,7 @@ name: engine-logos
 # صور معاينة لشعارات المزودين في شاشة المحركات، تتحفظ في preview/engine-logos على نفس الفرع
 on:
   push:
-    branches: [claude/engine-logos, claude/plans-tiers]
+    branches: [claude/engine-logos, claude/plans-tiers, claude/sub-playlink]
     paths: ['www/index.html', 'e2e/engine-logos.js', '.github/workflows/engine-logos.yml']
 permissions:
   contents: write

@@ -16,7 +16,8 @@ export function nextRefill(cfg) {
   x.setUTCHours(h, 0, 0, 0); return x.getTime() - 3 * 3600000;
 }
 export function planPoints(cfg, s) {
-  if (s.plan === 'free') return cfg.FREE_DAY_POINTS;
+  // المجاني: الرصيد مشترك بين كل الحسابات على نفس الجوال (devOthers = اللي صرفته الحسابات التانية في نفس الفترة)
+  if (s.plan === 'free') return Math.max(0, cfg.FREE_DAY_POINTS - Math.round(s.devOthers || 0));
   if (s.plan === 'key') return Math.max(cfg.FREE_DAY_POINTS, PLANS.key.points);
   // مع DeepSeek: نقاط بقيمة 35% من صافي الاشتراك، عشان كل مشترك يغطي تكلفته ويفضل ربح
   return cfg.PAID_ON && cfg.PAID_POINTS && cfg.PAID_POINTS[s.plan] ? cfg.PAID_POINTS[s.plan] : PLANS[s.plan].points;
@@ -70,6 +71,11 @@ export async function loadState(env, cfg, user) {
     if (!c.ok && c.why !== 'no_sa') await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'CLAIM_FAIL', String(c.why).slice(0, 40)).run().catch(() => {});
   }
   s.plan = plan.name; s.planWhy = plan.why || ''; s.planUntil = plan.until || 0; s.planRenew = plan.renew !== false;
+  s.devOthers = 0; s.needVerify = plan.name === 'free' && !!user.unverified;
+  if (plan.name === 'free' && user.device) {
+    const dv = await counter(env, 'fd:' + user.device + ':' + s.period);
+    s.devOthers = Math.max(0, dv - (s.used || 0));
+  }
   s.cycle = plan.name === 'free' ? '' : plan.yearly ? 'year' : 'month';
   s.founder = s.no <= cfg.FOUNDERS;
   return s;
@@ -79,13 +85,14 @@ export async function loadState(env, cfg, user) {
 export async function addBonus(env, cfg, user, s, pts) {
   const cap = planPoints(cfg, s) + (s.bonus || 0);
   const r = await env.DB.prepare('UPDATE users SET used = min(used, ?), bonus = bonus + ? WHERE uid = ? RETURNING *').bind(cap, pts, user.uid).first();
-  return { ...s, ...r, plan: s.plan, planWhy: s.planWhy, founder: s.founder };
+  return { ...s, ...r, plan: s.plan, planWhy: s.planWhy, founder: s.founder, devOthers: s.devOthers, needVerify: s.needVerify };
 }
 
 export function creditsView(cfg, s) {
   const allow = planPoints(cfg, s), today = utcDay();
   return {
     planWhy: s.planWhy || '', adsLeft: s.plan === 'free' ? Math.max(0, cfg.AD_PER_DAY - (s.ad_day === today ? s.ad_n || 0 : 0)) : 0, adPoints: cfg.AD_POINTS,
+    needVerify: !!s.needVerify, shared: (s.devOthers || 0) > 0,
     plan: s.plan, cycle: s.cycle || '', founder: !!s.founder, no: s.no || 0, allowance: allow, used: Math.round(s.used), bonus: Math.round(s.bonus || 0),
     remaining: Math.max(0, Math.round(allow - s.used + (s.bonus || 0))), until: s.planUntil || 0, renew: s.planRenew !== false, blocked: !!s.blocked, refillAt: s.plan === 'free' ? nextRefill(cfg) : 0, at: Date.now()
   };
@@ -134,8 +141,9 @@ export async function charge(env, cfg, user, s, model, role, inT, outT, usd, pai
     const freeUsd = usd * fromPlan / pts;
     const up = 'INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated';
     stmts.push(env.DB.prepare(up).bind('free:total', freeUsd, iso), env.DB.prepare(up).bind('freeday:' + day, freeUsd, iso));
+    if (user.device) stmts.push(env.DB.prepare(up).bind('fd:' + user.device + ':' + s.period, fromPlan, iso));
   }
   const res = await env.DB.batch(stmts);
   const row = res[0].results[0];
-  return { ...s, ...row, plan: s.plan, planWhy: s.planWhy, founder: s.founder, pts };
+  return { ...s, ...row, plan: s.plan, planWhy: s.planWhy, founder: s.founder, devOthers: s.devOthers, needVerify: s.needVerify, pts };
 }

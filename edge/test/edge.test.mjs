@@ -294,3 +294,25 @@ test('anonymous account gets no free points (stops farming free AI with many ano
   const named = await post({ op: 'balance', idToken: tok('henry') });
   assert.equal(named.ok, true); assert.ok(named.credits.remaining > 0, 'a signed-in account still gets its free points');
 });
+
+test('email+password account that did not verify its email gets no free points', async () => {
+  const b = await post({ op: 'balance', idToken: tok('unv1') });
+  assert.equal(b.credits.needVerify, true);
+  const r = await post(askBody('unv1'));
+  assert.equal(r.ok, false); assert.equal(r.error.code, 'verify_email');
+});
+
+test('free points are one pool per phone: a second account on the same phone shares it', async () => {
+  mock.state.mode = 'ok';
+  d1("DELETE FROM counters WHERE key LIKE 'dead:%' OR key LIKE 'pdead:%' OR key LIKE 'freeday:%' OR key LIKE 'free:%' OR key LIKE 'day:%'");
+  const dev = 'phone-abc-12345';
+  const r = await post(askBody('deva', { device: dev }));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const used = r.credits.used;
+  assert.ok(used > 0);
+  const b = await post({ op: 'balance', idToken: tok('devb'), device: dev });
+  assert.equal(b.credits.remaining, 250 - used);
+  assert.equal(b.credits.shared, true);
+  const c = await post({ op: 'balance', idToken: tok('devc'), device: 'other-phone-999' });
+  assert.equal(c.credits.remaining, 250);
+});

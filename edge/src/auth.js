@@ -14,7 +14,10 @@ export async function verifyUser(env, idToken) {
   if (!u || !u.localId) return null;
   // حساب مجهول (Anonymous): بلا بريد وبلا مزوّد دخول. ما ياخد نقاط مجانية، لأن فتح حسابات مجهولة كثيرة بيدي ذكاء مجاني بلا حد
   const anon = !u.email && !(u.providerUserInfo || []).length && !u.phoneNumber;
-  const user = { uid: String(u.localId).slice(0, 128), email: String(u.email || '').slice(0, 200), anon };
+  // حساب بريد وكلمة سر ما أكّد بريده: ممكن إيميلات وهمية بلا حد، فما ياخد نقاط مجانية لحد ما يأكد. Google متحقق أصلاً
+  const provs = (u.providerUserInfo || []).map(p => p.providerId);
+  const unverified = !!u.email && !u.emailVerified && provs.length > 0 && provs.every(p => p === 'password');
+  const user = { uid: String(u.localId).slice(0, 128), email: String(u.email || '').slice(0, 200), anon, unverified };
   // خانة plan في التوكن نفسه (custom claim يكتبها الخادم): نقراها عشان نعرف لو محتاجة تحديث. التوكن اتأكد فوق من Google
   try { const p = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); user.claimPlan = typeof p.plan === 'string' ? p.plan : ''; } catch (e) { user.claimPlan = ''; }
   memPut(ck, user, 600);

@@ -12,6 +12,7 @@ import { legacyCall } from './legacy.js';
 import { ask } from './ask.js';
 import { memGet, memPut } from './util.js';
 import { serveDownload } from './builds.js';
+import { devHash } from './referrals.js';
 import { providersStatus, providerList, configured } from './providers.js';
 import { paidState } from './paid.js';
 import { refInfo, refClaim, refSettle } from './referrals.js';
@@ -41,6 +42,7 @@ export default {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'h:%' AND updated < ?").bind(d3),
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'dead:%' AND updated < ?").bind(d3),
+      env.DB.prepare("DELETE FROM counters WHERE key LIKE 'fd:%' AND updated < ?").bind(d3),
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'pdead:%' AND value < ?").bind(Date.now()),
       env.DB.prepare('DELETE FROM client_errors WHERE at < ?').bind(d90),
       env.DB.prepare('DELETE FROM usage_log WHERE at < ?').bind(d90)
@@ -131,6 +133,8 @@ export default {
       user.planClaim = typeof req.planClaim === 'string' ? req.planClaim.slice(0, 40) : '';
       user.refresh = !!req.refresh;
       user.idToken = req.idToken;
+      // بصمة الجوال (مُشفّرة): الرصيد المجاني واحد للجوال، مهما بدّل المستخدم بين حساباته عليه
+      user.device = await devHash(env, req.device);
       if (req.op === 'balance') return json({ ok: true, credits: creditsView(cfg, await loadState(env, cfg, user)) });
       if (req.op === 'ask') return json(await ask(env, cfg, user, req, raw.length, t0));
       if (req.op === 'topup') return json(await O.topup(env, cfg, user, req));

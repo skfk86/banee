@@ -14,7 +14,7 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
   const b = await chromium.launch();
   for (const paid of [false, true]) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ar' });
-    await ctx.route(/gstatic\.com\/firebasejs|\/vendor\/firebase\/|googleapis|google-analytics|googlesyndication|doubleclick|workers\.dev|script\.google\.com/, r => r.abort());
+    await ctx.route(/gstatic\.com\/firebasejs|\/vendor\/firebase\/|googleapis|google-analytics|googlesyndication|doubleclick|workers\.dev|sarrapay\.com|script\.google\.com/, r => r.abort());
     await ctx.route(/workers\.dev\/providers/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(P(paid)) }));
     await ctx.addInitScript(() => { localStorage.setItem('buser', JSON.stringify({ uid: 'shot', name: 'سارة', email: 'sara@banee.app' })); localStorage.setItem('bonb', '1'); localStorage.setItem('btheme', 'light'); });
     const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
@@ -57,6 +57,45 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
       await p.screenshot({ path: path.join(OUT, 'profile-' + tag + '-' + th + '.png') });
       await run(() => { goTo('build'); }); await p.waitForTimeout(600);
       await p.screenshot({ path: path.join(OUT, 'home-' + tag + '-' + th + '.png') });
+    }
+    if (!paid) { // نافذة ربط Google Play، واشتراك منتهي
+      for (const th of ['light', 'dark']) {
+        await run(t => applyTheme(t), th);
+        await run(() => { window.proxyCall = () => Promise.resolve({ ok: true }); openPlayLink(); }); await p.waitForTimeout(1200);
+        await p.screenshot({ path: path.join(OUT, 'playlink-' + th + '-1.png') });
+        await run(() => { const d = document.querySelector('.pls-help'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }); await p.waitForTimeout(500);
+        await p.screenshot({ path: path.join(OUT, 'playlink-' + th + '-2.png') });
+        await run(() => { const d = document.getElementById('pl-drop'); d.classList.add('on'); document.getElementById('pl-fname').textContent = 'banee-publish-3f2a1c.json'; document.getElementById('pl-fsub').textContent = '٢٫٣ كيلوبايت · اضغط «تحقق واربط»'; document.getElementById('pl-go').disabled = false; d.scrollIntoView({ block: 'center' }); }); await p.waitForTimeout(400);
+        await p.screenshot({ path: path.join(OUT, 'playlink-' + th + '-3.png') });
+        await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
+      }
+      const ex = await p.evaluate(async () => {
+        localStorage.removeItem('subEndSeen'); S.profile = Object.assign(S.profile || {}, { plan: 'key', planSource: 'google_play', planUntil: Date.now() + 20 * 864e5 }); S.credits = null;
+        setCredits({ plan: 'free', planWhy: 'state:SUBSCRIPTION_STATE_EXPIRED', allowance: 250, used: 0, remaining: 250, at: Date.now() });
+        goTo('prof'); await new Promise(r => setTimeout(r, 400));
+        return 'profile=' + S.profile.plan + ' card=' + document.getElementById('plan-nm').textContent + ' toast=' + ((document.querySelector('.toast') || {}).textContent || '') + ' modal=' + (document.getElementById('verify-modal').classList.contains('on') ? document.getElementById('verify-content').textContent : 'none');
+      });
+      await p.waitForTimeout(400); await p.screenshot({ path: path.join(OUT, 'expired-modal.png') });
+      await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on'))); await p.waitForTimeout(300);
+      console.log('EXPIRED', ex); fs.writeFileSync(path.join(OUT, 'expired-test.txt'), ex);
+      await p.screenshot({ path: path.join(OUT, 'expired-profile.png') });
+      await run(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); });
+      const er = await p.evaluate(async () => { CLOUD = true; FB = FB || { a: {}, f: {} }; FB.auth = { currentUser: { uid: 'shot', email: 'sara@banee.app', getIdToken: () => Promise.resolve('t') } }; PROXY_URL = 'https://sim.invalid/exec'; S.credits = null; S.creditsErr = false; window.proxyCall = () => Promise.reject(new Error('net')); await refreshCredits(true); document.querySelectorAll('.toast').forEach(t => t.remove()); return document.getElementById('plan-apps').textContent + ' / ' + document.getElementById('plan-cnt').textContent; });
+      console.log('CREDITS-ERR', er); fs.appendFileSync(path.join(OUT, 'expired-test.txt'), ' | err=' + er);
+      await run(() => { window.scrollTo(0, 0); }); await p.waitForTimeout(300);
+      await p.screenshot({ path: path.join(OUT, 'credits-error.png') });
+      await run(() => { REF.data = null; window.proxyCall = () => Promise.reject(Object.assign(new Error('t'), { name: 'TimeoutError' })); openRef(); }); await p.waitForTimeout(800);
+      await p.screenshot({ path: path.join(OUT, 'ref-error.png') });
+      await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
+      await run(() => { document.querySelectorAll('.toast').forEach(t => t.remove()); VERIFY.shown = false; verifyNotice(true); }); await p.waitForTimeout(700);
+      await p.screenshot({ path: path.join(OUT, 'verify-email.png') });
+      await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
+      for (const th of ['light', 'dark']) { // شاشة «مفتاحك الخاص» بشعارات المزودين
+        await run(t => applyTheme(t), th);
+        await run(() => { openKeyModal(); const g = document.getElementById('pv-grid'); if (g) g.scrollIntoView({ block: 'start' }); }); await p.waitForTimeout(800);
+        await p.screenshot({ path: path.join(OUT, 'ownkey-' + th + '.png') });
+        await run(() => document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')));
+      }
     }
     if (!paid) { // متابعة آخر بناء بعد فتح التطبيق تاني
       const res = await p.evaluate(async () => {

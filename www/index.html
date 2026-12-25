@@ -710,6 +710,41 @@
     .pl-step p { margin: 0 0 8px; font-size: 13px; color: var(--text2); line-height: 1.8; }
     .pl-step ol { margin: 0 0 8px; padding-inline-start: 18px; font-size: 13px; color: var(--text2); line-height: 1.9; }
     .pl-step code { direction: ltr; unicode-bidi: embed; background: var(--surface2); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+    /* نافذة ربط Google Play: كروت خطوات مرتبة، نص بيلف جوه الشاشة، واختيار ملف بتصميم التطبيق */
+    .vf-hero { text-align: center; padding: 6px 4px 12px; }
+    .vf-orb { width: 72px; height: 72px; margin: 4px auto 12px; border-radius: 24px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, #6366F1, #2C64DD); box-shadow: 0 14px 30px -12px #2C64DD; animation: busyPulse 2.4s ease-in-out infinite; }
+    .vf-orb .i { width: 32px; height: 32px; }
+    .vf-hero h3 { font-size: 19px; font-weight: 800; margin: 0 0 6px; } .vf-hero p { font-size: 13.5px; line-height: 1.9; color: var(--text2); margin: 0; overflow-wrap: anywhere; }
+    .vf-tip { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; margin: 4px 0 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.7; color: var(--text2); background: var(--surface2); }
+    .vf-tip .i { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--primary); }
+    .srv-err { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; margin: 8px 0; border-radius: 14px; background: var(--error-soft, #FDECEC); border: 1px solid color-mix(in srgb, #C42D33 30%, transparent); text-align: start; }
+    .srv-err .se-ic { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: #C42D33; }
+    .srv-err .se-ic .i { width: 17px; height: 17px; }
+    .srv-err > div { flex: 1; min-width: 150px; } .srv-err b { display: block; font-size: 13.5px; color: var(--text); } .srv-err small { display: block; font-size: 12px; color: var(--text2); line-height: 1.6; }
+    .srv-err .btn { flex: none; }
+    :root[data-theme="dark"] .srv-err { background: #2A1214; }
+    .pl-ok { overflow-wrap: anywhere; } .pl-ok > div { min-width: 0; }
+    .pls { display: flex; flex-direction: column; gap: 10px; }
+    .pls-card { min-width: 0; padding: 14px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 20px -18px rgba(15,23,42,.5); overflow-wrap: anywhere; opacity: 0; transform: translateY(6px); animation: engIn .4s ease forwards; animation-delay: calc(var(--i) * 60ms); }
+    .pls-h { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+    .pls-h b { font-size: 14.5px; font-weight: 800; line-height: 1.5; min-width: 0; }
+    .pls-n { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 14px; background: linear-gradient(140deg, #6366F1, #2C64DD); box-shadow: 0 6px 14px -6px #2C64DD; }
+    .pls-card p, .pls-card ol { margin: 0 0 10px; font-size: 13px; line-height: 1.9; color: var(--text2); }
+    .pls-card ol { padding-inline-start: 18px; } .pls-card li + li { margin-top: 4px; }
+    .pls-k { display: inline-block; max-width: 100%; padding: 0 6px; border-radius: 6px; background: var(--surface2); color: var(--text); font: 600 12px/1.8 ui-monospace, 'JetBrains Mono', monospace; overflow-wrap: anywhere; vertical-align: baseline; }
+    .pls-link { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 12px; font-size: 13px; font-weight: 700; color: var(--primary); background: color-mix(in srgb, var(--primary) 9%, var(--surface)); text-decoration: none; max-width: 100%; }
+    .pls-link .i { width: 15px; height: 15px; flex: none; } .pls-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pls-help { margin-top: 10px; border-radius: 12px; background: color-mix(in srgb, #F59E0B 9%, var(--surface)); border: 1px dashed color-mix(in srgb, #F59E0B 45%, var(--border)); padding: 0 12px; }
+    .pls-help summary { list-style: none; display: flex; align-items: center; gap: 7px; min-height: 42px; font-size: 12.5px; font-weight: 800; color: #B45309; cursor: pointer; }
+    .pls-help summary::-webkit-details-marker { display: none; } .pls-help summary .i { width: 15px; height: 15px; flex: none; }
+    :root[data-theme="dark"] .pls-help summary { color: #FBBF24; }
+    .pls-help[open] { padding-bottom: 12px; } .pls-help p, .pls-help ol { font-size: 12.5px; }
+    .pls-drop { display: flex; align-items: center; gap: 12px; padding: 14px; margin-bottom: 10px; border-radius: 16px; border: 1.5px dashed color-mix(in srgb, var(--primary) 45%, var(--border)); background: color-mix(in srgb, var(--primary) 5%, var(--surface)); cursor: pointer; transition: all .2s; min-width: 0; }
+    .pls-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .pls-dic { flex: none; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; color: var(--primary); background: color-mix(in srgb, var(--primary) 13%, var(--surface)); }
+    .pls-dt { min-width: 0; display: flex; flex-direction: column; } .pls-dt b { font-size: 13.5px; overflow-wrap: anywhere; } .pls-dt small { font-size: 12px; color: var(--text3); }
+    .pls-drop.on { border-style: solid; border-color: #10B981; background: color-mix(in srgb, #10B981 9%, var(--surface)); } .pls-drop.on .pls-dic { color: #fff; background: #10B981; }
+    .pls-last .btn { width: 100%; }
     .pl-note { display: block; padding: 12px 14px; border-radius: 14px; background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); text-align: start; }
     .pl-note > .i { color: var(--warning); vertical-align: middle; margin-inline-end: 6px; } .pl-note small { display: block; margin-top: 4px; color: var(--text2); }
     .pl-note .pl-steps { margin: 8px 0; padding-inline-start: 20px; font-size: 13px; line-height: 1.9; } .pl-note .pl-steps a:not(.btn) { color: var(--primary); font-weight: 700; }
@@ -963,6 +998,10 @@
     .pv-card:active { transform: scale(.97); }
     .pv-card b { font-size: 13.5px; } .pv-card small { font-size: 11px; color: var(--text3); line-height: 1.4; }
     .pv-card.on { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-ring); }
+    .pv-dot.brand { width: 34px; height: 34px; border-radius: 11px; background: #fff; color: #0F172A; box-shadow: 0 4px 12px -8px rgba(15,23,42,.45), inset 0 0 0 1px rgba(15,23,42,.08); }
+    .pv-dot.brand .lg { width: 21px; height: 21px; }
+    .pv-dot .i { width: 15px; height: 15px; stroke: #fff; }
+    :root[data-theme="dark"] .pv-dot.brand { background: #1B2333; color: #F8FAFC; box-shadow: inset 0 0 0 1px rgba(255,255,255,.1); }
     .pv-dot { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; margin-bottom: 4px; }
     .pv-how { font-size: 12.5px; color: var(--text2); margin: 0 0 10px; }
     .pv-mrow { display: flex; gap: 8px; } .pv-mrow select { flex: 1; min-width: 0; height: 42px; border-radius: 12px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); padding: 0 10px; font: inherit; direction: ltr; }
@@ -1745,6 +1784,10 @@
   <symbol id="lg-workersai" viewBox="0 0 24 24" fill="currentColor"><path clip-rule="evenodd" d="M15.99 2.444h-2.135v4.69l2.134.006V2.444zM11.06 5.153l2.224 2.225L11.77 8.88 9.552 6.662l1.51-1.51zM6.845 9.455h4.696l-.007 2.133h-4.69V9.456zm2.71 4.928l2.222-2.224 1.505 1.514-2.218 2.217-1.51-1.509.001.002zm4.3 4.216v-4.696l2.134.007v4.69h-2.134zm4.928-2.706l-2.225-2.225 1.514-1.504 2.22 2.22-1.51 1.51h.001zM23 11.588h-4.696l.007-2.133H23v2.133zm-2.709-4.926l-2.223 2.223-1.504-1.513 2.22-2.22 1.507 1.51zM3.2 2.926V4.13H1.994v1.929H3.2v1.204h1.927V6.059h1.204V4.131H5.127V2.926H3.2zm0 18.835v-2.2H1v-1.927h2.2v-2.198h1.927v2.198h2.2v1.927h-2.2v2.2H3.2z" fill="#F38020" fill-rule="evenodd"></path></symbol>
   <symbol id="lg-deepseek" viewBox="0 0 24 24" fill="currentColor"><path d="M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z" fill="#4D6BFE"></path></symbol>
   <symbol id="lg-claude" viewBox="0 0 24 24" fill="currentColor"><path d="M4.709 15.955l4.72-2.647.08-.23-.08-.128H9.2l-.79-.048-2.698-.073-2.339-.097-2.266-.122-.571-.121L0 11.784l.055-.352.48-.321.686.06 1.52.103 2.278.158 1.652.097 2.449.255h.389l.055-.157-.134-.098-.103-.097-2.358-1.596-2.552-1.688-1.336-.972-.724-.491-.364-.462-.158-1.008.656-.722.881.06.225.061.893.686 1.908 1.476 2.491 1.833.365.304.145-.103.019-.073-.164-.274-1.355-2.446-1.446-2.49-.644-1.032-.17-.619a2.97 2.97 0 01-.104-.729L6.283.134 6.696 0l.996.134.42.364.62 1.414 1.002 2.229 1.555 3.03.456.898.243.832.091.255h.158V9.01l.128-1.706.237-2.095.23-2.695.08-.76.376-.91.747-.492.584.28.48.685-.067.444-.286 1.851-.559 2.903-.364 1.942h.212l.243-.242.985-1.306 1.652-2.064.73-.82.85-.904.547-.431h1.033l.76 1.129-.34 1.166-1.064 1.347-.881 1.142-1.264 1.7-.79 1.36.073.11.188-.02 2.856-.606 1.543-.28 1.841-.315.833.388.091.395-.328.807-1.969.486-2.309.462-3.439.813-.042.03.049.061 1.549.146.662.036h1.622l3.02.225.79.522.474.638-.079.485-1.215.62-1.64-.389-3.829-.91-1.312-.329h-.182v.11l1.093 1.068 2.006 1.81 2.509 2.33.127.578-.322.455-.34-.049-2.205-1.657-.851-.747-1.926-1.62h-.128v.17l.444.649 2.345 3.521.122 1.08-.17.353-.608.213-.668-.122-1.374-1.925-1.415-2.167-1.143-1.943-.14.08-.674 7.254-.316.37-.729.28-.607-.461-.322-.747.322-1.476.389-1.924.315-1.53.286-1.9.17-.632-.012-.042-.14.018-1.434 1.967-2.18 2.945-1.726 1.845-.414.164-.717-.37.067-.662.401-.589 2.388-3.036 1.44-1.882.93-1.086-.006-.158h-.055L4.132 18.56l-1.13.146-.487-.456.061-.746.231-.243 1.908-1.312-.006.006z" fill="#D97757" fill-rule="nonzero"></path></symbol>
+  <symbol id="lg-openai" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z"></path></symbol>
+  <symbol id="lg-mistral" viewBox="0 0 24 24" fill="currentColor"><path d="M3.428 3.4h3.429v3.428H3.428V3.4zm13.714 0h3.43v3.428h-3.43V3.4z" fill="gold"></path><path d="M3.428 6.828h6.857v3.429H3.429V6.828zm10.286 0h6.857v3.429h-6.857V6.828z" fill="#FFAF00"></path><path d="M3.428 10.258h17.144v3.428H3.428v-3.428z" fill="#FF8205"></path><path d="M3.428 13.686h3.429v3.428H3.428v-3.428zm6.858 0h3.429v3.428h-3.429v-3.428zm6.856 0h3.43v3.428h-3.43v-3.428z" fill="#FA500F"></path><path d="M0 17.114h10.286v3.429H0v-3.429zm13.714 0H24v3.429H13.714v-3.429z" fill="#E10500"></path></symbol>
+  <symbol id="lg-xai" viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd"><path d="M9.27 15.29l7.978-5.897c.391-.29.95-.177 1.137.272.98 2.369.542 5.215-1.41 7.169-1.951 1.954-4.667 2.382-7.149 1.406l-2.711 1.257c3.889 2.661 8.611 2.003 11.562-.953 2.341-2.344 3.066-5.539 2.388-8.42l.006.007c-.983-4.232.242-5.924 2.75-9.383.06-.082.12-.164.179-.248l-3.301 3.305v-.01L9.267 15.292M7.623 16.723c-2.792-2.67-2.31-6.801.071-9.184 1.761-1.763 4.647-2.483 7.166-1.425l2.705-1.25a7.808 7.808 0 00-1.829-1A8.975 8.975 0 005.984 5.83c-2.533 2.536-3.33 6.436-1.962 9.764 1.022 2.487-.653 4.246-2.34 6.022-.599.63-1.199 1.259-1.682 1.925l7.62-6.815"></path></symbol>
+  <symbol id="lg-cerebras" viewBox="0 0 24 24" fill="currentColor"><path clip-rule="evenodd" d="M14.121 2.701a9.299 9.299 0 000 18.598V22.7c-5.91 0-10.7-4.791-10.7-10.701S8.21 1.299 14.12 1.299V2.7zm4.752 3.677A7.353 7.353 0 109.42 17.643l-.901 1.074a8.754 8.754 0 01-1.08-12.334 8.755 8.755 0 0112.335-1.08l-.901 1.075zm-2.255.844a5.407 5.407 0 00-5.048 9.563l-.656 1.24a6.81 6.81 0 016.358-12.043l-.654 1.24zM14.12 8.539a3.46 3.46 0 100 6.922v1.402a4.863 4.863 0 010-9.726v1.402z" fill="#F15A29" fill-rule="evenodd"></path><path d="M15.407 10.836a2.24 2.24 0 00-.51-.409 1.084 1.084 0 00-.544-.152c-.255 0-.483.047-.684.14a1.58 1.58 0 00-.84.912c-.074.203-.11.416-.11.631 0 .218.036.43.11.631a1.594 1.594 0 00.84.913c.2.093.43.14.684.14.216 0 .417-.046.602-.135.188-.09.35-.225.475-.392l.928 1.006c-.14.14-.3.261-.482.363a3.367 3.367 0 01-1.083.38c-.17.026-.317.04-.44.04a3.315 3.315 0 01-1.182-.21 2.825 2.825 0 01-.961-.597 2.816 2.816 0 01-.644-.929 2.987 2.987 0 01-.238-1.21c0-.444.08-.847.238-1.21.15-.35.368-.666.643-.929.278-.261.605-.464.962-.596a3.315 3.315 0 011.182-.21c.355 0 .712.068 1.072.204.361.138.685.36.944.649l-.962.97z"></path></symbol>
 </svg>
 <!-- ════ ICONS (Lucide, ISC) ════ -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -2311,6 +2354,9 @@
   </div>
 </div>
 
+<!-- VERIFY EMAIL MODAL -->
+<div class="modal-bg" id="verify-modal"><div class="modal-sheet"><div class="mhandle"></div><div id="verify-content"></div></div></div>
+
 <!-- REFERRAL MODAL -->
 <div class="modal-bg" id="ref-modal" onclick="if(event.target===this)closeModal('ref-modal')">
   <div class="modal-sheet">
@@ -2569,7 +2615,25 @@ var FB_VERSION = '13.0.0';
 var PROXY_URL = 'https://script.google.com/macros/s/AKfycbzfkGenieSi64wGJCrczWqmaeKw5Ye59DlZmJDU24DPXz-CLwSnZJb2E3S1_coYUlyKsQ/exec';
 // خادم بانِي على Cloudflare: كل العمليات تذهب له. إذا تُرك فارغاً يعود كل شيء لـ Apps Script (PROXY_URL) كما كان.
 // لو تعذّر الوصول لـ Cloudflare (شبكة) ترجع عمليات القراءة وطلبات الذكاء فقط لـ Apps Script، حتى لا تُسجّل نقاط أو مشتريات في مكان لا يقرأ منه الخادم
-var EDGE_URL = 'https://banee-edge.ly2666257.workers.dev';
+// عناوين الخادم بالترتيب: الدومين أولاً لأن بعض شبكات السودان بتحجب workers.dev، ولو ما وصل نرجع للتاني.
+// العنوان اللي نجح آخر مرة بيتجرّب أولاً في المرة الجاية.
+var EDGE_BASES = ['https://banee.sarrapay.com', 'https://banee-edge.ly2666257.workers.dev'];
+var EDGE_URL = (function(){ try { var b = localStorage.getItem('edgeBase'); if (EDGE_BASES.indexOf(b) >= 0) return b; } catch(_){} return EDGE_BASES[0]; })();
+function edgeOrder(){ return [EDGE_URL].concat(EDGE_BASES.filter(function(b){ return b !== EDGE_URL; })); }
+function edgeGood(b){ if (b === EDGE_URL) return; EDGE_URL = b; try { localStorage.setItem('edgeBase', b); } catch(_){} }
+// يجرّب العناوين بالترتيب. ينتقل للتالي فقط لو الاتصال نفسه فشل بسرعة (حجب أو اسم ما موجود)، مش لو الخادم استلم الطلب
+function edgeTry(mk){
+  var list = edgeOrder(), i = 0;
+  var next = function(){
+    var b = list[i++], t0 = Date.now();
+    return mk(b).then(function(v){ edgeGood(b); return v; }, function(e){
+      var quick = e && e.name !== 'AbortError' && Date.now() - t0 < 12000;
+      if (quick && i < list.length) return next();
+      throw e;
+    });
+  };
+  return next();
+}
 var EDGE_FALLBACK = { balance: 1, ask: 1, fetch: 1, apkStatus: 1, playStatus: 1 };
 var PACKS = { banee_credits_small: { points: 1360, fallbackPrice: '$3' }, banee_credits_large: { points: 4000, fallbackPrice: '$8' } };
 // معرّفات الاشتراكات كما تنشئها في Play Console ← Monetize ← Subscriptions
@@ -4007,6 +4071,7 @@ function doReg() {
   btn.disabled = true; btn.textContent = 'جارٍ الإنشاء...';
   if (CLOUD) {
     FB.a.createUserWithEmailAndPassword(FB.auth, em, pw).then(function(r){
+      try { FB.a.sendEmailVerification(r.user).catch(function(){}); VERIFY.sentAt = Date.now(); } catch(e){}
       return FB.a.updateProfile(r.user, { displayName: nm }).then(function(){
         return FB.f.setDoc(fdoc('users', r.user.uid), { name: nm, email: em, plan: 'free', createdAt: Date.now(), builds: { month: '', count: 0, total: 0 } }, { merge: true });
       });
@@ -4204,9 +4269,12 @@ function updatePlan() {
   }
   if (PROXY_URL && CLOUD) { // الرصيد لم يصل من الخادم بعد: لا نعرض نظام «تطبيق تجريبي» القديم
     document.getElementById('plan-nm').textContent = (PLANS[(S.profile && S.profile.plan) || 'free'] || PLANS.free).name;
-    document.getElementById('plan-apps').textContent = S.OFFLINE ? 'يظهر رصيدك عند الاتصال بالإنترنت' : 'جارٍ تحميل رصيدك…';
+    var pa = document.getElementById('plan-apps');
+    if (S.OFFLINE) pa.textContent = 'يظهر رصيدك عند الاتصال بالإنترنت';
+    else if (S.creditsErr) pa.textContent = 'رصيدك ما وصل من الخادم';
+    else pa.textContent = 'جارٍ تحميل رصيدك…';
     document.getElementById('plan-bar').style.width = '0%';
-    document.getElementById('plan-cnt').textContent = '';
+    document.getElementById('plan-cnt').innerHTML = S.creditsErr && !S.OFFLINE ? srvErrHtml('ممكن الشبكة ضعيفة أو في حظر على الاتصال بخادم بانِي. جرّب شبكة تانية لو اتكرر.', 'S.creditsErr=false;updatePlan();refreshCredits(true)') : '';
     return;
   }
   var plan = curPlan(), P = PLANS[plan], used = buildsUsed();
@@ -4329,12 +4397,58 @@ var Billing = {
   restore: function(){
     if (!this.native()) { toast('استعادة المشتريات تعمل داخل التطبيق على أندرويد', 'err'); return; }
     var self = this; toast('جارٍ استعادة اشتراكك...');
-    this.store.restorePurchases().then(function(){ self.sync(); toast('تمت المزامنة مع Google Play', 'suc'); });
+    this.store.restorePurchases().then(function(){
+      self.sync();
+      var owned = ['key', 'starter', 'pro', 'business'].some(function(k){ return self.store.owned(PLANS[k].product); });
+      if (owned) { toast('تمت المزامنة مع Google Play', 'suc'); setTimeout(function(){ refreshCredits(true); }, 1200); }
+      else { toast('ما لقينا اشتراك فعّال لحسابك في Google Play. لو كان اشتراك اختبار فهو بينتهي بعد دقايق، اشترك من جديد.', 'err'); refreshCredits(true); }
+    }, function(){ toast('تعذّر الاتصال بـ Google Play، حاول مرة تانية', 'err'); });
   },
   manage: function(){
     window.open('https://play.google.com/store/account/subscriptions', '_blank');
   }
 };
+
+// ════ تأكيد البريد: حسابات البريد وكلمة السر ما بتاخد نقاط مجانية لحد ما يتأكد البريد (يمنع الإيميلات الوهمية) ════
+var VERIFY = { shown: false, sentAt: 0 };
+function verifyNotice(force){
+  if (!force && VERIFY.shown) return; VERIFY.shown = true;
+  var em = (FB && FB.auth && FB.auth.currentUser && FB.auth.currentUser.email) || (S.user && S.user.email) || '';
+  document.getElementById('verify-content').innerHTML =
+    '<div class="vf-hero"><div class="vf-orb">' + ic('mail') + '</div><h3>أكّد بريدك عشان تبدأ</h3>' +
+    '<p>رسلنا رابط تأكيد إلى <bdi dir="ltr"><b>' + esc(em) + '</b></bdi>. افتح الرابط، وبعدها ارجع واضغط «أكّدت بريدي». بتلقى نقاطك المجانية طوالي.</p></div>' +
+    '<div class="vf-tip">' + ic('info') + '<span>ما لقيت الرسالة؟ شوف مجلد <b>Spam</b> أو «الرسائل غير المرغوب فيها». أو ادخل بحساب Google وما بتحتاج تأكيد.</span></div>' +
+    '<button class="btn btn-primary btn-lg" id="vf-check" onclick="verifyCheck()">' + ic('check') + 'أكّدت بريدي</button>' +
+    '<button class="btn btn-ghost" id="vf-resend" style="margin-top:8px" onclick="verifyResend()">' + ic('send') + 'إعادة إرسال الرابط</button>' +
+    '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'verify-modal\')">لاحقاً</button>';
+  openModal('verify-modal');
+}
+// الاشتراك انتهى في Google Play: نافذة واضحة فيها زر اشتراك، مرة في اليوم بالكتير
+function subEndedNotice(){
+  try { var k = 'subEndSeen', last = +localStorage.getItem(k) || 0; if (Date.now() - last < 864e5) return; localStorage.setItem(k, String(Date.now())); } catch(_){}
+  document.getElementById('verify-content').innerHTML =
+    '<div class="vf-hero"><div class="vf-orb">' + ic('crown') + '</div><h3>اشتراكك انتهى</h3>' +
+    '<p>Google Play بتقول اشتراكك ما فعّال هسع، فرجعت للخطة المجانية. تطبيقاتك ومشاريعك كلها محفوظة. اشتراكات الاختبار بتنتهي براها بعد دقايق.</p></div>' +
+    '<button class="btn btn-primary btn-lg" onclick="closeModal(\'verify-modal\');openUpgrade()">' + ic('crown') + 'اشترك من جديد</button>' +
+    '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'verify-modal\')">لاحقاً</button>';
+  openModal('verify-modal');
+}
+function verifyResend(){
+  var b = document.getElementById('vf-resend'), wait = 60000 - (Date.now() - VERIFY.sentAt);
+  if (wait > 0) { toast('تقدر تعيد الإرسال بعد ' + toAr(Math.ceil(wait / 1000)) + ' ثانية', 'err'); return; }
+  if (!FB || !FB.auth.currentUser) return;
+  b.disabled = true;
+  FB.a.sendEmailVerification(FB.auth.currentUser).then(function(){ VERIFY.sentAt = Date.now(); toast('رسلنا الرابط من جديد، شوف بريدك', 'suc'); },
+    function(e){ toast(/too-many/.test(String(e && e.code)) ? 'طلبات كتير، جرّب بعد شوية' : 'تعذّر إرسال الرابط، حاول مرة تانية', 'err'); }).then(function(){ b.disabled = false; });
+}
+function verifyCheck(){
+  var b = document.getElementById('vf-check'); if (!FB || !FB.auth.currentUser) return;
+  b.disabled = true; b.innerHTML = '<span class="spin-s"></span>يتحقق…';
+  FB.auth.currentUser.reload().then(function(){
+    if (!FB.auth.currentUser.emailVerified) { toast('لسه ما اتأكد. افتح الرابط في بريدك أولاً', 'err'); return; }
+    return FB.auth.currentUser.getIdToken(true).then(function(){ closeModal('verify-modal'); toast('تم تأكيد بريدك، نقاطك المجانية جاهزة 🎉', 'suc'); return refreshCredits(true); });
+  }).catch(function(){ toast('تعذّر التحقق، حاول مرة تانية', 'err'); }).then(function(){ b.disabled = false; b.innerHTML = ic('check') + 'أكّدت بريدي'; });
+}
 
 // ════ الدعوات بالنقاط ════
 // النقاط لصاحب الدعوة فقط لما صديقه يشترك اشتراكاً مدفوعاً (لا مقابل تنزيل أو تقييم)، والخادم يتأكد من Google Play بعد مدة التأكيد
@@ -4347,10 +4461,16 @@ function openRef(){
   openModal('ref-modal');
   if (REF.data) renderRef(REF.data); else renderRef(null);
   if (!proxyMode() || !CLOUD || !FB || !FB.auth.currentUser) { document.getElementById('ref-body').insertAdjacentHTML('beforeend', '<p class="rf-fine">سجّل الدخول وافتح بانِي على أندرويد لتظهر دعواتك.</p>'); return; }
+  var fail = function(msg){ if (REF.data) return; renderRef(null); var b = document.getElementById('ref-body'); if (b) b.insertAdjacentHTML('afterbegin', srvErrHtml(msg, 'openRef()')); };
   proxyCall({ op: 'refInfo', device: devId() }).then(function(r){
-    if (!r.ok) { toast(r.error ? r.error.message : 'تعذّر تحميل الدعوات', 'err'); return; }
+    if (!r || !r.ok) { fail((r && r.error && r.error.message) || 'تعذّر تحميل الدعوات من الخادم.'); return; }
     REF.data = r; if (r.credits) setCredits(r.credits); renderRef(r);
-  }).catch(function(){ toast('تعذّر الاتصال، أعد المحاولة', 'err'); });
+  }).catch(function(e){ fail(e && e.name === 'TimeoutError' || e && e.name === 'AbortError' ? 'الخادم ما ردّ في الوقت. ممكن الشبكة ضعيفة أو في حظر على الاتصال.' : 'تعذّر الاتصال بالخادم.'); });
+}
+// بطاقة خطأ موحّدة لأي شاشة بتنتظر الخادم: سبب واضح وزر إعادة بدل تحميل مستمر
+function srvErrHtml(msg, retry){
+  return '<div class="srv-err" role="alert"><span class="se-ic">' + ic('alert') + '</span><div><b>ما قدرنا نجيب البيانات</b><small>' + esc(msg) + '</small></div>' +
+    '<button class="btn btn-sm btn-primary" onclick="this.closest(\'.srv-err\').remove();' + retry + '">' + ic('rotate', 'i-sm') + 'إعادة المحاولة</button></div>';
 }
 function refTag(x, rules){
   if (x.state === 'rewarded') return '<span class="rf-tag ok">+' + fmtN(x.points) + ' نقطة</span>';
@@ -4628,9 +4748,9 @@ function renderEngine(){
 var PV = { id: 'gemini', models: [] };
 function pvRender(){
   var g = document.getElementById('pv-grid'); if (!g) return;
-  g.innerHTML = PROVIDERS.map(function(p){ return '<button class="pv-card' + (PV.id === p.id ? ' on' : '') + '" onclick="pvSel(\'' + p.id + '\')"><span class="pv-dot" style="background:' + p.c + '">' + esc(p.name.charAt(0)) + '</span><b>' + esc(p.name) + '</b><small>' + esc(p.tag || p.by) + '</small></button>'; }).join('');
+  g.innerHTML = PROVIDERS.map(function(p){ return '<button class="pv-card' + (PV.id === p.id ? ' on' : '') + '" onclick="pvSel(\'' + p.id + '\')">' + (ENG_LOGOS[p.id] ? '<span class="pv-dot brand">' + engLogo(p.id, p) + '</span>' : '<span class="pv-dot" style="background:' + p.c + '">' + (p.id === 'custom' ? ic('plug') : esc(p.name.charAt(0))) + '</span>') + '<b>' + esc(p.name) + '</b><small>' + esc(p.tag || p.by) + '</small></button>'; }).join('');
   var p = provById(PV.id);
-  document.getElementById('pv-how').innerHTML = p.keyUrl ? 'المفتاح من <bdi dir="ltr">' + esc(p.keyUrl) + '</bdi>' + (p.id === 'gemini' ? ' ← Get API key (مجاني، يعمل في السودان)' : p.id === 'openrouter' ? ' (فيه نماذج مجانية تنتهي بـ :free)' : '') : 'أي خادم متوافق مع واجهة OpenAI: Ollama أو LM Studio أو Together أو Fireworks...';
+  document.getElementById('pv-how').innerHTML = p.keyUrl ? 'المفتاح من <bdi dir="ltr">' + esc(p.keyUrl) + '</bdi>' + (p.id === 'gemini' ? ' ← Get API key (مجاني)' : p.id === 'openrouter' ? ' (فيه نماذج مجانية تنتهي بـ :free)' : '') : 'أي خادم متوافق مع واجهة OpenAI: Ollama أو LM Studio أو Together أو Fireworks...';
   document.getElementById('pv-base-f').hidden = p.id !== 'custom';
   document.getElementById('pv-model-f').hidden = !(p.base !== undefined);
 }
@@ -5409,8 +5529,9 @@ function askProxy(role, input, json, level){
         if (c === 'busy') throw { retry: true, swap: true, code: r.error.status || 503, msg: r.error.message };
         if (c === 'gemini' && /think/i.test(r.error.message || '') && !THINK_OFF) { THINK_OFF = true; throw { retry: true, msg: r.error.message }; }
         if (c === 'timeout' || c === 'server') throw { retry: true, msg: r.error.message };
-        if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, wait: S.credits && S.credits.plan === 'free' && S.credits.refillAt ? S.credits.refillAt + 60000 : 0, short: 'رصيدك المجاني خلص', text: 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
+        if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, wait: S.credits && S.credits.plan === 'free' && S.credits.refillAt ? S.credits.refillAt + 60000 : 0, short: 'رصيدك المجاني خلص', text: (S.credits && S.credits.shared ? 'الرصيد المجاني واحد لكل جوال، وحساباتك على الجوال ده استعملته. ' : '') + 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
         if (c === 'free_ended') { setTimeout(openUpgrade, 400); throw { fatal: true, text: r.error.message }; }
+        if (c === 'verify_email') { setTimeout(function(){ verifyNotice(true); }, 300); throw { fatal: true, short: 'أكّد بريدك', text: r.error.message }; }
         if (c === 'free_day') { var fw = r.error.retryAt ? r.error.retryAt + 60000 : Date.now() + 30 * 60000; try { busyNotice('day', fw); } catch(e){} throw { fatal: true, wait: fw, text: 'كل المحركات المجانية خلصت حصتها لليوم' }; }
         throw { fatal: true, text: (r.error && r.error.message) || 'تعذّر الطلب' };
       }
@@ -6485,14 +6606,14 @@ function engLoad(force){
   if (!force && ENG.list && Date.now() - ENG.at < 30000) return Promise.resolve(ENG.list);
   if (ENG.loading) return ENG.loading;
   var ctrl = new AbortController(), t = setTimeout(function(){ ctrl.abort(); }, 8000);
-  ENG.loading = fetch(EDGE_URL + '/providers', { signal: ctrl.signal }).then(function(r){ return r.json(); }).then(function(d){
-    clearTimeout(t); ENG.loading = null;
+  ENG.loading = edgeTry(function(base){ return fetch(base + '/providers', { signal: ctrl.signal }).then(function(r){ return r.json(); }); }).then(function(d){
+    clearTimeout(t); ENG.loading = null; ENG.err = false;
     if (!d || !d.ok || !d.providers || !d.providers.length) throw new Error('empty');
     ENG.list = d.providers; ENG.at = Date.now(); ENG.auto = d.auto || ''; ENG.paid = d.paid || null;
     try { localStorage.setItem('beng_list', JSON.stringify({ providers: d.providers.map(function(p){ return { id: p.id, name: p.name, by: p.by, color: p.color, tags: p.tags, vision: p.vision, limits: p.limits }; }) })); } catch(e){}
     if (ENG.pick !== 'auto' && !engById(ENG.pick)) ENG.pick = 'auto'; // المزوّد لم يعد متاحاً على الخادم
     engChip(); return ENG.list;
-  }).catch(function(){ clearTimeout(t); ENG.loading = null; if (!ENG.list) ENG.list = ENG_STATIC.map(function(p){ return Object.assign({ state: 'unknown' }, p); }); engChip(); return ENG.list; });
+  }).catch(function(){ clearTimeout(t); ENG.loading = null; ENG.err = true; try { engRender(); } catch(e){} if (!ENG.list) ENG.list = ENG_STATIC.map(function(p){ return Object.assign({ state: 'unknown' }, p); }); engChip(); return ENG.list; });
   return ENG.loading;
 }
 function engBack(ts){
@@ -6506,11 +6627,11 @@ function engStateHtml(p){
   if (s === 'ok') return '<span class="eng-state"><i class="eng-dot"></i>متاح الآن</span>';
   if (s === 'busy') return '<span class="eng-state busy"><i class="eng-dot busy"></i>مزدحم لحظياً</span>';
   if (s === 'out') return '<span class="eng-state out"><i class="eng-dot out"></i>ترجع ' + esc(engBack(p.back)) + '</span>';
-  return '<span class="eng-state unknown"><i class="eng-dot unknown"></i>يتحقق…</span>';
+  return '<span class="eng-state unknown"><i class="eng-dot unknown"></i>' + (ENG.err ? 'غير معروف' : 'يتحقق…') + '</span>';
 }
 function engLetter(p){ return esc((p.name || '?').replace(/^Workers /, 'W').charAt(0)); }
 // الشعار الرسمي لكل مزود (LobeHub Icons، رخصة MIT)، ولو مزود جديد ما عندو شعار نرجع للحرف
-var ENG_LOGOS = { gemini: 1, gemma: 1, groq: 1, openrouter: 1, workersai: 1, deepseek: 1, claude: 1 };
+var ENG_LOGOS = { gemini: 1, gemma: 1, groq: 1, openrouter: 1, workersai: 1, deepseek: 1, claude: 1, openai: 1, mistral: 1, xai: 1, cerebras: 1 };
 function engLogo(id, p){ return ENG_LOGOS[id] ? '<svg class="lg" role="img" aria-label="' + esc((p && p.name) || id) + '"><use href="#lg-' + id + '"/></svg>' : (p ? engLetter(p) : '✦'); }
 function engCard(p, i){
   var tags = (p.tags || []).map(function(t){ var x = ENG_TAG[t]; return x ? '<span class="eng-tag ' + x[1] + '">' + x[0] + '</span>' : ''; }).join('') + (p.vision ? '<span class="eng-tag t-vision">يقرأ الصور</span>' : '');
@@ -6528,7 +6649,7 @@ function engRender(){
   var ok = list.filter(function(p){ return p.state === 'ok' || p.state === 'busy'; }), known = list.some(function(p){ return p.state && p.state !== 'unknown'; });
   var now = engById(ENG.auto) || ok[0];
   if (live) live.innerHTML = '<i class="eng-dot' + (known ? (ok.length ? '' : ' out') : ' unknown') + '"></i>' +
-    (known ? '<span><b>' + toAr(ok.length) + '</b> من ' + toAr(list.length) + ' محركات متاحة الآن</span>' : '<span>يتحقق من حالة المحركات…</span>') +
+    (known ? '<span><b>' + toAr(ok.length) + '</b> من ' + toAr(list.length) + ' محركات متاحة الآن</span>' : ENG.err ? '<span>ما قدرنا نوصل للخادم. اضغط التحديث، أو جرّب شبكة تانية.</span>' : '<span>يتحقق من حالة المحركات…</span>') +
     '<span class="spacer"></span><button class="eng-refresh" id="eng-ref" onclick="engRefresh()" aria-label="تحديث"><svg class="i"><use href="#i-rotate"/></svg></button>';
   var stack = list.slice(0, 5).map(function(p){ return '<span class="' + (ENG_LOGOS[p.id] ? 'brand' : '') + '" style="--pc:' + esc(p.color) + '">' + engLogo(p.id, p) + '</span>'; }).join('');
   var sub = subEngine(), hp = document.getElementById('eng-hero-p');
@@ -6637,20 +6758,34 @@ function engNote(r){
     engLoad(true);
   }
 }
+// بصمة الجوال: معرّف أندرويد الثابت لتطبيق بانِي (ما بيتغيّر بتبديل الحساب ولا بإعادة التثبيت)، وإلا معرّف محفوظ في الجهاز
+var DEVK = '';
+function devKeyLoad(){
+  try { var D = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Device;
+    if (D && D.getId) return D.getId().then(function(r){ var id = String((r && (r.identifier || r.uuid)) || '').replace(/[^\w-]/g, ''); if (id.length >= 8) DEVK = 'a-' + id.slice(0, 64); }).catch(function(){});
+  } catch(e){}
+  return Promise.resolve();
+}
+devKeyLoad();
+// طلبات سريعة (رصيد، دعوات، حالة ربط...): لو الشبكة علّقت نرجع خطأ بعد ثواني بدل تحميل بلا نهاية
+var QUICK_OPS = { balance: 1, refInfo: 1, refClaim: 1, playStatus: 1, playUnlink: 1, apkStatus: 1, apkKeybox: 1, clientErr: 1, cloudBuildGet: 1 };
+function withTimeout(pr, ms){ return new Promise(function(res, rej){ var t = setTimeout(function(){ var e = new Error('timeout'); e.name = 'TimeoutError'; rej(e); }, ms); pr.then(function(v){ clearTimeout(t); res(v); }, function(e){ clearTimeout(t); rej(e); }); }); }
 function proxyCall(body){
-  return FB.auth.currentUser.getIdToken().then(function(tok){
+  // تجديد رمز الدخول ممكن يعلّق لو خوادم Google ما وصلت: ما ننتظره أكتر من ٢٠ ثانية
+  return withTimeout(FB.auth.currentUser.getIdToken(), 20000).then(function(tok){
     body.idToken = tok;
     devSeen(FB.auth.currentUser.uid);
+    if (!body.device) body.device = DEVK || devId();
     body.planToken = (S.profile && S.profile.planToken) || '';
     body.planClaim = (S.profile && S.profile.planSource === 'google_play' && S.profile.planProduct) || '';
     var edge = !!EDGE_URL, payload = JSON.stringify(body); // بلا content-type: طلب بسيط بلا preflight، مثل Apps Script
     var send = function(url){
-      var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 330000); // أقصى مدة Apps Script ٦ دقائق: لا نعيد الطلب والخادم ما زال يعمل عليه فيُخصم مرتين
+      var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, QUICK_OPS[body.op] ? 25000 : 330000); // أقصى مدة Apps Script ٦ دقائق: لا نعيد الطلب والخادم ما زال يعمل عليه فيُخصم مرتين
       return fetch(url, { method: 'POST', body: payload, signal: ctrl.signal, redirect: 'follow' })
         .then(function(r){ clearTimeout(timer); return r.json(); }, function(e){ clearTimeout(timer); throw e; });
     };
     if (!edge) return send(PROXY_URL);
-    return send(EDGE_URL).catch(function(e){
+    return edgeTry(send).catch(function(e){
       if (e && e.name === 'AbortError') throw e;
       if (PROXY_URL && EDGE_FALLBACK[body.op]) return send(PROXY_URL);
       throw e;
@@ -6682,14 +6817,22 @@ var PLAN_WHY = {
   play_api: 'خادم بانِي لم يستطع سؤال Google Play عن اشتراكك (إعداد ربط Google Play بالخادم). نعمل على إصلاحه، واشتراكك محفوظ.',
   'state:SUBSCRIPTION_STATE_PENDING': 'الدفع ما زال قيد المعالجة في Google Play. سيُفعَّل تلقائياً عند اكتماله.',
   account_mismatch: 'هذا الاشتراك مرتبط بحساب بانِي آخر. سجّل الدخول بالحساب الذي اشتركت به.',
-  token_other_user: 'هذا الاشتراك مسجّل لحساب بانِي آخر. سجّل الدخول بالحساب الذي اشتركت به.'
+  token_other_user: 'هذا الاشتراك مسجّل لحساب بانِي آخر. سجّل الدخول بالحساب الذي اشتركت به.',
+  'state:SUBSCRIPTION_STATE_EXPIRED': 'اشتراكك في Google Play انتهى. اشتراكات الاختبار بتنتهي براها بعد دقايق. اشترك من جديد من «الخطط والأسعار».',
+  'state:SUBSCRIPTION_STATE_ON_HOLD': 'اشتراكك موقوف في Google Play لأن الدفع ما تم. صلّح طريقة الدفع من اشتراكات Google Play ويرجع براهو.',
+  'state:SUBSCRIPTION_STATE_PAUSED': 'اشتراكك موقوف مؤقتاً في Google Play. استأنفه من اشتراكات Google Play.'
 };
 var planMismatchTries = 0;
 function planMismatch(c){
   var local = (S.profile && S.profile.plan) || 'free';
   if (local === 'free' || !c || c.plan !== 'free' || !S.profile || S.profile.planSource !== 'google_play') return;
+  var w = String(c.planWhy || '');
+  if (/^state:SUBSCRIPTION_STATE_EXPIRED/.test(w)) { // Google قالت انتهى: نرجّع الجهاز مجاني فوراً عشان ما يفضل يعرض الخطة القديمة وزر الترقية معاها
+    var pf = { plan: 'free', planUntil: 0 }; Object.assign(S.profile, pf); try { saveProfile(pf); } catch(e){}
+    try { updatePlan(); } catch(e){} subEndedNotice(); return;
+  }
   if (planMismatchTries++ < 1) { setTimeout(function(){ refreshCredits(true); }, 4000); return; }
-  var w = String(c.planWhy || ''), msg = PLAN_WHY[w] || PLAN_WHY[w.split(':')[0]] || 'اشتراكك ظاهر في Google Play لكنه لم يُفعَّل على الخادم بعد (' + (w || 'سبب غير معروف') + '). اضغط «استعادة المشتريات».';
+  var msg = PLAN_WHY[w] || PLAN_WHY[w.split(':')[0]] || 'اشتراكك ظاهر في Google Play، لكن الخادم ما أكّده لسه. اضغط «استعادة المشتريات»، ولو اتكرر راسلنا.';
   toast(msg, 'err');
   reportErr('planMismatch', new Error('local=' + local + ' server=free why=' + w));
 }
@@ -6703,6 +6846,7 @@ function setCredits(c){
   try { planClaimSync(c.plan); } catch(e){}
   try { keyItemSync(); } catch(e){}
   try { planMismatch(c); } catch(e){}
+  try { if (c.needVerify) verifyNotice(false); } catch(e){}
   try { if (!wasSub && paidUser()) cloudPull(); syncPillRender(); } catch(e){}
   var el = document.getElementById('credit-chip');
   if (el) { el.hidden = false; var pro = paidUser();
@@ -6740,7 +6884,10 @@ function planNoteRender(){
 function planNoteSeen(){ try { var e = JSON.parse(localStorage.getItem(planEndKey()) || 'null'); if (e) { e.seen = Date.now(); localStorage.setItem(planEndKey(), JSON.stringify(e)); } } catch(x){} planNoteRender(); }
 function refreshCredits(force){
   if (!proxyMode()) return Promise.resolve();
-  return proxyCall({ op: 'balance', refresh: !!force }).then(function(r){ if (r.ok) setCredits(r.credits); }).catch(function(){});
+  return proxyCall({ op: 'balance', refresh: !!force }).then(function(r){
+    if (r && r.ok) { S.creditsErr = false; setCredits(r.credits); return; }
+    if (!S.credits) { S.creditsErr = true; updatePlan(); }
+  }).catch(function(){ if (!S.credits) { S.creditsErr = true; updatePlan(); } });
 }
 
 // ── طابور البناء: لما المحركات المجانية أو الرصيد يخلص، البناء ينتظر ويكمل براهو بدل ما يتوقف ──
@@ -8783,12 +8930,43 @@ function renderPlayLink(){
       '<button class="btn btn-ghost btn-sm" style="color:#C42D33;margin-top:8px" onclick="playUnlink()">إلغاء الربط</button>';
     return;
   }
-  b.innerHTML =
-    '<div class="pl-step"><span class="pl-n">١</span><div><b>فعّل واجهة Google Play في Google Cloud</b><p>افتح الرابط بحساب Google نفسه الذي تملك به حساب المطوّر، واختر مشروعاً (أو أنشئ واحداً باسم banee-publish) ثم اضغط <b>Enable / تفعيل</b>.</p>' + L('https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com', 'فتح صفحة التفعيل') + '</div></div>' +
-    '<div class="pl-step"><span class="pl-n">٢</span><div><b>أنشئ «حساب خدمة» وحمّل مفتاحه</b><ol><li>افتح الرابط واكتب اسماً مثل <code>banee</code> ثم <b>Create and continue</b> ثم <b>Done</b> (لا تحتاج أدواراً هنا).</li><li>اضغط على حساب الخدمة الجديد ← تبويب <b>Keys / المفاتيح</b> ← <b>Add key</b> ← <b>Create new key</b> ← <b>JSON</b>.</li><li>سيُحمَّل ملف ينتهي بـ <code>.json</code> على جهازك. احتفظ به.</li></ol>' + L('https://console.cloud.google.com/iam-admin/serviceaccounts/create', 'إنشاء حساب الخدمة') + '</div></div>' +
-    '<div class="pl-step"><span class="pl-n">٣</span><div><b>امنحه صلاحية النشر في Play Console</b><ol><li>افتح Play Console ← <b>المستخدمون والأذونات</b> ← <b>دعوة مستخدمين جدد</b>.</li><li>الصق بريد حساب الخدمة (تجده داخل ملف JSON بعد <code>client_email</code>، وينتهي بـ <code>iam.gserviceaccount.com</code>).</li><li>في <b>أذونات الحساب</b> فعّل: <b>إصدار التطبيقات في مسارات الاختبار</b> و<b>إصدار إلى الإنتاج</b> و<b>إدارة الإصدارات</b>، ثم <b>دعوة مستخدم</b>.</li></ol>' + L('https://play.google.com/console/users-and-permissions', 'فتح المستخدمين والأذونات') + '</div></div>' +
-    '<div class="pl-step"><span class="pl-n">٤</span><div><b>ارفع ملف المفتاح هنا</b><p>يُحفظ لدى بانِي مرتبطاً بحسابك فقط، ولا يُستخدم إلا لرفع تطبيقاتك عندما تطلب ذلك. تستطيع إلغاء الربط في أي وقت.</p>' +
-    '<div class="pl-up"><input type="file" id="pl-file" accept=".json,application/json"><button class="btn btn-primary" id="pl-go" onclick="playLinkSave()">' + ic('check') + 'تحقق واربط</button></div></div></div>';
+  var A = function(u, t){ return '<a class="pls-link" href="' + u + '" target="_blank" rel="noopener">' + ic('ext') + '<span>' + t + '</span></a>'; };
+  var K = function(t){ return '<bdi class="pls-k" dir="ltr">' + t + '</bdi>'; };
+  b.innerHTML = '<div class="pls">' +
+    '<div class="pls-card" style="--i:0"><div class="pls-h"><span class="pls-n">١</span><b>فعّل واجهة Google Play في Google Cloud</b></div>' +
+      '<p>افتح الرابط بنفس حساب Google اللي عندك بيه حساب المطوّر، واختر مشروع (أو أنشئ مشروع باسم ' + K('banee-publish') + ')، وبعدين اضغط ' + K('Enable') + '.</p>' +
+      A('https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com', 'فتح صفحة التفعيل') + '</div>' +
+    '<div class="pls-card" style="--i:1"><div class="pls-h"><span class="pls-n">٢</span><b>أنشئ «حساب خدمة» وحمّل مفتاحه</b></div>' +
+      '<ol><li>افتح الرابط، واكتب اسم زي ' + K('banee') + '، واضغط ' + K('Create and continue') + ' ثم ' + K('Done') + '. ما محتاج تختار أدوار.</li>' +
+      '<li>افتح حساب الخدمة الجديد، ومن تبويب ' + K('Keys') + ' اضغط ' + K('Add key') + ' ثم ' + K('Create new key') + ' واختار ' + K('JSON') + '.</li>' +
+      '<li>بيتحمّل ملف ينتهي بـ ' + K('.json') + ' في جوالك. احتفظ بيه.</li></ol>' +
+      A('https://console.cloud.google.com/iam-admin/serviceaccounts/create', 'إنشاء حساب الخدمة') +
+      '<details class="pls-help"><summary>' + ic('info') + 'طلعت ليك رسالة إن إنشاء المفاتيح ممنوع؟</summary>' +
+        '<p>ده إعداد أمان بيكون شغّال افتراضياً في حسابات Google Cloud الجديدة التابعة لشركة أو منظمة. الحسابات الشخصية (Gmail) غالباً ما بيظهر فيها.</p>' +
+        '<ol><li>افتح ' + K('IAM & Admin') + ' ثم ' + K('Organization Policies') + ' من الرابط تحت.</li>' +
+        '<li>ابحث عن ' + K('Disable service account key creation') + ' واضغط ' + K('Manage policy') + '.</li>' +
+        '<li>اختار ' + K('Override parent\'s policy') + ' ثم ' + K('Not enforced') + ' واضغط ' + K('Set policy') + '.</li>' +
+        '<li>ارجع للخطوة ٢ وأنشئ المفتاح. ممكن ترجّع المنع بعد ما تحمّل الملف.</li></ol>' +
+        '<p>تغيير السياسة محتاج دور ' + K('Organization Policy Administrator') + '. لو ما عندك، الأسهل تعمل المشروع بحسابك الشخصي.</p>' +
+        A('https://console.cloud.google.com/iam-admin/orgpolicies/iam-disableServiceAccountKeyCreation', 'فتح سياسة المفاتيح') + '</details></div>' +
+    '<div class="pls-card" style="--i:2"><div class="pls-h"><span class="pls-n">٣</span><b>امنحه صلاحية النشر في Play Console</b></div>' +
+      '<ol><li>افتح Play Console ثم <b>المستخدمون والأذونات</b> ثم <b>دعوة مستخدمين جدد</b>.</li>' +
+      '<li>الصق بريد حساب الخدمة. بتلقاه في ملف JSON بعد ' + K('client_email') + '، وبينتهي بـ ' + K('iam.gserviceaccount.com') + '.</li>' +
+      '<li>في <b>أذونات الحساب</b> فعّل: إصدار التطبيقات في مسارات الاختبار، والإصدار للإنتاج، وإدارة الإصدارات، ثم اضغط <b>دعوة مستخدم</b>.</li></ol>' +
+      A('https://play.google.com/console/users-and-permissions', 'فتح المستخدمين والأذونات') + '</div>' +
+    '<div class="pls-card pls-last" style="--i:3"><div class="pls-h"><span class="pls-n">٤</span><b>ارفع ملف المفتاح هنا</b></div>' +
+      '<p>بيتحفظ عند بانِي مربوط بحسابك بس، وما بيُستعمل إلا لرفع تطبيقاتك لما تطلب. تقدر تلغي الربط في أي وقت.</p>' +
+      '<label class="pls-drop" id="pl-drop"><input type="file" id="pl-file" accept=".json,application/json" onchange="plFilePicked(this)">' +
+        '<span class="pls-dic">' + ic('download') + '</span><span class="pls-dt"><b id="pl-fname">اختار ملف المفتاح (JSON)</b><small id="pl-fsub">اللي حمّلته في الخطوة ٢</small></span></label>' +
+      '<button class="btn btn-primary" id="pl-go" onclick="playLinkSave()" disabled>' + ic('check') + 'تحقق واربط</button></div>' +
+  '</div>';
+}
+function plFilePicked(inp){
+  var f = inp.files && inp.files[0], d = document.getElementById('pl-drop'), go = document.getElementById('pl-go');
+  if (!f) { d.classList.remove('on'); go.disabled = true; return; }
+  d.classList.add('on'); go.disabled = false;
+  document.getElementById('pl-fname').textContent = f.name;
+  document.getElementById('pl-fsub').textContent = (f.size / 1024).toFixed(1).replace('.', '٫') + ' كيلوبايت · اضغط «تحقق واربط»';
 }
 function playLinkSave(){
   var f = document.getElementById('pl-file'), b = document.getElementById('pl-go');

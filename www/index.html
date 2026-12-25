@@ -1322,6 +1322,15 @@
     .sub-lock .i { width: 11px; height: 11px; }
     .is-sub .sub-lock { display: none !important; }
     :root[data-theme="dark"] .sub-lock { color: #FBBF24 !important; background: #2A1E0B; }
+    .tier-h { display: flex; align-items: center; gap: 7px; margin: 18px 2px 10px; font-size: 13px; font-weight: 800; color: var(--text2); }
+    .tier-h .i { width: 16px; height: 16px; color: var(--primary); } .tier-h::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+    .plan-opt.tier { border-radius: 18px; background: var(--surface); box-shadow: 0 10px 24px -20px rgba(15,23,42,.5); }
+    .plan-opt.tier + .plan-opt.tier { margin-top: 12px; }
+    .plan-opt.tier.pop { border-color: #6366F1; box-shadow: 0 0 0 1px #6366F1 inset, 0 14px 30px -18px rgba(99,102,241,.6); }
+    .plan-opt.tier.mine { border-color: #F59E0B; box-shadow: 0 0 0 1px #F59E0B inset; }
+    .plan-opt.tier .po-feats li b { color: var(--text); font-weight: 800; }
+    .soon-mini { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; margin-inline-end: 6px; border-radius: 100px; font-size: 10.5px; font-weight: 800; background: color-mix(in srgb, #F59E0B 16%, var(--surface)); color: #B45309; }
+    :root[data-theme="dark"] .soon-mini { background: #2A1E0B; color: #FBBF24; }
     .pk-yr { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .pk-yr span { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 100px; background: rgba(255,255,255,.16); animation: v3In .4s cubic-bezier(.2,.8,.2,1) both; }
     .pk-yr span:nth-child(2) { animation-delay: .06s; } .pk-yr span:nth-child(3) { animation-delay: .12s; }
@@ -4439,7 +4448,7 @@ function setCycle(c){
 function renderPlans(keepCyc){
   var cur = curPlan(), C = '<svg class="i"><use href="#i-check"/></svg>';
   var px = proxyMode();
-  var showK = px ? ['key'] : ['starter', 'pro', 'business'], hasYear = Billing.hasYear(showK[0]);
+  var showK = px ? ['key', 'starter', 'pro', 'business'] : ['starter', 'pro', 'business'], hasYear = Billing.hasYear(showK[0]);
   var subCyc = subCycle();
   if (!PLAN_CYC) PLAN_CYC = cur !== 'free' && subCyc ? subCyc : (hasYear ? 'year' : 'month');
   if (!hasYear) PLAN_CYC = 'month';
@@ -4456,11 +4465,17 @@ function renderPlans(keepCyc){
     return '<button class="btn btn-primary btn-sm po-btn" onclick="Billing.buy(\'' + k + '\',\'' + cyc + '\')">' + (yr ? 'اشترك سنوياً' : label) + '</button>';
   };
   var yrChips = yr && yi ? '<div class="pk-yr"><span>يعادل <bdi dir="ltr">' + esc(yi.per) + '</bdi> شهرياً</span>' + (yi.save ? '<span>وفّر ' + toAr(yi.save) + '٪</span>' : '') + '<span><svg class="i"><use href="#i-gift"/></svg>هدية ٣٬٠٠٠ نقطة</span></div>' : '';
-  var feats = {
-    starter: [px ? '٤٬٠٠٠ نقطة شهرياً (٤–١٥ تطبيقاً)' : 'تطبيق واحد كل شهر', 'محتوى كامل وهوية خاصة', 'فحص حي وإصلاح تلقائي', 'مشروع أندرويد جاهز للبناء'],
+  var DSS = '<span class="soon-mini">قريباً</span>محرك DeepSeek الأقوى والأسرع';
+  var feats = px ? {
+    starter: ['<b>٤٬٠٠٠ نقطة كل شهر</b>، وما محتاج مفتاح', 'بلا إعلانات، ومزامنة سحابية', 'تصميم أعلى جودة ووكيل إصلاح أعمق', DSS],
     key: [],
-    pro: [px ? '٨٬٥٠٠ نقطة شهرياً' : '٣ تطبيقات كل شهر', 'الاستوديو مع المساعد الذكي', 'حزمة Google Play كاملة', 'دليل نشر خطوة بخطوة'],
-    business: [px ? '٢٢٬٠٠٠ نقطة شهرياً' : 'تطبيقات غير محدودة', 'كل مميزات المحترف', 'أولوية في البناء', 'دعم مباشر عبر واتساب']
+    pro: ['<b>٨٬٥٠٠ نقطة كل شهر</b>، ضعف المبتدئ', 'كل مزايا المبتدئ', 'رصيد يكفي تطبيقات وتعديلات أكتر', DSS],
+    business: ['<b>٢٢٬٠٠٠ نقطة كل شهر</b>', 'كل مزايا المحترف', 'للفرق والاستخدام الكثيف', DSS]
+  } : {
+    starter: ['تطبيق واحد كل شهر', 'محتوى كامل وهوية خاصة', 'فحص حي وإصلاح تلقائي', 'مشروع أندرويد جاهز للبناء'],
+    key: [],
+    pro: ['٣ تطبيقات كل شهر', 'الاستوديو مع المساعد الذكي', 'حزمة Google Play كاملة', 'دليل نشر خطوة بخطوة'],
+    business: ['تطبيقات غير محدودة', 'كل مميزات المحترف', 'أولوية في البناء', 'دعم مباشر عبر واتساب']
   };
   var KEYG = [
     ['البناء', ['<b>محرّكان بتبديل عادي:</b> مفتاحك الخاص بلا نقاط ولا حد، أو المفتاح العام برصيد ثلاثة أضعاف المجاني', '<b>تطبيقات بلا حد يومي</b> وبلا انتظار عند ازدحام الخدمة']],
@@ -4475,9 +4490,10 @@ function renderPlans(keepCyc){
       '<p>ابنِ بلا حدود، بجودة أعلى، وبدّل بين مفتاحك والمفتاح العام متى شئت.</p>' + yrChips + '</div><div class="pk-body">' +
       KEYG.map(function(g){ return '<div class="pk-grp">' + g[0] + '</div><ul class="po-feats">' + g[1].map(function(f){ return '<li>' + C + '<span>' + f + '</span></li>'; }).join('') + '</ul>'; }).join('') +
       btnFor(k, 'اشترك الآن') + (on && !localKey() ? '<button class="btn ' + (subCyc && subCyc !== cyc ? 'btn-ghost' : 'btn-primary') + ' btn-sm po-btn" style="margin-top:8px" onclick="closeModal(\'upg-modal\');openKeyModal()">أضف مفتاحك لتفعيل البناء بلا نقاط</button>' : '') + '</div></div>';
-    return '<div class="plan-opt' + (k === 'pro' ? ' pop' : '') + '">' + (k === 'pro' ? '<div class="pop-tag"><svg class="i"><use href="#i-sparkles"/></svg>الأكثر اختياراً</div>' : '') +
+    return (px && k === 'starter' ? '<div class="tier-h"><svg class="i"><use href="#i-layers"/></svg>باقات بنقاط أكبر، بدون مفتاح</div>' : '') +
+      '<div class="plan-opt tier' + (k === 'pro' ? ' pop' : '') + (on ? ' mine' : '') + '">' + (k === 'pro' ? '<div class="pop-tag"><svg class="i"><use href="#i-sparkles"/></svg>الأكثر اختياراً</div>' : '') +
       '<div class="po-row"><div class="po-name">' + P.name + '</div><div class="po-price"><bdi dir="ltr">' + esc(Billing.price(k, cyc)) + '</bdi><span>' + per + '</span></div></div>' +
-      '<ul class="po-feats">' + feats[k].map(function(f){ return '<li>' + C + f + '</li>'; }).join('') + '</ul>' +
+      '<ul class="po-feats">' + feats[k].map(function(f){ return '<li>' + C + '<span>' + f + '</span></li>'; }).join('') + '</ul>' +
       btnFor(k, 'اشترك') + '</div>';
   }).join('');
   var subOn = px && paidUser();

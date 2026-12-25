@@ -26,7 +26,8 @@ export async function ask(env, cfg, user, req, rawLen, t0) {
   // حجم الطلب من طول النص الخام (بدون إعادة تحويل JSON: توفير معالجة)
   if (rawLen > cfg.MAX_INPUT_CHARS) return err('too_big', MSG.tooBig);
   // المجاني و«مفتاحك»: عدة مزوّدين مجانيين، اختيار المستخدم أولاً ثم انتقال تلقائي عند نفاد الحصة
-  if ((s.plan === 'free' || s.plan === 'key') && !cfg.GEMINI_ONLY) return freeRoute(env, cfg, user, s, req, rawLen, t0, false);
+  // باقات Starter و Pro و Business قبل تفعيل DeepSeek: نفس المحركات المجانية المتعددة بنقاطهم الأكبر (بدل Gemini واحد بلا بدائل)
+  if ((s.plan === 'free' || s.plan === 'key' || !cfg.PAID_ON) && !cfg.GEMINI_ONLY) return freeRoute(env, cfg, user, s, req, rawLen, t0, false);
   if (!env.GEMINI_KEY) return err('server', MSG.server);
   let model = s.plan === 'free' || s.plan === 'key' ? cfg.FREE_MODEL : (PRICES[req.model] ? req.model : cfg.DEFAULT_MODEL);
   const gc = (req.generationConfig && typeof req.generationConfig === 'object') ? { ...req.generationConfig } : {};

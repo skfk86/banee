@@ -15,4 +15,8 @@ PASS says exactly which note is left and how to fix it precisely :: حاولت �
 
 لأصل
 PASS agent not stuck busy
+PASS send button stays usable while the agent works
+PASS message sent while busy is kept and shown as waiting :: {"sendDisabled":false,"queued":"كبّر خط الحرارة","chip":true,"t":"الوكيل لسه شغال. حفظت رسالتك وحأنفذها أول ما يخلص","sent":"كبّر خط الحرارة","left":false}
+PASS waiting message runs by itself when the agent finishes :: {"sendDisabled":false,"queued":"كبّر خط الحرارة","chip":true,"t":"الوكيل لسه شغال. حفظت رسالتك وحأنفذها أول ما يخلص","sent":"كبّر خط الحرارة","left":false}
+PASS a failed check does not leave the agent stuck busy :: {"busy":false,"last":"تعذّر إكمال الفحص: انقطع. تطبيقك ما اتغيّر، اضغط فحص مرة تانية."}
 PASS no page errors

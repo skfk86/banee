@@ -117,6 +117,20 @@ const SCR = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
   ok('built app has no admin panel', pf.metaAdmin);
   ok('answer to architecture question sets decision', pf.madeAdmin === 'yes', String(pf.madeAdmin));
   ok('brief carries architecture decisions for planner', /قرارات البنية/.test(pf.brief || '') && /لوحة الإدارة: نعم/.test(pf.brief || ''));
+  // شعارات الإضافات والمهارات
+  await p.evaluate(() => { document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')); try { closeStudio(); } catch (e) {} localStorage.setItem('bmcp', JSON.stringify([{ id: 'supabase', name: 'Supabase', url: 'https://mcp.supabase.com/mcp', tools: [{ name: 'list_tables', d: '' }] }, { id: 'custom', name: 'خادمي', url: 'https://mcp.example.com/mcp', tools: [] }])); openMcp(); });
+  await p.waitForTimeout(900);
+  await p.screenshot({ path: path.join(OUT, 'mcp.png') });
+  const lg = await p.evaluate(() => ({ brands: document.querySelectorAll('#mcp-modal .mcp-logo.brand use').length, missing: [...document.querySelectorAll('#mcp-modal use')].filter(u => !document.querySelector(u.getAttribute('href'))).map(u => u.getAttribute('href')) }));
+  ok('MCP shows official logos', lg.brands >= 7, String(lg.brands));
+  ok('every logo symbol exists', !lg.missing.length, lg.missing.join(','));
+  await p.evaluate(() => { document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on')); openSkills('skills'); }); await p.waitForTimeout(1200);
+  await p.screenshot({ path: path.join(OUT, 'skills.png') });
+  const sk = await p.evaluate(() => { const u = [...document.querySelectorAll('#skills-modal .skx-ico use')].map(x => x.getAttribute('href')); return { n: u.length, distinct: new Set(u).size, missing: u.filter(h => !document.querySelector(h)) }; });
+  ok('skills get distinct icons', sk.n >= 10 && sk.distinct >= 10, sk.n + '/' + sk.distinct);
+  ok('skill icon symbols exist', !sk.missing.length, sk.missing.join(','));
+  await p.evaluate(() => { try { skTab('tools'); } catch (e) {} }); await p.waitForTimeout(1500);
+  await p.screenshot({ path: path.join(OUT, 'tools.png') });
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   console.log(R.join('\n')); fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n'));
   await b.close(); process.exit(R.some(x => x.startsWith('FAIL')) ? 1 : 0);

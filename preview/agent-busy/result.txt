@@ -27,4 +27,8 @@ PASS plan follows profile (no admin, local, no auth)
 PASS built app has no admin panel
 PASS answer to architecture question sets decision :: yes
 PASS brief carries architecture decisions for planner
+PASS MCP shows official logos :: 8
+PASS every logo symbol exists
+PASS skills get distinct icons :: 12/12
+PASS skill icon symbols exist
 PASS no page errors

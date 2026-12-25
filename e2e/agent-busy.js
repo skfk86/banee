@@ -107,7 +107,7 @@ const SCR = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
     const realRun = window.runBuild; let made = null; window.runBuild = (ap) => { made = ap; };
     try { rqStart(); } catch (e) { return { err: e.message }; } window.runBuild = realRun;
     if (made) { S.apps = S.apps.filter(x => x !== made); saveApps(); }
-    return { a, b, noAdmin: plan.noAdmin, local: plan.local, auth: plan.auth, roles: plan.roles.length, approve: plan.roles.every(r => !r.approve), hosted: app.hosted, metaAdmin: /"admin":null/.test(html), madeAdmin: made && made.profile.admin, brief: made && made.brief };
+    return { a, b, noAdmin: plan.noAdmin, local: plan.local, auth: plan.auth, roles: plan.roles.length, approve: plan.roles.every(r => !r.approve), hosted: app.hosted, metaAdmin: /"admin":\s*null/.test(html), madeAdmin: made && made.profile.admin, brief: made && made.brief };
   });
   console.log('profile:', JSON.stringify(pf).slice(0, 600));
   ok('explicit «بدون لوحة تحكم» wins', pf.a && pf.a.admin === 'no');

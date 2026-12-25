@@ -1,0 +1,26 @@
+name: store-shots
+# يصنع لقطات Google Play (1080×1920) من واجهة التطبيق الحقيقية بخادم وهمي، ويحفظها في store/play/ar/images على نفس الفرع
+on:
+  push:
+    branches: [claude/store-shots]
+    paths: ['e2e/store-shots.js', '.github/workflows/store-shots.yml']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-core fonts-noto-ui-core >/dev/null || true
+      - run: sed "s#^var PROXY_URL = '[^']*';#var PROXY_URL = '';#" www/index.html > www/sim.html
+      - run: node e2e/store-shots.js
+      - name: Save to branch
+        run: |
+          rm -f www/sim.html
+          git config user.name store-shots; git config user.email store-shots@users.noreply.github.com
+          git add store/play store-raw
+          git commit -qm "لقطات المتجر من ${GITHUB_SHA::7}" && git push -q origin HEAD:claude/store-shots || echo "no change"

@@ -1264,6 +1264,64 @@
     .cyc button em { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 100px; background: var(--accent-soft); color: var(--success); }
     .cyc i { position: absolute; top: 4px; bottom: 4px; right: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--surface); box-shadow: var(--shadow-md); transition: transform .35s cubic-bezier(.2,.8,.2,1); }
     .cyc[data-c="year"] i { transform: translateX(-100%); }
+    /* ══ شاشة الخطط v2: مزايا كبيرة فوق، كرت ذهبي، ومقارنة بعمود مشترك بارز ══ */
+    .why-sub { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .ws-t { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 14px 8px 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 20px -16px rgba(15,23,42,.5); opacity: 0; transform: translateY(8px); animation: engIn .45s cubic-bezier(.2,.8,.2,1) forwards; animation-delay: calc(var(--i) * 70ms); }
+    .ws-t span { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, #6366F1, #2C64DD); box-shadow: 0 8px 16px -8px #2C64DD; margin-bottom: 4px; }
+    .ws-t:nth-child(2) span { background: linear-gradient(140deg, #EC4899, #9333EA); box-shadow: 0 8px 16px -8px #9333EA; }
+    .ws-t:nth-child(3) span { background: linear-gradient(140deg, #10B981, #0D9488); box-shadow: 0 8px 16px -8px #0D9488; }
+    .ws-t b { font-size: 13px; font-weight: 800; line-height: 1.35; } .ws-t small { font-size: 11px; color: var(--text3); line-height: 1.45; }
+    .plan-opt.key { box-shadow: 0 0 0 1.5px #F59E0B, 0 18px 40px -18px rgba(76,29,149,.55) !important; }
+    .plan-opt.key .pk-hero { position: relative; overflow: hidden; background: radial-gradient(circle at 88% 0%, rgba(252,211,77,.38), transparent 50%), linear-gradient(140deg, #1E3A8A, #312E81 55%, #4C1D95) !important; }
+    .plan-opt.key .pk-hero::after { content: ''; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.16), transparent); transform: skewX(-18deg); animation: pkShine 3.8s ease-in-out infinite 1s; pointer-events: none; }
+    @keyframes pkShine { 0%, 60% { left: -60%; } 100% { left: 130%; } }
+    @media (prefers-reduced-motion: reduce) { .plan-opt.key .pk-hero::after { animation: none; display: none; } .ws-t, .c2-r { animation: none !important; opacity: 1 !important; transform: none !important; } }
+    .pk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pk-best { font-size: 11px; font-weight: 800; padding: 3px 10px; border-radius: 100px; background: linear-gradient(135deg, #FCD34D, #F59E0B); color: #451A03; box-shadow: 0 6px 14px -6px #F59E0B; }
+    .plan-opt.key .pk-badge .i { color: #FCD34D; }
+    .plan-opt.key .po-price { font-size: 32px; font-weight: 800; }
+    .plan-opt.key .pk-grp { color: #B45309; } :root[data-theme="dark"] .plan-opt.key .pk-grp { color: #FBBF24; }
+    .plan-opt.key .pk-body .po-feats li .i { color: #F59E0B; }
+    .plan-opt.key .po-btn.btn-primary { background: linear-gradient(135deg, #F59E0B, #EA580C); color: #fff; border: 0; box-shadow: 0 10px 22px -10px #EA580C; height: 46px; font-size: 15px; font-weight: 800; }
+    .plan-opt.key.mine { box-shadow: 0 0 0 2px #F59E0B, 0 18px 40px -18px rgba(245,158,11,.6) !important; }
+    .cmp2 { display: grid; grid-template-columns: 1.25fr 1fr 1.15fr; margin: 14px 0 12px; font-size: 12.5px; }
+    .cmp2 > div { display: contents; }
+    .cmp2 .c2-l, .cmp2 .c2-free, .cmp2 .c2-sub { display: flex; align-items: center; min-height: 46px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+    .cmp2 .c2-free, .cmp2 .c2-sub { justify-content: center; text-align: center; line-height: 1.45; }
+    .cmp2 .c2-l { gap: 7px; font-weight: 700; color: var(--text2); } .cmp2 .c2-l .i { width: 16px; height: 16px; color: var(--text3); flex: none; }
+    .cmp2 .c2-free { color: var(--text3); }
+    .cmp2 .c2-sub { color: var(--text); background: linear-gradient(180deg, color-mix(in srgb, #F59E0B 11%, var(--surface)), color-mix(in srgb, #6366F1 9%, var(--surface))); border-inline: 1.5px solid #F59E0B; border-bottom-color: color-mix(in srgb, #F59E0B 22%, var(--border)); }
+    .cmp2 .c2-sub b { font-weight: 800; }
+    .cmp2 .c2-h > span { min-height: 0; padding: 10px 6px; border-bottom: 0; font-size: 12.5px; font-weight: 800; }
+    .cmp2 .c2-h .c2-free { color: var(--text2); }
+    .cmp2 .c2-h .c2-sub { gap: 5px; color: #fff; background: linear-gradient(135deg, #F59E0B, #EA580C); border: 0; border-radius: 16px 16px 0 0; box-shadow: 0 -6px 16px -10px #EA580C; }
+    .cmp2 .c2-h .c2-sub .i { width: 15px; height: 15px; }
+    .cmp2 .c2-f > span { min-height: 12px; padding: 0; border-bottom: 0; }
+    .cmp2 .c2-f .c2-sub { border-bottom: 1.5px solid #F59E0B; border-radius: 0 0 16px 16px; }
+    .cmp2 .c2-r > span { opacity: 0; animation: engIn .4s ease forwards; animation-delay: calc(var(--i) * 45ms + .1s); transform: translateY(4px); }
+    .c2-no, .c2-yes { font-style: normal; display: inline-grid; place-items: center; }
+    .c2-no .i { width: 17px; height: 17px; color: var(--text3); opacity: .7; } .c2-yes .i { width: 20px; height: 20px; color: #0B7A52; }
+    :root[data-theme="dark"] .c2-yes .i { color: #34D399; }
+    .sub-hello { display: flex; gap: 12px; align-items: center; padding: 14px; margin-bottom: 14px; border-radius: 18px; color: #fff; background: radial-gradient(circle at 90% 0%, rgba(252,211,77,.35), transparent 55%), linear-gradient(140deg, #1E3A8A, #312E81 55%, #4C1D95); box-shadow: 0 14px 30px -16px rgba(76,29,149,.7); }
+    .sub-hello .sh-ic { width: 44px; height: 44px; border-radius: 14px; flex: none; display: grid; place-items: center; color: #451A03; background: linear-gradient(135deg, #FCD34D, #F59E0B); }
+    .sub-hello b { display: block; font-size: 14.5px; font-weight: 800; }
+    .sub-hello span { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .sub-hello i { font-style: normal; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 100px; background: rgba(255,255,255,.13); }
+    .sub-hello i .i { width: 12px; height: 12px; color: #FCD34D; }
+    /* هوية المشترك داخل التطبيق */
+    .is-sub .prof-av { position: relative; box-shadow: 0 0 0 3px var(--bg), 0 0 0 5.5px #F59E0B, 0 12px 26px -10px rgba(245,158,11,.7); }
+    .av-crown { display: none; }
+    .is-sub .av-crown { position: absolute; bottom: -4px; inset-inline-end: -4px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #451A03; background: linear-gradient(135deg, #FCD34D, #F59E0B); box-shadow: 0 0 0 3px var(--bg); }
+    .is-sub .av-crown .i { width: 14px; height: 14px; }
+    .hh-sub { display: none; }
+    .is-sub .hh-sub { display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border: 0; border-radius: 100px; font: 800 11.5px var(--font, inherit); color: #451A03; background: linear-gradient(135deg, #FCD34D, #F59E0B); box-shadow: 0 6px 14px -6px #F59E0B; cursor: pointer; }
+    .is-sub #s-build .home-hero { box-shadow: inset 0 0 0 1.5px rgba(252,211,77,.5), 0 18px 40px -20px rgba(76,29,149,.7); }
+    .home-hero .credit-chip.pro { border: 0; color: #451A03; background: linear-gradient(135deg, #FCD34D, #F59E0B); }
+    .home-hero .credit-chip.pro b { color: #451A03; } .home-hero .credit-chip.pro .i { color: #451A03; }
+    .sub-lock { display: inline-flex !important; align-items: center; gap: 3px; width: max-content; margin-top: 3px; font-size: 10.5px !important; font-weight: 800; padding: 1px 8px; border-radius: 100px; color: #B45309 !important; background: color-mix(in srgb, #F59E0B 15%, var(--surface)); }
+    .sub-lock .i { width: 11px; height: 11px; }
+    .is-sub .sub-lock { display: none !important; }
+    :root[data-theme="dark"] .sub-lock { color: #FBBF24 !important; background: #2A1E0B; }
     .pk-yr { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
     .pk-yr span { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 700; padding: 4px 9px; border-radius: 100px; background: rgba(255,255,255,.16); animation: v3In .4s cubic-bezier(.2,.8,.2,1) both; }
     .pk-yr span:nth-child(2) { animation-delay: .06s; } .pk-yr span:nth-child(3) { animation-delay: .12s; }
@@ -4097,7 +4155,16 @@ function saveProfile(patch){
 }
 function proView(){
   var card = document.getElementById('plan-card'), perks = document.getElementById('pro-perks'), btn = document.getElementById('plan-btn');
-  var on = PROXY_URL && paidUser(); if (!card) return on;
+  var on = PROXY_URL && paidUser();
+  // هوية المشترك في كل التطبيق: إطار ذهبي للصورة، شارة في الرئيسية، وقفل واضح على مزايا المشتركين للمجاني
+  document.documentElement.classList.toggle('is-sub', !!on);
+  var av = document.getElementById('pav');
+  if (av && !av.querySelector('.av-crown')) av.insertAdjacentHTML('beforeend', '<span class="av-crown" aria-hidden="true"><svg class="i"><use href="#i-crown"/></svg></span>');
+  var ht = document.querySelector('#s-build .hh-top');
+  if (ht && !document.getElementById('hh-sub')) ht.insertAdjacentHTML('beforeend', '<button class="hh-sub" id="hh-sub" onclick="openUpgrade()"><svg class="i i-sm"><use href="#i-crown"/></svg>مشترك</button>');
+  var ki = document.getElementById('key-item');
+  if (ki && !ki.querySelector('.sub-lock')) { var kl = ki.querySelector('.slbl'); if (kl) kl.insertAdjacentHTML('beforeend', '<span class="sub-lock"><svg class="i"><use href="#i-lock"/></svg>للمشتركين</span>'); }
+  if (!card) return on;
   card.classList.toggle('pro', !!on); if (perks) perks.hidden = !on;
   if (btn) { btn.innerHTML = on ? '<svg class="i i-sm"><use href="#i-crown"/></svg>خطتي' : '<svg class="i i-sm"><use href="#i-crown"/></svg>ترقية'; }
   if (!on) return false;
@@ -4400,9 +4467,10 @@ function renderPlans(keepCyc){
     ['جودة أعلى', ['<b>مدير تصميم أشد صرامة:</b> يحسّن حتى ٦ شاشات بمعيار ٧٫٥ من ١٠ (المجاني ٣ شاشات بمعيار ٧)', '<b>وكيل إصلاح أعمق:</b> ٣٢ خطوة لإكمال رحلات المستخدم (المجاني ٢٠)', '<b>مساعد استوديو أقوى:</b> ٢٤ خطوة لكل طلب، يرى الشاشة ويجرّبها بنفسه']],
     ['راحة', ['<b>بلا أي إعلانات</b>', '<b>مزامنة سحابية</b> لمشاريعك بين أجهزتك ونسخة احتياطية دائمة', 'ذكاء اصطناعي داخل تطبيقاتك المنشورة']]
   ];
-  document.getElementById('plans-box').innerHTML = showK.map(function(k){
+  var box = document.getElementById('plans-box');
+  box.innerHTML = showK.map(function(k){
     var P = PLANS[k], on = cur === k;
-    if (k === 'key') return '<div class="plan-opt key"><div class="pk-hero"><div class="pk-badge"><svg class="i"><use href="#i-sparkles"/></svg>للمحترفين والمطورين</div>' +
+    if (k === 'key') return '<div class="plan-opt key' + (on ? ' mine' : '') + '"><div class="pk-hero"><div class="pk-top"><div class="pk-badge"><svg class="i"><use href="#i-crown"/></svg>' + (on ? 'خطتك الحالية' : 'للمحترفين والمطورين') + '</div>' + (on ? '' : '<span class="pk-best">أفضل قيمة</span>') + '</div>' +
       '<div class="po-row"><div class="po-name">' + P.name + '</div><div class="po-price"><bdi dir="ltr">' + esc(Billing.price(k, cyc)) + '</bdi><span>' + per + '</span></div></div>' +
       '<p>ابنِ بلا حدود، بجودة أعلى، وبدّل بين مفتاحك والمفتاح العام متى شئت.</p>' + yrChips + '</div><div class="pk-body">' +
       KEYG.map(function(g){ return '<div class="pk-grp">' + g[0] + '</div><ul class="po-feats">' + g[1].map(function(f){ return '<li>' + C + '<span>' + f + '</span></li>'; }).join('') + '</ul>'; }).join('') +
@@ -4412,10 +4480,24 @@ function renderPlans(keepCyc){
       '<ul class="po-feats">' + feats[k].map(function(f){ return '<li>' + C + f + '</li>'; }).join('') + '</ul>' +
       btnFor(k, 'اشترك') + '</div>';
   }).join('');
-  if (px && cur !== 'key') document.getElementById('plans-box').insertAdjacentHTML('afterbegin', '<table class="cmp"><thead><tr><th></th><th>مجاني</th><th class="hl">مفتاحك الخاص</th></tr></thead><tbody>' +
-    [['التطبيقات', 'واحد يومياً', 'بلا حد'], ['النقاط', '٢٥٠ كل ٤ ساعات', 'بلا نقاط بمفتاحك · ٧٥٠ بالعام'], ['تحسين التصميم', '٣ شاشات', '٦ شاشات بمعيار أعلى'], ['وكيل الإصلاح', '٢٠ خطوة', '٣٢ خطوة'], ['الإعلانات', 'نعم', 'لا'], ['عند ازدحام الخدمة', 'قد يتوقف', 'لا يتأثر بمفتاحك'], ['مزامنة بين أجهزتك', '—', '✓']]
-      .map(function(r){ return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td class="hl">' + r[2] + '</td></tr>'; }).join('') + '</tbody></table>');
-  if (px && Ads.eligible()) document.getElementById('plans-box').insertAdjacentHTML('afterbegin', '<div class="ad-earn"><div><b>نقاط مجانية</b><span>شاهد إعلاناً قصيراً واحصل على ' + toAr(S.credits.adPoints || 15) + ' نقطة · ' + (S.credits.adsLeft ? 'متبقي ' + toAr(S.credits.adsLeft) + ' اليوم' : 'انتهت إعلانات اليوم') + '</span></div><button class="btn btn-accent btn-sm" onclick="Ads.reward(this)"' + (S.credits.adsLeft ? '' : ' disabled') + '><svg class="i i-sm"><use href="#i-play"/></svg>شاهد</button></div>');
+  var subOn = px && paidUser();
+  // المشترك: ترحيب ذهبي بمزاياه المفعّلة. المجاني: ثلاث مزايا كبيرة فوق، ومقارنة واضحة تحت الكرت
+  if (subOn) box.insertAdjacentHTML('afterbegin', '<div class="sub-hello"><span class="sh-ic"><svg class="i"><use href="#i-crown"/></svg></span><div><b>أنت مشترك، وكل المزايا مفعّلة</b><span>' +
+    ['بلا حد يومي', 'بلا إعلانات', 'تصميم أعلى جودة', 'مزامنة سحابية'].map(function(x){ return '<i>' + C + x + '</i>'; }).join('') + '</span></div></div>');
+  else if (px) box.insertAdjacentHTML('afterbegin', '<div class="why-sub">' +
+    [['zap', 'ابنِ بلا حد يومي', 'وبلا انتظار وقت الضغط'], ['palette', 'تصميم أقوى', 'ضعف الشاشات المحسّنة'], ['shield', 'بلا إعلانات', 'ومشاريعك محفوظة سحابياً']]
+      .map(function(x, i){ return '<div class="ws-t" style="--i:' + i + '"><span><svg class="i"><use href="#i-' + x[0] + '"/></svg></span><b>' + x[1] + '</b><small>' + x[2] + '</small></div>'; }).join('') + '</div>');
+  if (px && !subOn) {
+    var L = '<svg class="i"><use href="#i-lock"/></svg>', Y = '<svg class="i"><use href="#i-check-circle"/></svg>';
+    box.insertAdjacentHTML('beforeend', '<div class="cmp2" role="table" aria-label="مقارنة المجاني والمشترك"><div class="c2-h" role="row"><span></span><span class="c2-free">مجاني</span><span class="c2-sub"><svg class="i"><use href="#i-crown"/></svg>مشترك</span></div>' +
+      [['layers', 'التطبيقات', 'واحد يومياً', 'بلا حد يومي'], ['zap', 'النقاط', '٢٥٠ كل ٤ ساعات', 'بلا نقاط بمفتاحك'], ['palette', 'تحسين التصميم', '٣ شاشات', '٦ شاشات بمعيار أعلى'], ['wand', 'وكيل الإصلاح', '٢٠ خطوة', '٣٢ خطوة'],
+       ['clock', 'وقت الضغط على الخادم', 'قد يتوقف', 'ما بيتأثر بمفتاحك'], ['x-circle', 'الإعلانات', 'موجودة', 'بلا إعلانات'], ['database', 'مزامنة بين أجهزتك', false, true]]
+      .map(function(r, i){ return '<div class="c2-r" role="row" style="--i:' + i + '"><span class="c2-l"><svg class="i"><use href="#i-' + r[0] + '"/></svg>' + r[1] + '</span>' +
+        '<span class="c2-free">' + (r[2] === false ? '<em class="c2-no">' + L + '</em>' : r[2]) + '</span>' +
+        '<span class="c2-sub">' + (r[3] === true ? '<em class="c2-yes">' + Y + '</em>' : '<b>' + r[3] + '</b>') + '</span></div>'; }).join('') +
+      '<div class="c2-f" role="row"><span></span><span class="c2-free"></span><span class="c2-sub"></span></div></div>');
+  }
+  if (px && Ads.eligible()) box.insertAdjacentHTML('beforeend', '<div class="ad-earn"><div><b>نقاط مجانية</b><span>شاهد إعلاناً قصيراً واحصل على ' + toAr(S.credits.adPoints || 15) + ' نقطة · ' + (S.credits.adsLeft ? 'متبقي ' + toAr(S.credits.adsLeft) + ' اليوم' : 'انتهت إعلانات اليوم') + '</span></div><button class="btn btn-accent btn-sm" onclick="Ads.reward(this)"' + (S.credits.adsLeft ? '' : ' disabled') + '><svg class="i i-sm"><use href="#i-play"/></svg>شاهد</button></div>');
   if (px && cur === 'free' && !(REF.data && REF.data.claim && REF.data.claim.state !== 'open')) document.getElementById('plans-box').insertAdjacentHTML('beforeend', '<button class="ref-ask" onclick="closeModal(\'upg-modal\');openRef()"><svg class="i"><use href="#i-gift"/></svg><span><b>عندك كود دعوة من صديق؟</b> أدخله وتاخد ٥٠٠ نقطة هدية لما تشترك</span><svg class="i" style="color:var(--text3)"><use href="#i-chev"/></svg></button>');
   document.getElementById('plans-box').insertAdjacentHTML('beforeend', px && SHOW_PACKS ? '<div class="packs"><div class="packs-h">رصيد إضافي (لا ينتهي)</div>' +
     Object.keys(PACKS).map(function(id){ return '<button class="pack" onclick="Billing.buyPack(\'' + id + '\')"><b>' + toAr(PACKS[id].points.toLocaleString('en')) + '</b><span>نقطة</span><em>' + esc(Billing.packPrice(id)) + '</em></button>'; }).join('') + '</div>' : '');

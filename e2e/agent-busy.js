@@ -57,6 +57,43 @@ const SCR = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
   ok('label with value not flagged', !notes.some(n => /«المنفق:»/.test(n)));
   ok('catches raw null', notes.some(n => /null/.test(n)));
   ok('catches element outside card edge', notes.some(n => /برّه حافة البطاقة/.test(n)));
+  // فهم الطلب المبهم
+  const vi = await p.evaluate(async () => {
+    const app = stApp(); app.ck.runtime = { home: ['تصميم: العنوان "التصنيفات والميزانيات" مقطوع بنقاط ولا يظهر كاملاً'] };
+    const v = [vagueMsg('في مشكلة في الصفحة دي'), vagueMsg('التصميم مزدحم شوية'), vagueMsg('ما بيحفظ'), vagueMsg('أضف شاشة جديدة للإعدادات'), vagueMsg('عدّل', [{}])];
+    let seen = '';
+    const real = window.ask; window.ask = (k, role, input) => { seen = role + '|' + input; return Promise.resolve(JSON.stringify({ problem: 'عنوان صفحة الرئيسية مقطوع بنقاط', expected: 'العنوان يظهر كاملاً', screens: ['home', 'nope'], evidence: ['الفحص: العنوان مقطوع'], confidence: 0.8 })); };
+    const j = await interpretMsg(app, 'k', 'العنوان فيه مشكلة');
+    window.ask = (k, role, input) => Promise.resolve(JSON.stringify({ problem: 'x', expected: 'y', confidence: 0.1 }));
+    const low = await interpretMsg(app, 'k', 'مشكلة');
+    window.ask = real;
+    return { v, role: seen.split('|')[0], hasIssues: /مقطوع بنقاط/.test(seen), screens: j && j.screens, low, msg: withInterp('العنوان فيه مشكلة', j) };
+  });
+  ok('vague messages detected', JSON.stringify(vi.v) === '[true,true,true,false,false]', JSON.stringify(vi.v));
+  ok('interpreter sees measured issues', vi.role === 'interpreter' && vi.hasIssues);
+  ok('interpreter keeps only real screens', JSON.stringify(vi.screens) === '["home"]', JSON.stringify(vi.screens));
+  ok('low confidence ignored', vi.low === null);
+  ok('agent gets precise problem + expected', /المتوقع بعد الإصلاح: العنوان يظهر كاملاً/.test(vi.msg) && /@home/.test(vi.msg));
+  // القطع الجاهزة على شاشة ٣٦٠
+  const COMP = "App.screen({ id: 'home', route: '/', title: 'الرئيسية', icon: 'home', nav: true, render() { return UI.head('التصنيفات والميزانيات', 'ميزانيات الأقسام ومتابعة المنفق', '<button class=\"btn btn-primary\" data-act=\"add\"><i data-lucide=\"plus\"></i>إضافة تصنيف</button>') + UI.stats([['إجمالي الدخل', UI.money(0), 'wallet'], ['إجمالي المصروف', UI.money(0), 'receipt'], ['الميزانية', UI.money(330000), 'pie-chart'], ['الصافي', '', 'scale']]) + UI.actions([{ label: 'إضافة مصروف', icon: 'plus-circle', act: 'exp' }, { label: 'تسجيل دخل', icon: 'arrow-down-left', act: 'inc', kind: 'outline' }]) + ['المصروفات اليومية والطوارئ الشهرية', 'الفواتير والخدمات', 'المواد الغذائية'].map((n, i) => UI.card({ icon: 'shopping-bag', title: n, meta: [['الميزانية', UI.money(15000)], ['المنفق', i === 1 ? '' : UI.money(0)]], progress: .3, actions: [{ icon: 'pencil', act: 'edit', id: 'c' + i }, { icon: 'trash-2', act: 'del', id: 'c' + i, danger: true }] })).join(''); }, async mount(el) {} });";
+  const chtml = await p.evaluate((code) => { const a = stApp(); a.ck.screens.home = code; return assemble(a, {}); }, COMP);
+  fs.writeFileSync(path.join(OUT, 'comp.html'), chtml);
+  const cp = await ctx.newPage(); cp.on('pageerror', e => errors.push('comp: ' + e.message));
+  await cp.goto('file://' + path.resolve(OUT, 'comp.html')); await cp.waitForTimeout(1500);
+  await cp.screenshot({ path: path.join(OUT, 'components.png') });
+  const cm = await cp.evaluate(() => {
+    const t = document.querySelector('.page-head .title'), cards = [...document.querySelectorAll('.x-card')], over = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2; };
+    return { cut: t.scrollWidth > t.clientWidth + 2, acts: [...document.querySelectorAll('.x-actions .btn')].map(b => Math.round(b.getBoundingClientRect().height)),
+      hit: cards.some(c => [...c.querySelectorAll('.xc-acts button')].some(b => over(b, c.querySelector('.item-title')))),
+      dash: [...document.querySelectorAll('.kv b')].some(b => b.textContent === '—'), statDash: [...document.querySelectorAll('.stat b')].some(b => b.textContent === '٠'),
+      out: [...document.querySelectorAll('.screen *')].some(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 1 || r.left < -1); }) };
+  });
+  console.log('comp:', JSON.stringify(cm));
+  ok('components: title not cut', !cm.cut);
+  ok('components: action buttons one line', cm.acts.length === 2 && cm.acts.every(h => h <= 50), cm.acts.join(','));
+  ok('components: card actions never cover title', !cm.hit);
+  ok('components: empty value shows —', cm.dash && cm.statDash);
+  ok('components: nothing outside screen', !cm.out);
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   console.log(R.join('\n')); fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n'));
   await b.close(); process.exit(R.some(x => x.startsWith('FAIL')) ? 1 : 0);

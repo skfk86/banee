@@ -5302,6 +5302,24 @@ var PRESETS = [
   { k:'ride', re:/مشوار|تاكسي|ترحيل|نقل|توصيل طلبات|مندوب|شحن/, d:{ name:'حركة', mood:'عملي وسريع وواضح', primary:'#0F172A', accent:'#FACC15', bg:'#F7F7F5', font:'Cairo', headingFont:'Cairo', radius:'soft', heroStyle:'none', nav:'bar', head:'plain' } },
   { k:'shop', re:/متجر|تسوق|تسوّق|منتجات|بيع|ملابس|أزياء|عطور|إكسسوار|حرف/, d:{ name:'أناقة المتجر', mood:'أنيق وعصري وجذاب', primary:'#4338CA', accent:'#E11D48', bg:'#F7F7FC', font:'Alexandria', headingFont:'Alexandria', radius:'soft', heroStyle:'gradient' } }
 ];
+// ════ الأساس المتوقع لكل نوع تطبيق: تطبيق الطقس ما يبدأ بثلاث شاشات رقيقة، بيبدأ بما يتوقعه أي مستخدم من تطبيق قوي في نوعه ════
+var GENRES = [
+  { re: /طقس|أرصاد|ارصاد|مناخ|أمطار|weather/i, name: 'طقس', min: 6, screens: 'الحالي بتفاصيل كاملة (الحرارة والمحسوسة، الرطوبة، الرياح واتجاهها، الضغط، الأشعة فوق البنفسجية، الرؤية، الشروق والغروب) • ساعات اليوم (٢٤ ساعة أفقياً) • توقعات ٧ أيام بالعظمى والصغرى واحتمال المطر • إحصائيات برسوم بيانية (الحرارة والأمطار خلال الأسبوع) • المدن المحفوظة مع البحث • التنبيهات • الإعدادات (الوحدات والمدينة الافتراضية)', data: 'استخدم أداة الطقس الحية في الهيكل لا أرقاماً ثابتة' },
+  { re: /متجر|تسوق|منتجات|للبيع|البيع|سوق|shop|store/i, name: 'متجر', min: 6, screens: 'الرئيسية بالعروض والتصنيفات • المنتجات بالبحث والفلترة والترتيب • تفاصيل المنتج بالصور والمواصفات • السلة بالإجمالي • طلباتي وتتبع الحالة • المفضلة • الحساب والعناوين' },
+  { re: /ميزانية|مصروف|مصاريف|مصروفات|الدخل|مالي|محفظة|budget|expense/i, name: 'مالية', min: 5, screens: 'لوحة بالرصيد والدخل والإنفاق هذا الشهر • المعاملات بالبحث والفلترة حسب الفئة والتاريخ • إضافة/تعديل معاملة • الميزانيات حسب الفئة بشريط تقدم • التقارير برسوم بيانية شهرية • الإعدادات (العملة والفئات)' },
+  { re: /تعليم|تعلّم|تعلم|دروس|درس|كورس|دورة|اختبار|course|learn/i, name: 'تعليم', min: 5, screens: 'الرئيسية بالتقدم والمتابعة من حيث توقفت • الوحدات والدروس • الدرس • الاختبار بالشرح بعد كل سؤال • النتائج والإحصائيات • الإنجازات' },
+  { re: /أذكار|اذكار|أدعية|ادعية|قرآن|قران|صلاة|تسبيح/i, name: 'ديني', min: 5, screens: 'الرئيسية بذكر/آية اليوم والورد • أقسام الأذكار • القراءة مع عدّاد وتقدم • المفضلة • الإحصائيات (الأيام المتتالية والمجموع) • الإعدادات والتذكير' },
+  { re: /حجز|حجوزات|مواعيد|موعد|عيادة|صالون|booking/i, name: 'حجز', min: 5, screens: 'الخدمات أو الأماكن بالبحث • التفاصيل والأسعار • الحجز باليوم والوقت المتاح • حجوزاتي بالحالة والإلغاء • الحساب' },
+  { re: /رياضة|تمارين|تمرين|لياقة|جيم|تغذية|سعرات|صحة|fitness/i, name: 'لياقة', min: 5, screens: 'الرئيسية بتقدم اليوم والأهداف • البرامج أو التمارين • تفاصيل التمرين بالخطوات • السجل • الإحصائيات برسوم بيانية أسبوعية • الأهداف والإعدادات' },
+  { re: /مطعم|وجبات|أكل|توصيل|منيو|restaurant|food/i, name: 'مطعم', min: 5, screens: 'المنيو بالتصنيفات والبحث • تفاصيل الوجبة والإضافات • السلة • طلباتي وتتبع الحالة • العناوين والحساب' },
+  { re: /أخبار|اخبار|مقالات|مدونة|مجلة|news|blog/i, name: 'أخبار', min: 5, screens: 'الرئيسية بالأبرز والأحدث • التصنيفات • المقال كاملاً • المحفوظات • البحث' }
+];
+function genreOf(text){ text = String(text || ''); for (var i = 0; i < GENRES.length; i++) if (GENRES[i].re.test(text)) return GENRES[i]; return null; }
+function genreHint(app){
+  var g = genreOf((app.desc || '') + ' ' + (app.brief || ''));
+  if (!g) return '\nالأساس لأي تطبيق: لا تكتفِ بشاشتين أو ثلاث. تطبيق قوي من أول نسخة: الرئيسية بملخص مفيد، شاشات الميزة الأساسية، الإحصائيات برسوم بيانية إن كان فيه أرقام، والإعدادات.';
+  return '\nهذا تطبيق «' + g.name + '». ما يتوقعه أي مستخدم من تطبيق قوي في هذا النوع (ابدأ به من أول نسخة، لا تبدأ بنسخة بسيطة، ولا يقل عن ' + toAr(g.min) + ' شاشات، إلا ما رفضه صاحب التطبيق صراحة): ' + g.screens + (g.data ? '. ' + g.data : '') + '.';
+}
 function domainPreset(text){
   text = String(text || '');
   for (var i = 0; i < PRESETS.length; i++) if (PRESETS[i].re.test(text)) return JSON.parse(JSON.stringify(PRESETS[i].d));
@@ -6069,9 +6087,14 @@ function runBuild(app, key){
   var planStep = app.ck.plan ? Promise.resolve() : (function(){
     jstep(app,0,'cur');
     try { app.ck.req = userReq; } catch(e){}
-    return ask(key, 'planner', userReq + kitHint(app) + exampleHint(app) + lessonsFor('planner'), true).then(function(raw){
+    var gq = userReq + genreHint(app) + kitHint(app) + exampleHint(app) + lessonsFor('planner'), g0 = genreOf((app.desc || '') + ' ' + (app.brief || ''));
+    return ask(key, 'planner', gq, true).then(function(raw){
       alive();
       var plan = parseJSON(raw);
+      // خطة أقل من أساس نوعها: نطلب مرة وحدة خطة أكمل (غالباً النموذج الضعيف بيختصر)
+      if (g0 && plan && plan.screens && plan.screens.length < g0.min) return ask(key, 'planner', gq + '\n\nخطتك السابقة فيها ' + toAr(plan.screens.length) + ' شاشات فقط (' + plan.screens.map(function(x){ return x.title; }).join('، ') + ')، وهذا أقل من أساس تطبيق «' + g0.name + '». أعد الخطة كاملة بنفس الفكرة مع الشاشات الناقصة من الأساس أعلاه.', true).then(function(r2){ alive(); var p2 = parseJSON(r2); return p2 && p2.screens && p2.screens.length > plan.screens.length ? p2 : plan; }, function(){ return plan; });
+      return plan;
+    }).then(function(plan){
       if (!plan || !plan.screens || !plan.screens.length) throw new Error('المخطِّط لم يُرجع خطة صالحة، اضغط متابعة');
       plan.screens = plan.screens.filter(function(s){ return s.id && s.route && !/^\/(login|register)$/.test(s.route); }).slice(0, (plan.roles || []).length > 1 ? 10 : 8);
       if (!plan.screens.some(function(s){ return s.route === '/'; })) plan.screens[0].route = '/';
@@ -7492,6 +7515,15 @@ function dataGaps(w, root){
   return out;
 }
 
+// عدد الأسطر الفعلية لنص العنصر: من مستطيلات النص نفسه، لا من ارتفاع الزر (زر بارتفاع أدنى ٤٨ وسطر واحد ما يتحسب منقسم)
+function textLines(d, el){
+  try {
+    var tops = [], tw = d.createTreeWalker(el, 4), n;
+    while ((n = tw.nextNode())) { if (!n.textContent.trim()) continue; var rg = d.createRange(); rg.selectNodeContents(n);
+      [].forEach.call(rg.getClientRects(), function(q){ if (q.width < 2 || q.height < 2) return; if (!tops.some(function(t){ return Math.abs(t - q.top) < q.height * .6; })) tops.push(q.top); }); }
+    return tops.length;
+  } catch(e){ return 1; }
+}
 // ════ فحص التصميم الآلي: يقيس الشاشة المعروضة فعلاً ويُرجع عيوباً يصلحها المصحّح ════
 function designAudit(w, d, root){
   var out = [], VW = d.documentElement.clientWidth;
@@ -7526,7 +7558,7 @@ function designAudit(w, d, root){
       // عنوان مقطوع بنقاط: الاسم ما بيظهر كامل للمستخدم
       if (/^H[1-3]$/.test(el.tagName) || /(^|\s)(title|section-title)(\s|$)/.test(el.className || '') || parseFloat(cs.fontSize) >= 20) { if (el.scrollWidth > el.clientWidth + 2 && cs.textOverflow === 'ellipsis' && seen.cut < 2){ seen.cut++; out.push('العنوان ' + label(el) + ' مقطوع بنقاط ولا يظهر كاملاً. صغّر خطه (حتى ٢٤px) واسمح له بالالتفاف بدل nowrap، أو استخدم UI.head(title, sub).'); } }
       // زر نصه انقسم لسطرين (مثل «إضافة مصروف»)
-      if ((el.tagName === 'BUTTON' || /(^|\s)btn(\s|$)/.test(el.className || '')) && seen.wrap < 2){ var fs = parseFloat(cs.fontSize) || 14, inner = r.height - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0); if (inner > fs * 2.4 && el.textContent.trim().length > 3){ seen.wrap++; out.push('نص الزر ' + label(el) + ' انقسم لسطرين. قصّر النص أو اجعل الزر بعرض كامل في سطر لوحده.'); } }
+      if ((el.tagName === 'BUTTON' || /(^|\s)btn(\s|$)/.test(el.className || '')) && seen.wrap < 2){ if (textLines(d, el) > 1 && el.textContent.trim().length > 3){ seen.wrap++; out.push('نص الزر ' + label(el) + ' انقسم لسطرين. قصّر النص أو اجعل الزر بعرض كامل في سطر لوحده.'); } }
       texts.push({ el: el, r: r });
     }
     if ((el.tagName === 'BUTTON' || el.classList.contains('icon-btn')) && !el.closest('.bottom-nav')) btns.push({ el: el, r: r });
@@ -9688,7 +9720,7 @@ function pvBar(app){
   rb.innerHTML = roles.length < 2 ? '' : '<span>جرّب كـ</span>' + roles.map(function(r, i){ return '<button data-r="' + esc(r.id) + '"' + (i === 0 ? ' class="on"' : '') + ' onclick="pvRole(\'' + esc(r.id) + '\')">' + esc(r.name) + '</button>'; }).join('');
 }
 function pvWin(){ var f = document.getElementById('st-frame'); try { return f && f.contentWindow && f.contentWindow.__banee ? f.contentWindow : null; } catch(e){ return null; } }
-function pvGo(route){ var f = document.getElementById('st-frame'); try { f.contentWindow.location.hash = route; } catch(e){} }
+function pvGo(route){ var f = document.getElementById('st-frame'); pvFit(); try { f.contentWindow.location.hash = route; f.contentWindow.scrollTo(0, 0); } catch(e){} }
 function pvFull(on){ var ph = document.getElementById('pv-phone'), pane = document.getElementById('st-preview'); if (ph) ph.classList.toggle('full', !!on); if (pane) pane.classList.toggle('pv-isfull', !!on);
   // كل أب فيه حركة/تحويل/احتواء يحبس position:fixed داخله: الإطار يتقص ونصه السفلي يطلع برّه الشاشة فما ينسحب لتحت
   for (var e = ph && ph.parentElement; e && e !== document.documentElement; e = e.parentElement) e.classList.toggle('pv-unclip', !!on);
@@ -9708,9 +9740,25 @@ function pvRole(id){
       .then(function(){ return B.refresh ? B.refresh() : B.setRole(id); }).catch(function(){ B.setRole(id); });
   } catch(e){}
 }
+// المعاينة على الجوال: الإطار يملأ المساحة تحت شريط المعاينة بالضبط، فعنوان كل صفحة يظهر كاملاً من فوق
+// والسحب داخل التطبيق ما يسحب لوحة المعاينة معاه (كان يرفع رأس التطبيق تحت التبويبات فيبان العنوان مقصوص)
+function pvFit(){
+  var pane = document.getElementById('st-preview'), ph = document.getElementById('pv-phone');
+  if (!pane || !ph || ph.classList.contains('full')) return;
+  if (window.innerWidth > 520) { ph.style.height = ''; return; }
+  pane.scrollTop = 0;
+  var top = ph.getBoundingClientRect().top - pane.getBoundingClientRect().top, h = Math.floor(pane.clientHeight - top - 8);
+  if (h > 320) ph.style.height = h + 'px';
+}
+function pvContain(f){
+  try { var d = f.contentDocument; if (!d || !d.head || d.getElementById('pv-contain')) return; var st = d.createElement('style'); st.id = 'pv-contain'; st.textContent = 'html,body{overscroll-behavior-y:contain}'; d.head.appendChild(st); } catch(e){}
+}
+window.addEventListener('resize', function(){ if (ST && ST.tab === 'preview') pvFit(); });
 function stPreview(){
   var app = stApp(); var f = document.getElementById('st-frame');
+  if (f && !f.dataset.contain) { f.dataset.contain = '1'; f.addEventListener('load', function(){ pvContain(f); }); }
   if (f && app) f.srcdoc = appCode(app);
+  if (ST.tab === 'preview') requestAnimationFrame(pvFit);
   pvStatus('local'); pvBar(app);
   // قاعدة بيانات تجريبية حقيقية داخل بانِي: تُجهَّز في الخلفية ثم تُعاد المعاينة عليها
   if (f && app && app.ck && app.ck.plan && CLOUD && FB && FB.auth && FB.auth.currentUser && !app.pvOff) {
@@ -9761,6 +9809,7 @@ function stTab(t){
   document.querySelectorAll('.st-tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.t === t); });
   document.getElementById('studio').dataset.tab = t;
   if (t === 'editor') setTimeout(edSync, 0);
+  if (t === 'preview') requestAnimationFrame(pvFit);
   if (t === 'chat') { var l = document.getElementById('chat-log'); l.scrollTop = l.scrollHeight; }
 }
 
@@ -10155,8 +10204,22 @@ function stSend(){
     var plan0 = app.ck.plan, combined = {};
     plan0.screens.forEach(function(s){ combined[s.id] = checkScreen(app.ck.screens[s.id] || '', s, plan0).concat(app.ck.runtime[s.id] || []); });
     var oldScr = deepCopy(app.ck.screens);
-    fixRuntime(app, key, combined).then(function(k){ return baseline(app).then(function(res){ var fn = 0; for (var id in res) fn += (res[id] || []).filter(function(m){ return !/^تصميم:/.test(m); }).length; if (!fn) return { k: k, res: res }; ST.stage = 'وكيل الإصلاح يتتبّع ما تبقى'; return agentFix(app, key, res, function(n, a){ var e = document.getElementById('chat-stage'); if (e) e.textContent = 'وكيل الإصلاح — خطوة ' + toAr(n); }).then(function(r){ return { k: k + Math.max(0, r.fixed || 0), res: r.res }; }); }).then(function(o){ var k = o.k, res = o.res; var left = runtimeIssues(res);
-      if (!k) { app.versions.pop(); app.chat.push({ role: 'ai', text: 'حاولت الإصلاح وجرّبت النتيجة، لكنها لم تكن أفضل من الحالي، **فأبقيت تطبيقك كما هو** حتى لا يتعطل شيء يعمل.\n\nإذا كانت المشكلة مهمة، صِفها لي بكلماتك (ماذا تضغط وماذا يحدث) وسأعالجها مباشرة.' }); return; }
+    fixRuntime(app, key, combined).then(function(k){ return baseline(app).then(function(res){ var fn = 0; for (var id in res) fn += (res[id] || []).filter(function(m){ return !/^تصميم:/.test(m); }).length; if (!fn) return { k: k, res: res }; ST.stage = 'وكيل الإصلاح يتتبّع ما تبقى'; return agentFix(app, key, res, function(n, a){ var e = document.getElementById('chat-stage'); if (e) e.textContent = 'وكيل الإصلاح — خطوة ' + toAr(n); }).then(function(r){ return { k: k + Math.max(0, r.fixed || 0), res: r.res }; }); }).then(function(o){
+      // المحاولة الأولى ما حسّنت: محاولة ثانية أعمق على الملاحظات الباقية بالذات، بدل ما نستسلم ونترك العيب
+      if (o.k) return o;
+      var still = {}, n2 = 0; plan0.screens.forEach(function(s){ var a = (o.res && o.res[s.id]) || []; if (a.length) { still[s.id] = a; n2++; } });
+      if (!n2) return o;
+      ST.stage = 'محاولة أعمق للملاحظات الباقية'; stTrail(ST.stage); var e2 = document.getElementById('chat-stage'); if (e2) e2.textContent = ST.stage;
+      return fixRuntime(app, key, still, null, false, 2).then(function(k2){ return baseline(app).then(function(r2){ return { k: k2, res: r2 }; }); });
+    }).then(function(o){ var k = o.k, res = o.res; var left = runtimeIssues(res);
+      if (!k) {
+        app.versions.pop();
+        var rest = []; plan0.screens.forEach(function(s){ ((res && res[s.id]) || []).forEach(function(m){ if (rest.length < 3) rest.push('«' + s.title + '»: ' + String(m).replace(/^تصميم:\s*/, '').split(/[.\n]/)[0]); }); });
+        app.chat.push({ role: 'ai', text: rest.length
+          ? 'حاولت الإصلاح مرتين وقِست النتيجة فلم تتحسّن، لذلك لم أغيّر شيئاً في تطبيقك. الملاحظات المتبقية:\n- ' + rest.join('\n- ') + '\n\nلأصلحها بدقة: اضغط **حدّد عنصراً**، المس العنصر في المعاينة، واكتب الشكل الذي تريده (مثلاً: اجعل الزر في سطر واحد).'
+          : 'أعدت القياس بعد المحاولة ولم تظهر الملاحظة مجدداً: كل الشاشات سليمة، ولم أحتج لتغيير شيء.' });
+        return;
+      }
       app.ver = verNo(app) + 1;
       app.chat.push({ role: 'ai', text: 'أصلحت **' + toAr(k) + '** ملفات، وتأكدت بالتشغيل الفعلي أن كل إصلاح حسّن الشاشة ولم يكسر شيئاً. ' + (left ? 'بقيت ' + toAr(left) + ' ملاحظات، اضغط فحص للتفاصيل.' : 'كل الشاشات تعمل الآن بلا أخطاء.'),
         files: plan0.screens.filter(function(s){ return app.ck.screens[s.id] !== oldScr[s.id]; }).map(function(s){ return { id: s.id, kind: 'edit' }; }) }); }); })

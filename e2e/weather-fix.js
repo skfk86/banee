@@ -1,0 +1,71 @@
+// اختبار: المعاينة على الجوال تُظهر عنوان كل صفحة كاملاً، فحص الزر المنقسم ما يغلط في زر بارتفاع أدنى، أساس تطبيق الطقس، و«أصلح» ما يستسلم بصمت
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const SRC = path.resolve('www/sim.html'), OUT = 'preview/weather-fix';
+fs.mkdirSync(OUT, { recursive: true });
+const R = [], ok = (n, c, x) => R.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: ' + x : ''));
+const HOME = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', icon: 'home', nav: true, render() { return \`<div class="hero"><h2>أفق الأرصاد التجاري</h2><p>بيانات دقيقة وتنبيهات حية</p><button class="btn" id="one" style="width:auto;min-height:48px;padding:0 18px;display:inline-flex;align-items:center;gap:8px"><i data-lucide="plus"></i>إضافة موقع</button></div><div class="card"><button class="btn" id="two" style="width:96px;white-space:normal">إضافة موقع جديد الآن</button></div>\` + Array.from({length: 12}, (_, i) => \`<div class="card"><b>الخرطوم \${i + 1}</b><p>٣٢° مشمس</p></div>\`).join(''); } });`;
+(async () => {
+  const b = await chromium.launch(), errors = [];
+  const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, deviceScaleFactor: 2, locale: 'ar', isMobile: true, hasTouch: true });
+  await ctx.route(/gstatic\.com\/firebasejs|\/vendor\/firebase\/|googleapis|google-analytics|googlesyndication|doubleclick|workers\.dev|sarrapay\.com|script\.google\.com/, r => r.abort());
+  await ctx.addInitScript(() => { localStorage.setItem('buser', JSON.stringify({ uid: 'shot', name: 'سارة', email: 'sara@banee.app' })); localStorage.setItem('bonb', '1'); localStorage.setItem('btheme', 'light'); });
+  const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
+  await p.goto('file://' + SRC); await p.waitForTimeout(2500);
+  await p.evaluate((code) => {
+    const app = { id: 'wx1', name: 'الطقس التجاري', color: 'orange', status: 'ready', approved: false, date: Date.now(), desc: 'تطبيق طقس شامل قوي للقطاع التجاري', chat: [],
+      ck: { screens: { home: code }, plan: { name: 'الطقس التجاري', icon: 'cloud-sun', summary: '', collections: [], screens: [{ id: 'home', route: '/', title: 'الرئيسية', icon: 'home', nav: true }] } } };
+    S.apps.unshift(app); saveApps(); openStudio('wx1'); stTab('preview');
+  }, HOME);
+  await p.waitForTimeout(2500);
+  // المعاينة: الإطار يبدأ تحت شريط المعاينة ويملأ اللوحة، ورأس التطبيق ظاهر كاملاً
+  const pv = await p.evaluate(() => {
+    const pane = document.getElementById('st-preview'), ph = document.getElementById('pv-phone'), f = document.getElementById('st-frame');
+    const pr = pane.getBoundingClientRect(), fr = ph.getBoundingClientRect(), d = f.contentDocument, hd = d && d.querySelector('.app-header');
+    return { scroll: pane.scrollTop, gapBottom: Math.round(pr.bottom - fr.bottom), frameTop: Math.round(fr.top - pr.top), headTop: hd ? Math.round(hd.getBoundingClientRect().top) : -1, contain: !!(d && d.getElementById('pv-contain')) };
+  });
+  ok('preview pane starts at top', pv.scroll === 0, JSON.stringify(pv));
+  ok('phone frame fits inside the pane (no outer scroll needed)', pv.gapBottom >= 0 && pv.gapBottom < 30, JSON.stringify(pv));
+  ok('app header fully visible at frame top', pv.headTop === 0, JSON.stringify(pv));
+  ok('scrolling the app does not drag the preview pane', pv.contain);
+  // نسحب التطبيق لآخره: اللوحة الخارجية ما تتحرك
+  const fb = await p.$('#pv-phone'); const bx = await fb.boundingBox();
+  for (let i = 0; i < 6; i++) { await p.mouse.move(bx.x + bx.width / 2, bx.y + bx.height * .7); await p.mouse.wheel(0, 900); await p.waitForTimeout(150); }
+  const after = await p.evaluate(() => document.getElementById('st-preview').scrollTop);
+  ok('pane stays put after scrolling inside the app', after === 0, String(after));
+  await p.evaluate(() => { const f = document.getElementById('st-frame'); f.contentWindow.scrollTo(0, 0); }); await p.waitForTimeout(300);
+  await p.screenshot({ path: path.join(OUT, 'preview.png') });
+  // فحص الزر المنقسم: سطر واحد بارتفاع ٤٨ ما يتحسب، والزر الضيق المنقسم فعلاً يتحسب
+  const notes = await p.evaluate(() => { const f = document.getElementById('st-frame'), d = f.contentDocument, el = d.querySelector('.screen') || d.body; return designAudit(f.contentWindow, d, el); });
+  console.log('notes:', notes.join(' | '));
+  ok('one-line button with min-height not flagged as wrapped', !notes.some(n => /انقسم/.test(n) && /"إضافة موقع"/.test(n)));
+  ok('really wrapped narrow button is flagged', notes.some(n => /انقسم/.test(n) && /جديد الآن/.test(n)));
+  // أساس تطبيق الطقس للمخطِّط
+  const g = await p.evaluate(() => ({ w: genreHint({ desc: 'تطبيق طقس شامل قوي للقطاع التجاري' }), n: genreHint({ desc: 'تطبيق ملاحظات بسيط' }), m: (genreOf('تطبيق لإدارة المصروف الشخصي') || {}).name, x: genreOf('تطبيق يحل مشاكل الطبيعة') }));
+  ok('weather app gets a rich baseline (hourly, 7 days, charts)', /ساعات اليوم/.test(g.w) && /٧ أيام/.test(g.w) && /رسوم بيانية/.test(g.w) && /٦/.test(g.w), g.w.slice(0, 120));
+  ok('unknown kind still asks for a full first version', /لا تكتفِ/.test(g.n));
+  ok('genre detection: budget → مالية, no false match', g.m === 'مالية' && !g.x);
+  // «أصلح»: المحاولة الأولى ما حسّنت → محاولة ثانية أعمق، ولو فشلت يقول الملاحظة بالضبط ويوجّه لتحديد العنصر
+  const fx = await p.evaluate(async () => {
+    const app = stApp(), calls = []; stTab('chat');
+    window.getKey = () => 'k';
+    const issue = 'تصميم: نص الزر "إضافة موقع جديد الآن" انقسم لسطرين. قصّر النص أو اجعل الزر بعرض كامل.';
+    app.ck.runtime = { home: [issue] }; app.ck.rtHash = codeHash(app);
+    app.chat.push({ role: 'ai', text: 'نتيجة الفحص', fixable: true });
+    window.fixRuntime = (a, k, res, st, rv, att) => { calls.push(att || 1); return Promise.resolve(0); };
+    window.baseline = () => Promise.resolve({ home: [issue] });
+    document.getElementById('chat-in').value = 'أصلح'; stSend();
+    await new Promise(r => setTimeout(r, 1200));
+    const last = app.chat[app.chat.length - 1];
+    return { calls, text: last.text, busy: ST.busy, vers: (app.versions || []).length };
+  });
+  ok('second, deeper attempt when the first did not help', fx.calls.join(',') === '1,2', fx.calls.join(','));
+  ok('says exactly which note is left and how to fix it precisely', /إضافة موقع جديد الآن/.test(fx.text) && /حدّد عنصراً/.test(fx.text), fx.text.slice(0, 160));
+  ok('agent not stuck busy', fx.busy === false);
+  await p.waitForTimeout(400);
+  await p.screenshot({ path: path.join(OUT, 'fix-msg.png') });
+  ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
+  fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n') + '\n');
+  console.log(R.join('\n'));
+  await b.close();
+})();

@@ -1,0 +1,26 @@
+name: weather-fix
+# اختبار وصور: المعاينة بعنوان كامل، فحص الزر المنقسم، أساس كل نوع تطبيق، وإصلاح ما يستسلم
+on:
+  push:
+    branches: [claude/weather-fix]
+    paths: ['www/index.html', 'e2e/weather-fix.js', '.github/workflows/weather-fix.yml']
+permissions:
+  contents: write
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-core fonts-noto-ui-core >/dev/null || true
+      - run: sed "s#^var PROXY_URL = '[^']*';#var PROXY_URL = '';#" www/index.html > www/sim.html
+      - run: node e2e/weather-fix.js || true
+      - name: Save to branch
+        run: |
+          rm -f www/sim.html
+          git config user.name weather-fix; git config user.email weather-fix@users.noreply.github.com
+          git add preview/weather-fix
+          git commit -qm "معاينة تطبيق الطقس من ${GITHUB_SHA::7}" && git push -q origin HEAD:${GITHUB_REF_NAME} || echo "no change"

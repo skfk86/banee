@@ -1180,6 +1180,11 @@
     .eng-paid.tier-pro .eng-logo { background: linear-gradient(135deg, #1E2A78, #4D6BFE); }
     .eng-cost { display: inline-flex; align-items: center; gap: 4px; margin-top: 5px; font-size: 11.5px; font-weight: 700; color: var(--text2); }
     .eng-cost b { color: #4D6BFE; font-weight: 800; }
+    .eng-soon { cursor: default; opacity: .92; border-style: dashed; }
+    .eng-soon .eng-logo { background: linear-gradient(135deg, #94A3B8, #64748B); }
+    .eng-soon.ds .eng-logo { background: linear-gradient(135deg, #4D6BFE, #2E47C9); } .eng-soon.cl .eng-logo { background: linear-gradient(135deg, #E08A5F, #C15F3C); }
+    .eng-soon-tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 100px; font-size: 11.5px; font-weight: 800; background: color-mix(in srgb, #F59E0B 16%, var(--surface)); color: #B45309; }
+    :root[data-theme="dark"] .eng-soon-tag { background: #2A1E0B; color: #FBBF24; }
     .eng-sec { display: flex; align-items: center; gap: 8px; margin: 16px 2px 9px; font-size: 12.5px; font-weight: 800; color: var(--text3); letter-spacing: .2px; }
     .eng-sec::after { content: ''; flex: 1; height: 1px; background: var(--border); }
     .eng-sk { height: 74px; border-radius: 18px; margin-bottom: 9px; background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%); background-size: 200% 100%; animation: engSh 1.2s infinite; }
@@ -6399,7 +6404,7 @@ function engRender(){
   var ft = document.getElementById('eng-foot-t');
   if (ft) ft.textContent = sub ? 'محرك المشتركين بيخصم من نقاط اشتراكك بتكلفته الحقيقية. لو وقف أو نقاطك خلصت، بانِي بيكمّل بالمحركات المجانية بدون نقاط، ومشروعك ما بيقيف.' : 'لو المحرك اللي اخترته خلصت حصته أو ازدحم، بانِي بيكمل تلقائياً بأقرب محرك متاح، ومشروعك ما بيقيف. النقاط نفسها في كل المحركات.';
   if (hp) hp.textContent = sub ? 'اشتراكك بيبني بـ DeepSeek على خادم بانِي، ولو وقف بنكمل بالمحركات المجانية.' : 'كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.';
-  box.innerHTML = (sub ? engPaidHtml() + '<div class="eng-sec">لو وقف أو نقاطك خلصت، نكمّل بلا نقاط بـ</div>' : '') +
+  box.innerHTML = (sub ? engPaidHtml() + engSoonHtml(false) + '<div class="eng-sec">لو وقف أو نقاطك خلصت، نكمّل بلا نقاط بـ</div>' : engSoonHtml(true) + '<div class="eng-sec">المحركات المجانية</div>') +
     '<button class="eng-card eng-auto' + (ENG.pick === 'auto' ? ' on' : '') + '" style="--i:0" onclick="engPick(\'auto\')" role="radio" aria-checked="' + (ENG.pick === 'auto') + '">' +
       '<span class="eng-rec">مستحسن</span>' +
       '<span class="eng-logo"><svg class="i"><use href="#i-sparkles"/></svg></span>' +
@@ -6409,6 +6414,18 @@ function engRender(){
       '<span class="eng-side"><span class="eng-radio"><svg class="i"><use href="#i-check"/></svg></span></span></button>' +
     '<div class="eng-sec">أو اختر محركاً بعينه</div>' +
     list.map(engCard).join('');
+}
+// محركات المشتركين الجاية: تظهر «قريباً» بس، ما بتتختار، وما فيها أي حالة نفاد
+function engSoonHtml(showDs){
+  var t = [];
+  if (showDs) t.push({ k: 'ds', l: 'D', name: 'DeepSeek', by: 'محرك المشتركين', note: 'أقوى وأسرع في بناء التطبيقات وتصميمها' });
+  t.push({ k: 'cl', l: 'C', name: 'Claude', by: 'Anthropic', note: 'الأقوى في كتابة الكود وإصلاحه' });
+  return '<div class="eng-sec">للمشتركين · قريباً</div>' + t.map(function(x, i){
+    return '<div class="eng-card eng-paid eng-soon ' + x.k + '" style="--i:' + i + '" aria-disabled="true">' +
+      '<span class="eng-logo"><bdi dir="ltr">' + x.l + '</bdi></span>' +
+      '<span class="eng-body"><span class="eng-name">' + x.name + '<small>' + x.by + '</small></span><span class="eng-lim" style="margin-top:3px">' + x.note + '</span></span>' +
+      '<span class="eng-side"><span class="eng-soon-tag">قريباً</span></span></div>';
+  }).join('');
 }
 function engPaidState(){
   var st = ENG.paid && ENG.paid.state;

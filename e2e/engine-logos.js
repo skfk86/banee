@@ -55,6 +55,24 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
       await run(() => { goTo('build'); }); await p.waitForTimeout(600);
       await p.screenshot({ path: path.join(OUT, 'home-' + tag + '-' + th + '.png') });
     }
+    if (!paid) { // متابعة آخر بناء بعد فتح التطبيق تاني
+      const res = await p.evaluate(async () => {
+        const out = [];
+        window.proxyCall = (req) => Promise.resolve(req.op === 'apkStatus' ? { ok: true, state: 'ready', url: 'https://sim.invalid/new.apk', files: { 'app.apk': 'https://sim.invalid/new.apk' } } : { ok: true, keybox: '' });
+        const st = document.createElement('div'); st.id = 'apk-st'; st.hidden = true; document.body.appendChild(st);
+        const a1 = { id: 'r1', apkBuild: { id: 'x'.repeat(20), url: 'https://sim.invalid/old.apk', at: Date.now() } };
+        apkResume(a1); await new Promise(r => setTimeout(r, 300));
+        out.push('ready-before: ' + /new\.apk/.test(st.innerHTML) + ' url=' + a1.apkBuild.url);
+        const a2 = { id: 'r2', apkBuild: { id: 'y'.repeat(20), at: Date.now() } };
+        apkResume(a2); out.push('pending-shows: ' + /نتابع/.test(st.textContent) + ' polling=' + (APK_POLL === 'y'.repeat(20)));
+        await new Promise(r => setTimeout(r, 16000));
+        out.push('pending-ready: ' + /تطبيقك جاهز/.test(st.textContent) + ' url=' + a2.apkBuild.url + ' poll=' + JSON.stringify(APK_POLL));
+        const a3 = { id: 'r3', apkBuild: { id: 'z'.repeat(20), at: Date.now() - 8 * 864e5 } }; st.innerHTML = 'old'; apkResume(a3); out.push('expired-skip: ' + (st.innerHTML === 'old'));
+        st.remove(); return out.join(' | ');
+      });
+      console.log('RESUME', res);
+      fs.writeFileSync(path.join(OUT, 'resume-test.txt'), res);
+    }
     const n = await p.evaluate(() => [...document.querySelectorAll('#eng-list .lg use')].map(u => u.getAttribute('href')).join(','));
     console.log('logos', tag, n);
     await ctx.close();

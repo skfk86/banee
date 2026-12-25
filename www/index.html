@@ -7842,6 +7842,7 @@ function stAndroid(){
   var ib = drawIcon(app, 256); ib.className = 'an-cv'; document.getElementById('an-icon').appendChild(ib);
   var sb = drawSplash(app, 400); sb.className = 'an-cv'; document.getElementById('an-splash').appendChild(sb);
   openModal('android-modal');
+  try { apkResume(app); } catch (e) {}
 }
 document.addEventListener('change', function(e){ if (e.target && e.target.id === 'an-host') { var w = document.getElementById('an-nodb'); if (w) w.hidden = e.target.checked; } });
 function stAndroidZip(cloud){
@@ -8840,37 +8841,63 @@ function livePublish(undo){
     .then(function(){ if (b) b.disabled = false; });
 }
 function apkPoll(app, id, n){
+  APK_POLL = id;
   var mins = Math.max(1, 6 - Math.floor(n / 4));
   apkSt('<span class="spin-s"></span>يبني تطبيقك في السحابة… ' + (n < 24 ? '(حوالي ' + toAr(mins) + ' دقائق)' : 'يأخذ وقتاً أطول من المعتاد'));
   setTimeout(function(){
     proxyCall({ op: 'apkStatus', id: id }).then(function(r){
-      var b = document.getElementById('an-apk');
       var bs = app.apkBuild || {};
+      var b = document.getElementById(bs.store ? 'an-store' : 'an-apk');
       if (r && r.state === 'ready' && bs.store) {
         var sb = document.getElementById('an-store'); if (sb) sb.disabled = false;
         return proxyCall({ op: 'apkKeybox', id: id }).then(function(kr){
           // أول حزمة: نحفظ ملف التوقيع المشفّر ومفتاحه، فكل تحديث قادم يُوقَّع بنفس المفتاح (شرط Google Play)
           if (kr && kr.ok && kr.keybox) app.signing = { k: bs.k, kb: kr.keybox, vc: bs.vc, at: Date.now() };
           else if (app.signing) app.signing.vc = bs.vc;
-          app.apkBuild = { id: id, url: r.url, files: r.files, at: Date.now(), store: true, pkg: bs.pkg }; saveApps();
-          var F = r.files || {};
-          apkSt(ic('check') + '<b>حزمة Google Play جاهزة · الإصدار ' + toAr(bs.vc) + '</b>' + keyWarnHtml(app) +
-            (F['app.aab'] ? '<a class="btn btn-accent btn-sm" href="' + esc(F['app.aab']) + '" target="_blank" rel="noopener">تحميل AAB للمتجر</a>' : '') +
-            (F['app.apk'] ? ' <a class="btn btn-ghost btn-sm" href="' + esc(F['app.apk']) + '" target="_blank" rel="noopener">APK موقّع للتجربة</a>' : '') +
-            '<div class="pl-up" style="margin-top:10px"><b>' + ic('send') + ' ارفعه إلى حسابك في Google Play</b><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="playPublishGo(\'internal\')">الاختبار الداخلي</button><button class="btn btn-ghost btn-sm" onclick="playPublishGo(\'production\')">الإنتاج</button><button class="btn btn-ghost btn-sm" onclick="openPlayLink()">' + ic('link') + 'ربط الحساب</button></div><div id="pl-pub" class="msub"></div></div>' +
-            '<small>أو ارفع ملف AAB بنفسك في Play Console ← الإصدارات. مفتاح التوقيع محفوظ في بانِي للتحديثات القادمة؛ <button class="link-btn" onclick="keyBackup()">احتفظ بنسخة احتياطية منه</button>. رابط سياسة الخصوصية: <button class="link-btn" onclick="copyPrivacy()">نسخ الرابط</button></small>');
+          app.apkBuild = { id: id, url: r.url, files: r.files, at: Date.now(), store: true, pkg: bs.pkg }; saveApps(); APK_POLL = '';
+          apkReadyStore(app, r.files || {}, bs.vc);
           toast('حزمة المتجر جاهزة', 'suc');
         });
       }
       if (r && r.state === 'ready') {
-        app.apkBuild = { id: id, url: r.url, at: Date.now() }; saveApps(); if (b) b.disabled = false;
-        apkSt(ic('check') + '<b>تطبيقك جاهز!</b> <a class="btn btn-accent btn-sm" href="' + esc(r.url) + '" target="_blank" rel="noopener">تحميل APK</a><small>افتح الملف على جوالك واسمح بالتثبيت من هذا المصدر.</small>', 'ok');
+        app.apkBuild = { id: id, url: r.url, at: Date.now() }; saveApps(); if (b) b.disabled = false; APK_POLL = '';
+        apkReadyApk(r.url);
         toast('تطبيقك جاهز للتثبيت', 'suc');
-      } else if (r && r.state === 'failed') { if (b) b.disabled = false; apkSt('تعذّر البناء هذه المرة. حمّل المشروع وابنه من GitHub، أو أعد المحاولة.', 'err'); }
-      else if (n > 60) { if (b) b.disabled = false; apkSt('البناء تأخر كثيراً. سنحفظ الطلب، افتح هذه النافذة لاحقاً.', 'err'); }
+      } else if (r && r.state === 'failed') { APK_POLL = ''; if (app.apkBuild && app.apkBuild.id === id) { app.apkBuild.failed = true; saveApps(); } if (b) b.disabled = false; apkSt('تعذّر البناء هذه المرة. حمّل المشروع وابنه من GitHub، أو أعد المحاولة.', 'err'); }
+      else if (n > 60) { APK_POLL = ''; if (b) b.disabled = false; apkSt('البناء تأخر كثيراً. الطلب محفوظ، افتح هذه النافذة لاحقاً ونكمّل متابعته.', 'err'); }
       else apkPoll(app, id, n + 1);
     }, function(){ apkPoll(app, id, n + 1); });
   }, n ? 15000 : 30000);
+}
+function apkReadyStore(app, F, vc){
+          apkSt(ic('check') + '<b>حزمة Google Play جاهزة · الإصدار ' + toAr(vc) + '</b>' + keyWarnHtml(app) +
+            (F['app.aab'] ? '<a class="btn btn-accent btn-sm" href="' + esc(F['app.aab']) + '" target="_blank" rel="noopener">تحميل AAB للمتجر</a>' : '') +
+            (F['app.apk'] ? ' <a class="btn btn-ghost btn-sm" href="' + esc(F['app.apk']) + '" target="_blank" rel="noopener">APK موقّع للتجربة</a>' : '') +
+            '<div class="pl-up" style="margin-top:10px"><b>' + ic('send') + ' ارفعه إلى حسابك في Google Play</b><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="playPublishGo(\'internal\')">الاختبار الداخلي</button><button class="btn btn-ghost btn-sm" onclick="playPublishGo(\'production\')">الإنتاج</button><button class="btn btn-ghost btn-sm" onclick="openPlayLink()">' + ic('link') + 'ربط الحساب</button></div><div id="pl-pub" class="msub"></div></div>' +
+            '<small>أو ارفع ملف AAB بنفسك في Play Console ← الإصدارات. مفتاح التوقيع محفوظ في بانِي للتحديثات القادمة؛ <button class="link-btn" onclick="keyBackup()">احتفظ بنسخة احتياطية منه</button>. رابط سياسة الخصوصية: <button class="link-btn" onclick="copyPrivacy()">نسخ الرابط</button></small>');
+}
+function apkReadyApk(url){
+  apkSt(ic('check') + '<b>تطبيقك جاهز!</b> <a class="btn btn-accent btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener">تحميل APK</a><small>افتح الملف على جوالك واسمح بالتثبيت من هذا المصدر.</small>', 'ok');
+}
+// البناء نفسه في السحابة بيكمّل لو التطبيق اتقفل أو النت قطع. لما تفتح نافذة أندرويد تاني نكمّل متابعة آخر بناء، ولو جاهز نوريك الرابط طوالي
+var APK_POLL = '';
+function apkResume(app){
+  var bs = app && app.apkBuild; if (!bs || !bs.id || bs.failed || !proxyMode()) return;
+  if (Date.now() - (bs.at || 0) > 7 * 864e5) return; // روابط البناء القديمة انتهت
+  var btn = document.getElementById(bs.store ? 'an-store' : 'an-apk');
+  if (!bs.url) { // لسه ما خلص لما قفلت: نكمّل المتابعة (ولحزمة المتجر نحفظ ملف التوقيع لما يجهز)
+    if (btn) btn.disabled = true;
+    if (APK_POLL === bs.id) { apkSt('<span class="spin-s"></span>يبني تطبيقك في السحابة…'); return; }
+    apkSt('<span class="spin-s"></span>نتابع آخر بناء بدأته في السحابة…');
+    apkPoll(app, bs.id, 1); return;
+  }
+  // جاهز من قبل: نجيب روابط تحميل جديدة (الروابط الموقّعة بتنتهي بعد يوم)
+  apkSt('<span class="spin-s"></span>نجيب رابط آخر بناء…');
+  proxyCall({ op: 'apkStatus', id: bs.id }).then(function(r){
+    if (!r || r.state !== 'ready') { var e = document.getElementById('apk-st'); if (e) e.hidden = true; return; }
+    bs.url = r.url; if (r.files) bs.files = r.files; saveApps();
+    if (bs.store) apkReadyStore(app, bs.files || {}, (app.signing && app.signing.vc) || 1); else apkReadyApk(r.url);
+  }, function(){ var e = document.getElementById('apk-st'); if (e) e.hidden = true; });
 }
 function stApp(){ return findApp(ST.id); }
 

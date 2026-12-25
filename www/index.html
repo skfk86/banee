@@ -8717,6 +8717,20 @@ function collModes(plan){
 // ومدة استضافة سنة تتجدد تلقائياً مع كل تصدير أو تحديث فوري (القواعد لا تسمح بأكثر من ٤٠٠ يوم مقدماً)
 // أول حالة لكل مجموعة لها حالات: قواعد Firestore تفرضها عند الإنشاء (الزبون لا ينشئ حجزاً «مكتملاً»)
 function firstStatuses(plan){ var o = {}, C = contractOf(plan); Object.keys(C).forEach(function(k){ if (C[k].statuses && C[k].statuses.length) o[k] = C[k].statuses[0]; }); return o; }
+// عناصر بيانات أولية جديدة لمجموعات اتعبّت قبل كده: المساعد لما يضيف أذكار أو منتجات بأداة seed كانت بتفضل في الخطة بس وما تصل لقاعدة البيانات.
+// نكتب الجديد بس (بالـ id)، وما نكتب فوق أي عنصر موجود. seeded = ids اتكتبت قبل كده لكل مجموعة.
+// fill=true (المعاينة فقط): لو ما عندنا سجل قديم نقرأ الموجود في القاعدة ونضيف الناقص منه.
+function seedDelta(base, seed, modes, done, seeded, fill){
+  var f = FB.f, cols = Object.keys(seed).filter(function(c){ return (modes[c] || 'content') === 'content' && done.indexOf(c) > -1 && (seed[c] || []).length; });
+  return Promise.all(cols.map(function(c){
+    var ids = (seed[c] || []).map(function(x, i){ return String(x.id || 's' + (i + 1)); });
+    var known = seeded[c] ? Promise.resolve(seeded[c]) : fill ? f.getDocs(fcol.apply(null, base.concat([c]))).then(function(q){ return q.docs.map(function(d){ return d.id; }); }, function(){ return ids; }) : Promise.resolve(ids);
+    return known.then(function(have){
+      return (seed[c] || []).map(function(x, i){ return [c, ids[i], Object.assign({ createdAt: Date.now() - i * 1000 }, x)]; }).filter(function(j){ return have.indexOf(j[1]) < 0; });
+    });
+  })).then(function(lists){ return [].concat.apply([], lists); });
+}
+function seedIdsOf(seed, cols){ var o = {}; cols.forEach(function(c){ o[c] = (seed[c] || []).map(function(x, i){ return String(x.id || 's' + (i + 1)); }); }); return o; }
 function hostSync(app){
   if (!CLOUD || !FB || !FB.auth.currentUser) return Promise.reject(new Error('سجّل دخولك واتصل بالإنترنت لتجهيز قاعدة بيانات تطبيقك'));
   var u = FB.auth.currentUser, f = FB.f, plan = app.ck.plan, hid = app.hostId || (u.uid.slice(0, 10) + '_' + app.id + 'p');
@@ -8732,8 +8746,9 @@ function hostSync(app){
       .forEach(function(c){ (seed[c] || []).forEach(function(x, i){ jobs.push([c, String(x.id || 's' + (i + 1)), Object.assign({ createdAt: Date.now() - i * 1000 }, x)]); }); });
     var k = 0;
     function next(){ var part = jobs.slice(k, k + 15); k += 15; if (!part.length) return Promise.resolve(); return Promise.all(part.map(function(j){ return f.setDoc(fdoc('apps', hid, j[0], j[1]), j[2]); })).then(next); }
-    return next().then(function(){
+    return seedDelta(['apps', hid], seed, modes, done, app.hostSeedIds || {}, false).then(function(more){ jobs = jobs.concat(more); return next(); }).then(function(){
       app.hostId = hid; app.hostOwner = u.uid; app.hostCols = done.concat(jobs.map(function(j){ return j[0]; }).filter(function(c, i, a){ return a.indexOf(c) === i && done.indexOf(c) < 0; }));
+      app.hostSeedIds = Object.assign(app.hostSeedIds || {}, seedIdsOf(seed, app.hostCols.filter(function(c){ return (modes[c] || 'content') === 'content'; })));
       app.hostAt = Date.now(); saveApps(); return true;
     });
   });
@@ -8753,6 +8768,8 @@ function cloudSync(app, opts){
     var cols = Object.keys(seed).filter(function(c){ return (modes[c] || 'content') === 'content' && (opts.reseed || done.indexOf(c) < 0) && (seed[c] || []).length; });
     var jobs = [];
     cols.forEach(function(c){ (seed[c] || []).forEach(function(x, i){ jobs.push([c, String(x.id || 's' + (i + 1)), Object.assign({ createdAt: Date.now() - i * 1000 }, x)]); }); });
+    return (opts.reseed ? Promise.resolve([]) : seedDelta(['apps', cid], seed, modes, done, app.cloudSeedIds || {}, true)).then(function(more){ jobs = jobs.concat(more); return run(); });
+    function run(){
     var k = 0;
     function next(){
       var part = jobs.slice(k, k + 15); k += 15;
@@ -8762,10 +8779,37 @@ function cloudSync(app, opts){
     }
     return next().then(function(){
       app.cloudId = cid; app.cloudOwner = u.uid; app.cloudCols = done.concat(cols.filter(function(c){ return done.indexOf(c) < 0; }));
+      app.cloudSeedIds = Object.assign(app.cloudSeedIds || {}, seedIdsOf(seed, app.cloudCols.filter(function(c){ return (modes[c] || 'content') === 'content'; })));
       app.cloudAt = Date.now(); saveApps();
       return true;
     });
+    }
   });
+}
+// المساعد أضاف بيانات: نكتبها في قاعدة المعاينة ونتأكد إنها وصلت، ولو ما وصلت نشيل «مُتحقَّق» ونقول بصراحة
+function dataVerdict(app, m){
+  if (!m) return Promise.resolve();
+  var soft = { code: 'partly', label: 'البيانات لسه ما اتأكدت في المعاينة ◐', cls: 'part' };
+  var orig = m.verdict; if (orig && orig.code === 'verified') m.verdict = soft;
+  var done = function(v, note){ m.verdict = v; if (note) m.text += note; saveApps(); if (ST.id === app.id) { try { stChat(); } catch(e){} } };
+  if (!CLOUD || !FB || !FB.auth || !FB.auth.currentUser || app.pvOff) { done({ code: 'partly', label: 'البيانات محفوظة في التطبيق، والمعاينة محلية ◐', cls: 'part' }); return Promise.resolve(); }
+  return cloudSync(app).then(function(){ return seedLanded(app); }).then(function(miss){
+    if (miss && miss.length) done({ code: 'unverified', label: 'البيانات ما وصلت للمعاينة ✗', cls: 'fail' }, '\n\n⚠ ' + toAr(miss.length) + ' من العناصر الجديدة ما وصلت لقاعدة المعاينة. اضغط تحديث المعاينة أو جرّب تاني.');
+    else done(orig || soft);
+    try { var fr = document.getElementById('st-frame'); if (fr && stApp() === app && app.cloudId) fr.srcdoc = assemble(app, { preview: true }); } catch(e){}
+  }, function(){ done({ code: 'unverified', label: 'ما قدرنا نوصل البيانات للمعاينة ✗', cls: 'fail' }); });
+}
+// بعد تعديل بيانات بالمساعد: نتأكد إن كل عناصر البيانات الأولية وصلت فعلاً لقاعدة المعاينة قبل ما نقول «مُتحقَّق»
+function seedLanded(app){
+  if (!app.cloudId || !CLOUD || !FB || !FB.auth.currentUser) return Promise.resolve(null);
+  var f = FB.f, seed = mergedSeed(app), modes = collModes(app.ck.plan);
+  var cols = Object.keys(seed).filter(function(c){ return (modes[c] || 'content') === 'content' && (seed[c] || []).length; });
+  return Promise.all(cols.map(function(c){
+    return f.getDocs(fcol('apps', app.cloudId, c)).then(function(q){
+      var have = q.docs.map(function(d){ return d.id; });
+      return (seed[c] || []).map(function(x, i){ return String(x.id || 's' + (i + 1)); }).filter(function(id){ return have.indexOf(id) < 0; }).map(function(id){ return c + '/' + id; });
+    });
+  })).then(function(l){ return [].concat.apply([], l); });
 }
 // جسر المعاينة: التطبيق داخل المعاينة يطلب البيانات الحية والذكاء الاصطناعي عبر حساب صاحبه في بانِي
 window.baneeAppCall = function(body){
@@ -9848,8 +9892,10 @@ function stSend(){
         : r.plan && r.plan.length ? '\n\n**الخطة:**\n' + r.plan.map(function(x, i){ return ((r.checked || []).indexOf(i + 1) > -1 ? '✅ ' : '⬜ ') + x; }).join('\n') : '';
       var diff = {}; ids.forEach(function(id){ var b4 = prev.ck.screens[id], af = app.ck.screens[id]; if (b4 !== af && String(b4 || '').length + String(af || '').length < 120000) diff[id] = [b4 === undefined ? null : b4, af === undefined ? '' : af]; });
       var finalIssues = app.ck.runtime ? (function(){ var c = 0; for (var k in app.ck.runtime) c += (app.ck.runtime[k] || []).filter(function(m){ return !/^تصميم:/.test(m); }).length; return c; })() : 0;
-      var finalVerdict = computeVerdict({ edited: true, staticOk: true, testedAfterEdit: !!app.ck.runtime, issues: finalIssues });
+      // «مُتحقَّق» بس لو آخر تشغيل كان على الكود الحالي نفسه، مش نتيجة قديمة من قبل التعديل
+      var finalVerdict = computeVerdict({ edited: true, staticOk: true, testedAfterEdit: !!app.ck.runtime && app.ck.rtHash === codeHash(app), issues: finalIssues });
       app.chat.push({ role: 'ai', text: (r.reply || 'تم التعديل.') + planTxt + (r.asked ? '\n\n' + r.asked : ''), files: files, diff: Object.keys(diff).length ? diff : undefined, verdict: finalVerdict, usedSkills: r.usedSkills, delegated: r.delegated });
+      if (r.touched && r.touched.__data) dataVerdict(app, app.chat[app.chat.length - 1]);
       var mi = app.chat.length - 1, rt = shotRoute || (function(){ var s0 = app.ck.plan.screens.filter(function(x){ return x.id === ids[0]; })[0]; return s0 && !/:/.test(s0.route) ? s0.route : null; })();
       if (rt) liveLook(app, rt, null).then(function(a){ if (!a.image) return; ST.shots = ST.shots || {}; ST.shots[app.id + ':' + mi] = { before: ST.before, after: a.image }; if (ST.id === app.id) stChat(); }, function(){});
       if (ST.id === app.id && files[0] && files[0].kind !== 'remove') ST.file = files[0].id;

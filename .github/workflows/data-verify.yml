@@ -1,0 +1,16 @@
+name: data-verify
+# اختبار: بيانات المساعد توصل لقاعدة المعاينة، وشارة «مُتحقَّق» صادقة
+on:
+  push:
+    paths: ['www/index.html', 'e2e/data-verify.js', '.github/workflows/data-verify.yml']
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: sed "s#^var PROXY_URL = '[^']*';#var PROXY_URL = '';#" www/index.html > www/sim.html
+      - run: node e2e/data-verify.js

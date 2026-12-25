@@ -391,6 +391,7 @@
     .kv span { color: var(--text2); white-space: nowrap; }
     .kv b { font-weight: 700; overflow-wrap: anywhere; }
     .x-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 10px; margin-bottom: 14px; }
+    .x-stats .stat b { font-size: clamp(16px, 5.2vw, 22px); }
     .x-stats .stat > [data-lucide], .x-stats .stat > .lucide { width: 20px; height: 20px; color: var(--primary); margin-bottom: 6px; display: block; }
     .x-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 10px; margin-bottom: 14px; }
     .x-actions .btn span { overflow: hidden; text-overflow: ellipsis; }
@@ -454,7 +455,7 @@
       "api": "https://banee.sarrapay.com",
       "push": false,
       "admin": {
-        "key": "fjq5im",
+        "key": "2h83hq",
         "entry": "tap",
         "collections": [
           {
@@ -573,7 +574,7 @@ _e(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
         const p = o.progress == null ? null : Math.max(0, Math.min(100, Math.round(Number(o.progress) * 100) || 0));
         return `<div class="card x-card${o.act ? ' tap' : ''}"${o.act ? ` data-act="${UI._e(o.act)}" data-id="${UI._e(o.id ?? '')}"` : ''}><div class="xc-top">${o.icon ? `<span class="item-icon"><i data-lucide="${UI._e(o.icon)}"></i></span>` : ''}<div class="xc-body"><div class="item-title">${UI.esc(UI._v(o.title))}</div>${o.sub ? `<div class="item-sub">${UI.esc(o.sub)}</div>` : ''}</div>${o.badge ? `<span class="badge ${o.badgeKind ? 'badge-' + UI._e(o.badgeKind) : ''}">${UI.esc(o.badge)}</span>` : ''}${acts ? `<div class="xc-acts">${acts}</div>` : ''}</div>${(o.meta || []).length ? `<div class="xc-meta">${o.meta.map(m => UI.kv(m[0], m[1])).join('')}</div>` : ''}${p == null ? '' : `<div class="progress"><div style="width:${p}%"></div></div>`}</div>`;
       },
-      stats(items = []) { return `<div class="x-stats">${items.map(s => `<div class="stat">${s[2] ? `<i data-lucide="${UI._e(s[2])}"></i>` : ''}<b>${UI.esc(UI._v(s[1], '٠'))}</b><span>${UI.esc(s[0])}</span></div>`).join('')}</div>`; },
+      stats(items = []) { return `<div class="x-stats">${items.map(s => `<div class="stat">${s[2] ? `<i data-lucide="${UI._e(s[2])}"></i>` : ''}<b>${UI.esc(UI._v(s[1]))}</b><span>${UI.esc(s[0])}</span></div>`).join('')}</div>`; },
       actions(btns = []) { return `<div class="x-actions">${btns.map(b => `<button class="btn ${b.kind === 'outline' ? 'btn-outline' : b.kind === 'ghost' ? 'btn-ghost' : b.kind === 'danger' ? 'btn-danger' : 'btn-primary'}" data-act="${UI._e(b.act)}"${b.id != null ? ` data-id="${UI._e(b.id)}"` : ''}>${b.icon ? `<i data-lucide="${UI._e(b.icon)}"></i>` : ''}<span>${UI.esc(b.label)}</span></button>`).join('')}</div>`; },
       short(n) { n = Number(n || 0); const a = Math.abs(n); return a >= 1e6 ? +(n / 1e6).toFixed(1) + ' مليون' : a >= 1e4 ? +(n / 1e3).toFixed(1) + ' ألف' : UI.num(Math.round(n * 10) / 10); },
       // رسم بياني جاهز (SVG/HTML بلا مكتبات، يعمل بلا إنترنت وبألوان الهوية والوضع الداكن): يُرجع HTML

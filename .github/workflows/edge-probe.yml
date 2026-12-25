@@ -1,5 +1,5 @@
 name: edge-probe
-# فحص سريع: هل خادم banee-edge الحي بيرد؟
+# فحص سريع: هل خادم banee-edge الحي بيرد؟ ومين شاغل أسماء sarrapay.com الفرعية؟
 on:
   push:
     branches: [claude/ux-sim]
@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          U=https://banee-edge.ly2666257.workers.dev
-          for p in /health /providers; do echo "== $p"; curl -s -m 25 -o /tmp/b -w "HTTP %{http_code} in %{time_total}s\n" "$U$p"; head -c 600 /tmp/b; echo; done
-          echo "== POST balance (no token)"; curl -s -m 25 -X POST -d '{"op":"balance"}' -w "\nHTTP %{http_code} in %{time_total}s\n" "$U/" | head -c 400; echo
-          echo "== DNS"; getent hosts banee-edge.ly2666257.workers.dev
+          for n in sarrapay.com www.sarrapay.com api.sarrapay.com banee.sarrapay.com edge.sarrapay.com docs.sarrapay.com pay.sarrapay.com; do
+            echo "== $n"; dig +short NS $n | head -3; dig +short CNAME $n; dig +short A $n | head -3; dig +short AAAA $n | head -2
+          done
+          for n in api banee; do echo "== https $n"; curl -s -m 15 -o /dev/null -w "HTTP %{http_code}\n" https://$n.sarrapay.com/ || echo none; done

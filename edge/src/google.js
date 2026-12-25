@@ -36,3 +36,15 @@ export const SCOPE = {
   fcm: 'https://www.googleapis.com/auth/firebase.messaging',
   firebase: 'https://www.googleapis.com/auth/cloud-platform'
 };
+
+// علامة الاشتراك في توكن Firebase (custom claim "plan"): قواعد Firestore تقرأها عشان المزامنة السحابية تكون للمشترك المؤكَّد بس.
+// يحتاج حساب الخدمة دور «Firebase Authentication Admin» في مشروع Firebase. لو فشل ما بيوقف أي شيء: بنسجّل السبب وبس.
+export async function setPlanClaim(env, uid, plan) {
+  const sa = serverSA(env); if (!sa || !env.PROJECT_ID) return { ok: false, why: 'no_sa' };
+  const tok = await googleToken(env, sa, SCOPE.firebase); if (!tok) return { ok: false, why: 'no_token' };
+  const r = await fetch((env.IDT_BASE || 'https://identitytoolkit.googleapis.com') + '/v1/projects/' + env.PROJECT_ID + '/accounts:update', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'content-type': 'application/json' },
+    body: JSON.stringify({ localId: uid, customAttributes: JSON.stringify({ plan: String(plan || 'free') }) })
+  }).catch(() => null);
+  return { ok: !!(r && r.status === 200), why: r ? 'http_' + r.status : 'net' };
+}

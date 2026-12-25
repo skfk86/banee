@@ -12,7 +12,11 @@ export async function verifyUser(env, idToken) {
   const d = await r.json().catch(() => ({}));
   const u = (d.users || [])[0];
   if (!u || !u.localId) return null;
-  const user = { uid: String(u.localId).slice(0, 128), email: String(u.email || '').slice(0, 200) };
+  // حساب مجهول (Anonymous): بلا بريد وبلا مزوّد دخول. ما ياخد نقاط مجانية، لأن فتح حسابات مجهولة كثيرة بيدي ذكاء مجاني بلا حد
+  const anon = !u.email && !(u.providerUserInfo || []).length && !u.phoneNumber;
+  const user = { uid: String(u.localId).slice(0, 128), email: String(u.email || '').slice(0, 200), anon };
+  // خانة plan في التوكن نفسه (custom claim يكتبها الخادم): نقراها عشان نعرف لو محتاجة تحديث. التوكن اتأكد فوق من Google
+  try { const p = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); user.claimPlan = typeof p.plan === 'string' ? p.plan : ''; } catch (e) { user.claimPlan = ''; }
   memPut(ck, user, 600);
   return { ...user };
 }

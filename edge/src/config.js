@@ -2,7 +2,8 @@
 // يمكن تعديل أي قيمة بدون نشر جديد: ضع JSON في KV (المفتاح "cfg") مثل {"DAILY_CAP_USD": 5}.
 export const CFG = {
   POINT_USD: 0.00075,
-  DAILY_CAP_USD: 1e9,
+  // سقف صرف يومي لكل الخادم بالدولار (حماية من هجوم أو خطأ يصرف الحصة كلها). يتغير بدون نشر من KV: {"DAILY_CAP_USD": 80}
+  DAILY_CAP_USD: 50,
   MAX_OUTPUT_TOKENS: 12000,
   MAX_INPUT_CHARS: 600000,
   ABUSE: { perMinute: 40, perHour: 300, monthPoints: 66000 },
@@ -10,7 +11,7 @@ export const CFG = {
   DEFAULT_MODEL: 'gemini-3.7-flash',
   FOUNDERS: 0,
   FREE_BUDGET_USD: 1e9,
-  FREE_DAILY_USD: 1e9,
+  FREE_DAILY_USD: 5,
   FREE_REFILL_HOURS: 4,
   FREE_DAY_POINTS: 250,
   AD_POINTS: 15,
@@ -80,6 +81,7 @@ export const MSG = {
   blocked: 'أُوقف حسابك لاستخدام غير طبيعي. تواصل مع الدعم.',
   busyFree: 'الخادم المجاني يواجه ضغطاً كبيراً الآن. مشروعك محفوظ، وتستطيع المتابعة من حيث توقفت لاحقاً، أو اشترك بمفتاحك الخاص لتبني الآن بلا انتظار.',
   noCredits: 'نفد رصيدك',
+  anon: 'سجّل دخولك بالبريد أو بحساب Google عشان تاخد النقاط المجانية',
   freeEnded: 'انتهت المقاعد المجانية. اشترك لتكمل البناء من حيث توقف.',
   tooBig: 'المحادثة طويلة جداً. ابدأ محادثة جديدة أو قلّل حجم الملفات المرسلة.',
   timeout: 'استغرق الطلب وقتاً طويلاً، سنعيد المحاولة',

@@ -672,6 +672,9 @@
     .boot-bar { width: 140px; height: 4px; border-radius: 4px; background: var(--surface2); overflow: hidden; }
     .boot-bar i { display: block; width: 40%; height: 100%; background: var(--primary); border-radius: 4px; animation: bootb 1.1s ease-in-out infinite; }
     @keyframes bootb { 0% { transform: translateX(260%); } 100% { transform: translateX(-120%); } }
+    .plan-note { background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); border-radius: var(--r-md); padding: 12px 14px; margin-bottom: 16px; }
+    .plan-note .pn-t { display: flex; gap: 8px; align-items: center; font-size: 14px; } .plan-note .pn-t .i { color: var(--warning); }
+    .plan-note p { font-size: 13px; color: var(--text2); margin: 6px 0 10px; } .plan-note .pn-b { display: flex; gap: 8px; flex-wrap: wrap; }
     .local-note { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--text2); background: var(--surface2); border: 1px dashed var(--border-strong); border-radius: var(--r-sm); padding: 9px 12px; margin-bottom: 16px; }
     .local-note[hidden] { display: none; }
     .local-note .i { margin-top: 3px; flex-shrink: 0; }
@@ -707,6 +710,9 @@
     .pl-step p { margin: 0 0 8px; font-size: 13px; color: var(--text2); line-height: 1.8; }
     .pl-step ol { margin: 0 0 8px; padding-inline-start: 18px; font-size: 13px; color: var(--text2); line-height: 1.9; }
     .pl-step code { direction: ltr; unicode-bidi: embed; background: var(--surface2); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
+    .pl-note { display: block; padding: 12px 14px; border-radius: 14px; background: var(--warning-soft); border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent); text-align: start; }
+    .pl-note > .i { color: var(--warning); vertical-align: middle; margin-inline-end: 6px; } .pl-note small { display: block; margin-top: 4px; color: var(--text2); }
+    .pl-note .pl-steps { margin: 8px 0; padding-inline-start: 20px; font-size: 13px; line-height: 1.9; } .pl-note .pl-steps a:not(.btn) { color: var(--primary); font-weight: 700; }
     .pl-ok { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 14px; background: color-mix(in srgb, #10B981 12%, var(--surface)); border: 1px solid color-mix(in srgb, #10B981 40%, transparent); margin-bottom: 10px; font-size: 13.5px; }
     .pl-ok .i { color: #10B981; width: 22px; height: 22px; flex-shrink: 0; }
     .pl-up { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; border: 1px dashed var(--primary); margin-top: 10px; }
@@ -786,6 +792,11 @@
     .fl-item.on { background: var(--primary-soft); color: var(--primary-ink); }
     .fl-warn { font-style: normal; min-width: 18px; height: 18px; border-radius: 9px; background: var(--warning); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
     #st-editor { flex-direction: column; background: #0D1117; }
+    .key-warn { margin: 10px 0; padding: 12px; border-radius: 14px; background: color-mix(in srgb, #F59E0B 14%, var(--surface)); border: 1px solid color-mix(in srgb, #F59E0B 55%, transparent); text-align: start; }
+    .key-warn b { display: flex; align-items: center; gap: 6px; color: var(--text); }
+    .key-warn p { margin: 6px 0 10px; font-size: 13px; line-height: 1.7; color: var(--text2); }
+    .key-warn.shake { animation: kwShake .4s 2; }
+    @keyframes kwShake { 25% { transform: translateX(4px); } 75% { transform: translateX(-4px); } }
     .ed-head { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #161B22; border-bottom: 1px solid #1F2733; }
     .ed-name { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: #E6EDF3; direction: ltr; }
     .ed-state { font-size: 11.5px; color: #7D8590; }
@@ -1813,6 +1824,7 @@
 
       <!-- BUILD -->
       <div class="scr on" id="s-build">
+        <div class="plan-note" id="plan-note" hidden></div>
         <div class="local-note" id="local-note" hidden><svg class="i i-sm"><use href="#i-info"/></svg><span>وضع تجريبي: الحساب والمشاريع محفوظة على هذا الجهاز فقط لأن Firebase غير متاح هنا.</span></div>
         <div class="page-head home-hero">
           <div class="hh-aurora" aria-hidden="true"></div>
@@ -2583,8 +2595,62 @@ var MCP_CATALOG = [
 ];
 var MCP_CFG = null;
 var MCP_SESS = {}, MCP_ID = 0;
-function mcpList(){ try { var l = JSON.parse(localStorage.getItem('bmcp') || '[]'); return Array.isArray(l) ? l : []; } catch(e){ return []; } }
-function mcpSave(l){ try { localStorage.setItem('bmcp', JSON.stringify(l)); } catch(e){} mcpBadge(); }
+// رموز الموصلات (مفاتيح Supabase وGitHub وStripe...) ما بتتحفظ نص عادي: مشفّرة بـ AES-GCM بمفتاح غير قابل للتصدير
+// محفوظ في IndexedDB منفصل. القائمة نفسها (الاسم والرابط) في localStorage كما كانت، والرموز في الذاكرة بعد فكّها عند الفتح.
+var MCPK = {}, MCPK_READY = null;
+function mcpKeyDb(){
+  return new Promise(function(res, rej){ var r = indexedDB.open('banee-keys', 1); r.onupgradeneeded = function(){ r.result.createObjectStore('k'); }; r.onsuccess = function(){ res(r.result); }; r.onerror = function(){ rej(r.error); }; });
+}
+function mcpCryptoKey(){
+  return mcpKeyDb().then(function(db){
+    return new Promise(function(res, rej){
+      var g = db.transaction('k').objectStore('k').get('mcp');
+      g.onsuccess = function(){
+        if (g.result) return res(g.result);
+        crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']).then(function(k){
+          var w = db.transaction('k', 'readwrite'); w.objectStore('k').put(k, 'mcp'); w.oncomplete = function(){ res(k); }; w.onerror = function(){ rej(w.error); };
+        }, rej);
+      };
+      g.onerror = function(){ rej(g.error); };
+    });
+  });
+}
+function mcpTokensWrite(){
+  if (!window.crypto || !crypto.subtle || !window.indexedDB) return Promise.resolve();
+  return mcpCryptoKey().then(function(k){
+    var iv = crypto.getRandomValues(new Uint8Array(12));
+    return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, new TextEncoder().encode(JSON.stringify(MCPK))).then(function(ct){
+      var b = new Uint8Array(ct), t = ''; for (var i = 0; i < b.length; i++) t += String.fromCharCode(b[i]);
+      var v = ''; for (var j = 0; j < iv.length; j++) v += String.fromCharCode(iv[j]);
+      localStorage.setItem('bmcpk', btoa(v) + '.' + btoa(t));
+    });
+  }).catch(function(e){ console.warn('تعذّر تشفير رموز الموصلات', e); });
+}
+function mcpTokensInit(){
+  if (MCPK_READY) return MCPK_READY;
+  var raw = localStorage.getItem('bmcpk') || '';
+  var open = !raw || !window.crypto || !crypto.subtle ? Promise.resolve({}) : mcpCryptoKey().then(function(k){
+    var parts = raw.split('.'), dec = function(x){ return Uint8Array.from(atob(x), function(c){ return c.charCodeAt(0); }); };
+    return crypto.subtle.decrypt({ name: 'AES-GCM', iv: dec(parts[0]) }, k, dec(parts[1])).then(function(pt){ return JSON.parse(new TextDecoder().decode(pt)); });
+  }).catch(function(){ return {}; });
+  MCPK_READY = open.then(function(m){
+    MCPK = m || {};
+    // ترحيل: رموز قديمة محفوظة نص عادي داخل القائمة ← المخزن المشفّر، وتُمسح من القائمة
+    var l = mcpListRaw(), moved = false;
+    l.forEach(function(x){ if (x && x.token) { MCPK[x.id || x.url] = x.token; delete x.token; moved = true; } });
+    if (moved) { try { localStorage.setItem('bmcp', JSON.stringify(l)); } catch(e){} return mcpTokensWrite(); }
+  });
+  return MCPK_READY;
+}
+function mcpListRaw(){ try { var l = JSON.parse(localStorage.getItem('bmcp') || '[]'); return Array.isArray(l) ? l : []; } catch(e){ return []; } }
+function mcpList(){ return mcpListRaw().map(function(x){ var t = x && MCPK[x.id || x.url]; return t ? Object.assign({}, x, { token: t }) : x; }); }
+function mcpSave(l){
+  var keep = {}, plain = (l || []).map(function(x){ var y = Object.assign({}, x), k = y.id || y.url; if (y.token) keep[k] = y.token; delete y.token; return y; });
+  MCPK = keep;
+  try { localStorage.setItem('bmcp', JSON.stringify(plain)); } catch(e){}
+  mcpTokensWrite(); mcpBadge();
+}
+try { mcpTokensInit(); } catch(e){}
 function netReq(url, o){
   o = o || {};
   var H = isNative() && window.Capacitor.Plugins && window.Capacitor.Plugins.CapacitorHttp;
@@ -3960,6 +4026,8 @@ function deleteApp(id){
 
 // ════ الخطط والحدود ════
 function curPlan(){
+  // مع خادم بانِي: الخطة اللي أكّدها الخادم من Google Play هي المرجع الوحيد، عشان «حسابي» والخطط ما يناقضوا شارة «مشترك»
+  if (PROXY_URL && S.credits && S.credits.plan) return PLANS[S.credits.plan] ? S.credits.plan : 'free';
   var p = S.profile || {};
   if (p.plan && p.plan !== 'free' && PLANS[p.plan] && (!p.planUntil || p.planUntil > Date.now())) return p.plan;
   return 'free';
@@ -3987,7 +4055,7 @@ function proView(){
   card.classList.toggle('pro', !!on); if (perks) perks.hidden = !on;
   if (btn) { btn.innerHTML = on ? '<svg class="i i-sm"><use href="#i-crown"/></svg>خطتي' : '<svg class="i i-sm"><use href="#i-crown"/></svg>ترقية'; }
   if (!on) return false;
-  var cp = (S.profile && S.profile.plan) || (S.credits && S.credits.plan) || 'key', own = ownKeyOn();
+  var cp = (S.credits && S.credits.plan && S.credits.plan !== 'free' && S.credits.plan) || (S.profile && S.profile.plan !== 'free' && S.profile.plan) || 'key', own = ownKeyOn();
   document.getElementById('plan-nm').innerHTML = esc((PLANS[cp] || PLANS.key).name) + ' <span class="pro-badge"><svg class="i"><use href="#i-crown"/></svg>مشترك</span>';
   document.getElementById('plan-apps').textContent = own ? 'المحرّك: مفتاحك الخاص' : 'المحرّك: المفتاح العام لبانِي';
   document.getElementById('plan-cnt').innerHTML = own ? '<div class="pro-inf">∞<small>نقاط غير محدودة · بلا حد يومي</small></div>'
@@ -4001,7 +4069,7 @@ function updatePlan() {
   if (proxyMode() && S.credits) {
     var c = S.credits, pn = (PLANS[c.plan] || PLANS.free).name;
     document.getElementById('plan-nm').textContent = pn;
-    document.getElementById('plan-apps').textContent = 'رصيدك: ' + toAr(c.remaining) + ' نقطة' + (c.bonus ? ' (منها ' + toAr(c.bonus) + ' إضافية)' : '');
+    document.getElementById('plan-apps').textContent = 'رصيدك: ' + toAr(c.remaining) + ' نقطة' + (c.bonus ? ' (منها ' + toAr(c.bonus) + ' إضافية)' : '') + (function(){ try { var e = JSON.parse(localStorage.getItem(planEndKey()) || 'null'); return e ? ' · انتهى اشتراكك في «' + (PLANS[e.p] || PLANS.key).name + '» ' + new Date(e.at).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) : ''; } catch(x){ return ''; } })();
     document.getElementById('plan-bar').style.width = Math.min(100, c.used / Math.max(1, c.allowance) * 100) + '%'; document.getElementById('plan-bar').parentNode.style.display = '';
     document.getElementById('plan-cnt').textContent = c.plan === 'key' ? 'بمفتاحك الخاص · بلا حد يومي' : toAr(c.used) + ' من ' + toAr(c.allowance) + (c.plan === 'free' ? (c.founder ? ' · رصيد المؤسسين' : ' نقطة · تتجدد ' + refillTxt()) : ' نقطة هذا الشهر');
     return;
@@ -6209,7 +6277,25 @@ function newSteps(){ return STEP_DEFS.map(function(d){ return { ic: d[0], label:
 function proxyMode(){ return !!(PROXY_URL && CLOUD && FB && FB.auth && FB.auth.currentUser); }
 function localKey(){ try { return localStorage.getItem('bgkey') || ''; } catch(e){ return ''; } }
 // مفتاح المستخدم الخاص: للمشتركين فقط. بلا نقاط ولا حدود، والطلب يذهب من الجهاز إلى Google مباشرة
-function paidUser(){ return (S.credits && S.credits.plan && S.credits.plan !== 'free') || curPlan() !== 'free'; }
+// المشترك = ما يقوله الخادم بعد تحققه من Google Play (S.credits.plan)، لا خانة plan في ملف المستخدم (يقدر يعدّلها بنفسه).
+// قبل وصول رد الخادم نستخدم آخر خطة أكدها الخادم لنفس الحساب (حتى ٣ أيام)، وبدون خادم أصلاً (وضع محلي) نرجع لملف المستخدم.
+// الخادم بيكتب الخطة المؤكدة في توكن Firebase (custom claim)، وقواعد Firestore بتسمح بالمزامنة السحابية للمشترك بيها.
+// لو التوكن عندنا لسه بالخطة القديمة نجدده مرة (بعد ثواني، عشان الخادم يكون حدّثها)، بحد مرة كل ١٠ دقائق
+var CLAIM_AT = 0;
+function planClaimSync(plan){
+  if (!plan || !CLOUD || !FB || !FB.auth || !FB.auth.currentUser || Date.now() - CLAIM_AT < 600000) return;
+  FB.auth.currentUser.getIdTokenResult().then(function(r){
+    if (((r && r.claims && r.claims.plan) || 'free') === plan) return;
+    CLAIM_AT = Date.now();
+    setTimeout(function(){ FB.auth.currentUser && FB.auth.currentUser.getIdToken(true).then(function(){ if (paidUser()) cloudPull(); }).catch(function(){}); }, 3000);
+  }).catch(function(){});
+}
+function srvPlanCache(){ try { var c = JSON.parse(localStorage.getItem('bsrvplan') || 'null'); if (c && S.user && c.uid === S.user.uid && Date.now() - c.at < 3 * 864e5) return c.p; } catch(e){} return ''; }
+function paidUser(){
+  if (S.credits && S.credits.plan) return S.credits.plan !== 'free';
+  var c = srvPlanCache(); if (c) return c !== 'free';
+  return !proxyMode() && !PROXY_URL && curPlan() !== 'free';
+}
 // المشترك يختار محرّك البناء: مفتاحه الخاص (بلا نقاط) أو المفتاح العام لبانِي (بالنقاط، برصيد المشترك المضاعف)
 function keyMode(){ try { return localStorage.getItem('bkmode') === 'shared' ? 'shared' : 'own'; } catch(e){ return 'own'; } }
 function setKeyMode(m){ try { localStorage.setItem('bkmode', m === 'shared' ? 'shared' : 'own'); } catch(e){} keyItemSync(); if (S.credits) { var c0 = S.credits; S.credits = null; setCredits(c0); } updatePlan(); try { renderEngine(); } catch(e){}
@@ -6385,8 +6471,11 @@ function planMismatch(c){
 function setCredits(c){
   if (!c) return;
   var wasSub = paidUser();
+  try { planEndCheck(c); } catch(e){}
   if (S.credits && S.credits.at && c.at && c.at < S.credits.at) return; // رد قديم وصل متأخراً
   S.credits = c;
+  try { if (c.plan && S.user) localStorage.setItem('bsrvplan', JSON.stringify({ uid: S.user.uid, p: c.plan, at: Date.now() })); } catch(e){}
+  try { planClaimSync(c.plan); } catch(e){}
   try { keyItemSync(); } catch(e){}
   try { planMismatch(c); } catch(e){}
   try { if (!wasSub && paidUser()) cloudPull(); syncPillRender(); } catch(e){}
@@ -6395,8 +6484,35 @@ function setCredits(c){
     el.classList.toggle('pro', pro); el.classList.toggle('low', !pro && c.remaining < 300);
     el.innerHTML = '<svg class="i i-sm"><use href="#i-' + (pro ? 'crown' : 'zap') + '"/></svg>' + (ownKeyOn() ? 'مشترك · <b>∞</b> غير محدود' : (pro ? 'مشترك · ' : 'رصيدك ') + '<b>' + toAr(c.remaining) + '</b> نقطة' + (!pro && c.refillAt ? '<small class="cc-refill">· يتجدد ' + refillTxt() + '</small>' : '')); }
   updatePlan();
+  try { planNoteRender(); } catch(e){}
   try { engChip(); engLoad(); } catch(e){}
 }
+// ── انتهاء الاشتراك: رسالة واضحة بدل ما المزايا تقفل بصمت، وتنبيه قبل الانتهاء بثلاثة أيام لو التجديد مقفول ──
+function planEndKey(){ return 'bplanend:' + ((S.user && S.user.uid) || ''); }
+function planEndCheck(c){
+  if (!S.user || !c || !c.plan) return;
+  var prev = (S.credits && S.credits.plan) || srvPlanCache();
+  // رفض مؤقت من Google أو فترة سماح: ده مش انتهاء، و planMismatch بيتكلم عنه
+  if (/^(play_api|grace|unchecked|legacy)/.test(String(c.planWhy || ''))) return;
+  if (prev && prev !== 'free' && c.plan === 'free') localStorage.setItem(planEndKey(), JSON.stringify({ p: prev, at: Date.now() }));
+  if (c.plan !== 'free') localStorage.removeItem(planEndKey());
+}
+function planNoteRender(){
+  var el = document.getElementById('plan-note'); if (!el) return;
+  var c = S.credits || {}, html = '', end = null;
+  try { end = JSON.parse(localStorage.getItem(planEndKey()) || 'null'); } catch(e){}
+  if (end && !end.seen) {
+    html = '<div class="pn-t">' + ic('alert') + '<b>انتهى اشتراكك في «' + esc((PLANS[end.p] || PLANS.key).name) + '»</b></div>' +
+      '<p>رجعت للخطة المجانية: ' + toAr(c.allowance || 250) + ' نقطة كل ٤ ساعات، والمزامنة السحابية ومزايا المشترك متوقفة. تطبيقاتك محفوظة على جهازك وما ضاع منها شيء.</p>' +
+      '<div class="pn-b"><button class="btn btn-primary btn-sm" onclick="openUpgrade()">' + ic('crown', 'i-sm') + 'جدّد الاشتراك</button><button class="btn btn-ghost btn-sm" onclick="planNoteSeen()">حسناً</button></div>';
+  } else if (c.plan && c.plan !== 'free' && c.until && c.renew === false && c.until - Date.now() < 3 * 864e5 && c.until > Date.now() && localStorage.getItem('bplanwarn') !== String(c.until)) {
+    html = '<div class="pn-t">' + ic('clock') + '<b>اشتراكك ينتهي ' + new Date(c.until).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }) + '</b></div>' +
+      '<p>التجديد التلقائي مقفول في Google Play، فبعد التاريخ ده بترجع للخطة المجانية وتتوقف المزامنة السحابية.</p>' +
+      '<div class="pn-b"><button class="btn btn-primary btn-sm" onclick="Billing.manage()">فعّل التجديد</button><button class="btn btn-ghost btn-sm" onclick="localStorage.setItem(\'bplanwarn\',\'' + c.until + '\');planNoteRender()">حسناً</button></div>';
+  }
+  el.innerHTML = html; el.hidden = !html;
+}
+function planNoteSeen(){ try { var e = JSON.parse(localStorage.getItem(planEndKey()) || 'null'); if (e) { e.seen = Date.now(); localStorage.setItem(planEndKey(), JSON.stringify(e)); } } catch(x){} planNoteRender(); }
 function refreshCredits(force){
   if (!proxyMode()) return Promise.resolve();
   return proxyCall({ op: 'balance', refresh: !!force }).then(function(r){ if (r.ok) setCredits(r.credits); }).catch(function(){});
@@ -8379,10 +8495,20 @@ function opensslDecrypt(b64, hexKey){
     .then(function(bits){ var b = new Uint8Array(bits); return crypto.subtle.importKey('raw', b.slice(0, 32), 'AES-CBC', false, ['decrypt']).then(function(key){ return crypto.subtle.decrypt({ name: 'AES-CBC', iv: b.slice(32, 48) }, key, data); }); })
     .then(function(buf){ return new Uint8Array(buf); });
 }
+function keyWarnHtml(app){
+  if (!app || !app.signing || app.signing.backedUp) return '';
+  return '<div class="key-warn" id="key-warn" role="alert"><b>' + ic('shield','i-sm') + ' خطوة مهمة قبل النشر: نزّل نسخة من مفتاح التوقيع</b>' +
+    '<p>كل تحديثات تطبيقك في Google Play لازم تتوقّع بنفس المفتاح. المفتاح محفوظ في هذا الجهاز بس؛ لو مسحت بانِي أو غيّرت جوالك بدون نسخة، ما بتقدر تحدّث تطبيقك إلا بطلب لـ Google ياخد أيام.</p>' +
+    '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="keyBackup()">' + ic('download','i-sm') + 'نزّل نسخة المفتاح</button>' +
+    '<button class="btn btn-ghost btn-sm" onclick="keySkip()">عندي نسخة</button></div></div>';
+}
+function keySkip(){ var app = stApp(); if (!app || !app.signing) return; app.signing.skipWarn = Date.now(); saveApps(); var kw = document.getElementById('key-warn'); if (kw) kw.remove(); }
 function keyBackup(){
   var app = stApp(); if (!app || !app.signing) { toast('لا يوجد مفتاح توقيع بعد: ابنِ حزمة Google Play أولاً', 'err'); return; }
   opensslDecrypt(app.signing.kb, app.signing.k).then(function(bytes){
     saveFile(slugify(app.name) + '-upload-key.zip', new Blob([bytes], { type: 'application/zip' }));
+    app.signing.backedUp = Date.now(); saveApps();
+    var kw = document.getElementById('key-warn'); if (kw) kw.remove();
     toast('احفظ هذا الملف في مكان آمن: فيه مفتاح الرفع (upload.jks) وكلمة مروره', 'suc');
   }, function(){ toast('تعذّر فك ملف المفتاح', 'err'); });
 }
@@ -8429,13 +8555,35 @@ function playLinkSave(){
   }, function(){ b.disabled = false; b.innerHTML = ic('check') + 'تحقق واربط'; toast('تعذّر الاتصال، حاول مرة أخرى', 'err'); });
 }
 function playUnlink(){ proxyCall({ op: 'playUnlink' }).then(function(){ S.playEmail = ''; renderPlayLink(); toast('أُلغي الربط', 'suc'); }); }
-function playPublishGo(track){
+function playFirstHtml(app){
+  var bs = app.apkBuild || {}, F = bs.files || {};
+  return '<div class="pl-note">' + ic('info') + '<b>أول نشر لهذا التطبيق: خطوة واحدة يدوية</b><small>Google بتشترط إنك تنشئ التطبيق وترفع أول نسخة بنفسك، وبعدها كل التحديثات بترفع من بانِي بضغطة.</small>' +
+    '<ol class="pl-steps"><li>افتح <a href="https://play.google.com/console" target="_blank" rel="noopener">Play Console</a> واضغط «إنشاء تطبيق» باسم «' + esc(app.name) + '».</li>' +
+    '<li>في «الاختبار الداخلي» أنشئ إصداراً وارفع ملف AAB ده' + (F['app.aab'] ? ': <a class="btn btn-ghost btn-sm" href="' + esc(F['app.aab']) + '" target="_blank" rel="noopener">تحميل AAB</a>' : '') + '</li>' +
+    '<li>تأكد إن معرّف التطبيق <bdi dir="ltr">' + esc(bs.pkg || '') + '</bdi> هو نفسه، ثم ارجع هنا.</li></ol>' +
+    '<button class="btn btn-primary btn-sm" onclick="playFirstDone()">' + ic('check', 'i-sm') + 'رفعت أول نسخة</button></div>';
+}
+function playFirstDone(){ var app = stApp(); if (!app) return; app.playFirstAck = Date.now(); saveApps(); var st = document.getElementById('pl-pub'); if (st) st.innerHTML = ic('check') + '<b>تمام، التحديثات الجاية بترفع من هنا.</b><small>اختر المسار من الأزرار فوق.</small>'; }
+function playPublishGo(track, sure){
   var app = stApp(), bs = app && app.apkBuild; if (!bs || !bs.store) return;
   if (!S.playEmail) { openPlayLink(); return; }
-  var st = document.getElementById('pl-pub'); if (st) st.innerHTML = '<span class="spin-s"></span>يرفع الإصدار إلى حسابك في Google Play…';
+  // قبل أول رفع للمتجر: لازم نسخة من مفتاح الرفع عند المستخدم، لأن ضياعه = ما يقدر يحدّث تطبيقه إلا بطلب من Google
+  if (app.signing && !app.signing.backedUp && !app.signing.skipWarn) {
+    var kw = document.getElementById('key-warn'); if (kw) { kw.classList.add('shake'); kw.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+    else apkSt(keyWarnHtml(app));
+    toast('نزّل نسخة من مفتاح التوقيع أولاً', 'err'); return;
+  }
+  var st = document.getElementById('pl-pub');
+  // أول نشر للتطبيق: Google ما بتسمح بالرفع الآلي قبل ما التطبيق يتنشأ في Play Console وتترفع أول نسخة يدوياً، فنوضح ده قبل ما يضغط ويفشل
+  if (!app.playDone && !app.playFirstAck) { if (st) { st.innerHTML = playFirstHtml(app); st.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else toast('أول نشر للتطبيق لازم يكون يدوي في Play Console', 'err'); return; }
+  // الإنتاج = مراجعة Google ثم وصول لكل مستخدمي المتجر، فما يحصل بضغطة واحدة
+  if (track === 'production' && !sure) { if (st) st.innerHTML = '<div class="pl-note">' + ic('alert') + '<b>تنشر الإصدار ' + toAr((app.signing && app.signing.vc) || 1) + ' للإنتاج؟</b><small>بيترسل لمراجعة Google، وبعد الموافقة بيوصل لكل مستخدمي المتجر. الأفضل تجرّبه في «الاختبار الداخلي» أولاً.</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-accent btn-sm" onclick="playPublishGo(\'production\', true)">أكّد النشر للإنتاج</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pl-pub\').innerHTML=\'\'">إلغاء</button></div></div>'; return; }
+  if (st) st.innerHTML = '<span class="spin-s"></span>يرفع الإصدار إلى حسابك في Google Play…';
   proxyCall({ op: 'playPublish', id: bs.id, pkg: bs.pkg, track: track, notes: (app.chat || []).filter(function(m){ return m.role === 'me'; }).slice(-3).map(function(m){ return '• ' + m.text.slice(0, 80); }).join('\n') || 'تحسينات وإصلاحات' })
     .then(function(r){
-      if (!r || !r.ok) { if (st) st.innerHTML = '<span style="color:#C42D33">' + esc((r && r.error && r.error.message) || 'تعذّر الرفع') + '</span>'; return; }
+      if (!r || !r.ok) { if (r && r.error && /غير موجود|not found/i.test(r.error.message || '') && !app.playDone) { app.playFirstAck = 0; saveApps(); }
+        if (st) st.innerHTML = '<span style="color:#C42D33">' + esc((r && r.error && r.error.message) || 'تعذّر الرفع') + '</span>'; return; }
+      app.playDone = Date.now(); saveApps();
       var tn = { internal: 'الاختبار الداخلي', alpha: 'الاختبار المغلق', beta: 'الاختبار المفتوح', production: 'الإنتاج (بعد مراجعة Google)' }[r.track];
       if (st) st.innerHTML = ic('check') + '<b>رُفع الإصدار ' + toAr(r.versionCode) + ' إلى «' + tn + '»</b>' + (r.draft ? '<small>تطبيقك ما زال مسودة في Play Console: افتحه واضغط «مراجعة الإصدار» لإكماله.</small>' : '<small>يظهر في Play Console خلال دقائق.</small>');
       toast('رُفع إلى Google Play ✓', 'suc');
@@ -8488,7 +8636,7 @@ function apkPoll(app, id, n){
           else if (app.signing) app.signing.vc = bs.vc;
           app.apkBuild = { id: id, url: r.url, files: r.files, at: Date.now(), store: true, pkg: bs.pkg }; saveApps();
           var F = r.files || {};
-          apkSt(ic('check') + '<b>حزمة Google Play جاهزة · الإصدار ' + toAr(bs.vc) + '</b>' +
+          apkSt(ic('check') + '<b>حزمة Google Play جاهزة · الإصدار ' + toAr(bs.vc) + '</b>' + keyWarnHtml(app) +
             (F['app.aab'] ? '<a class="btn btn-accent btn-sm" href="' + esc(F['app.aab']) + '" target="_blank" rel="noopener">تحميل AAB للمتجر</a>' : '') +
             (F['app.apk'] ? ' <a class="btn btn-ghost btn-sm" href="' + esc(F['app.apk']) + '" target="_blank" rel="noopener">APK موقّع للتجربة</a>' : '') +
             '<div class="pl-up" style="margin-top:10px"><b>' + ic('send') + ' ارفعه إلى حسابك في Google Play</b><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="playPublishGo(\'internal\')">الاختبار الداخلي</button><button class="btn btn-ghost btn-sm" onclick="playPublishGo(\'production\')">الإنتاج</button><button class="btn btn-ghost btn-sm" onclick="openPlayLink()">' + ic('link') + 'ربط الحساب</button></div><div id="pl-pub" class="msub"></div></div>' +

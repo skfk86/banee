@@ -31,3 +31,28 @@ export const nowIso = () => new Date().toISOString();
 const mem = new Map();
 export function memGet(k) { const v = mem.get(k); if (!v) return null; if (v.exp < Date.now()) { mem.delete(k); return null; } return v.val; }
 export function memPut(k, val, ttlSec) { if (mem.size > 2000) mem.clear(); mem.set(k, { val, exp: Date.now() + ttlSec * 1000 }); }
+
+// تشفير الأسرار المحفوظة في D1 (مثل مفتاح حساب خدمة Play بتاع المستخدم) بـ AES-GCM.
+// المفتاح سرّ في Worker اسمه PLAY_ENC_KEY: ٣٢ بايت بصيغة base64 (مثلاً: openssl rand -base64 32).
+// بدون السر نحفظ كما كان (نص عادي) حتى ما يتعطل الربط، والقيم القديمة غير المشفّرة تُقرأ عادي.
+const b64d = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const b64e = (u) => { let s = ''; for (const b of u) s += String.fromCharCode(b); return btoa(s); };
+async function secretKey(env) {
+  const raw = String(env.PLAY_ENC_KEY || '').trim(); if (!raw) return null;
+  let bytes; try { bytes = b64d(raw); } catch (e) { return null; }
+  if (bytes.length !== 32) return null;
+  return crypto.subtle.importKey('raw', bytes, 'AES-GCM', false, ['encrypt', 'decrypt']);
+}
+export async function sealSecret(env, plain) {
+  const key = await secretKey(env); if (!key) return String(plain);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(String(plain))));
+  return 'enc1:' + b64e(iv) + ':' + b64e(ct);
+}
+export const isSealed = (v) => /^enc1:/.test(String(v || ''));
+export async function openSecret(env, stored) {
+  const v = String(stored || ''); if (!isSealed(v)) return v;
+  const key = await secretKey(env); if (!key) throw new Error('PLAY_ENC_KEY مفقود ولا يمكن فك المفتاح المحفوظ');
+  const [, iv, ct] = v.split(':');
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(iv) }, key, b64d(ct)));
+}

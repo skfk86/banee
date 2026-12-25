@@ -9,6 +9,7 @@ const err = (code, message, extra) => ({ ok: false, error: { code, message }, ..
 export async function ask(env, cfg, user, req, rawLen, t0) {
   const s = await loadState(env, cfg, user);
   if (s.blocked) return err('blocked', MSG.blocked);
+  if (user.anon && s.plan === 'free' && !(s.bonus > 0)) return err('anon', MSG.anon, { credits: creditsView(cfg, s) });
   const day = utcDay();
   if (await counter(env, 'day:' + day) >= cfg.DAILY_CAP_USD) return err('daily_cap', MSG.busyFree);
   const v = creditsView(cfg, s);

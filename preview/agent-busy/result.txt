@@ -9,5 +9,5 @@ PASS buttons back to normal after agent finishes :: اعتماد
 PASS catches label with no value
 PASS label with value not flagged
 PASS catches raw null
-FAIL catches element outside card edge
+PASS catches element outside card edge
 PASS no page errors

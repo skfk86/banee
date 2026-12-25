@@ -1594,10 +1594,20 @@
     .home-hero .credit-chip b, .home-hero .eng-chip b { color: #fff; }
     .home-hero .credit-chip .i { color: #FCD34D; }
     .home-hero .credit-chip.low { border-color: #FCD34D; background: rgba(252,211,77,.16); }
-    .hh-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
-    .hh-stats div { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); border-radius: 16px; padding: 10px 12px; min-width: 0; }
-    .hh-stats b { display: block; font-size: 21px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
-    .hh-stats span { font-size: 11.5px; color: rgba(255,255,255,.72); font-weight: 600; white-space: nowrap; }
+    /* بطاقة الرئيسية الهادية: سطر تحية واحد، عنوان، شريحتين (النقاط والمحرك)، وشريط أرقام واحد بدل ٣ مربعات */
+    .hh-team { display: inline-flex; align-items: center; gap: 5px; flex: none; white-space: nowrap; font-size: 11.5px; font-weight: 700; color: rgba(255,255,255,.82); padding: 4px 10px; border-radius: 100px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); }
+    .hh-team .i { width: 13px; height: 13px; color: #FCD34D; }
+    .home-hero .hh-greet { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    #s-build .home-hero h1 { font-size: 25px; margin: 12px 0 4px; }
+    .home-hero > p { font-size: 13.5px; line-height: 1.7; }
+    .hh-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 14px; }
+    .hh-chips::-webkit-scrollbar { display: none; }
+    .home-hero .credit-chip, .home-hero .eng-chip { flex: none; white-space: nowrap; height: 34px; }
+    .hh-stats { display: flex; align-items: stretch; margin-top: 14px; padding: 10px 4px; border-radius: 18px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); }
+    .hh-stats div { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 6px; padding: 0 6px; }
+    .hh-stats div + div { border-inline-start: 1px solid rgba(255,255,255,.16); }
+    .hh-stats b { font-size: 19px; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+    .hh-stats span { font-size: 12px; color: rgba(255,255,255,.74); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .hh-last { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 14px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 1px 2px rgba(14,21,37,.04), 0 10px 26px -16px rgba(14,21,37,.25); cursor: pointer; animation: v3In .5s .08s var(--ease-out) both; transition: transform .18s var(--ease-out); width: 100%; text-align: right; font: inherit; color: var(--text); }
     .hh-last:active { transform: scale(.985); }
     .hh-last[hidden] { display: none; }
@@ -1984,14 +1994,14 @@
         <div class="local-note" id="local-note" hidden><svg class="i i-sm"><use href="#i-info"/></svg><span>وضع تجريبي: الحساب والمشاريع محفوظة على هذا الجهاز فقط لأن Firebase غير متاح هنا.</span></div>
         <div class="page-head home-hero">
           <div class="hh-aurora" aria-hidden="true"></div>
-          <div class="hh-top"><span class="eyebrow"><svg class="i i-sm"><use href="#i-sparkles"/></svg>٤ وكلاء ذكاء اصطناعي</span><span class="hh-greet" id="hh-greet"></span></div>
+          <div class="hh-top"><span class="hh-greet" id="hh-greet"></span><span class="hh-team"><svg class="i i-sm"><use href="#i-sparkles"/></svg>فريق من ٤ وكلاء</span></div>
           <h1>ماذا تريد أن تبني اليوم؟</h1>
           <p>صف فكرتك بكلماتك، وسيخطط الفريق ويبني ويراجع تطبيقك كاملاً.</p>
           <div class="hh-chips">
             <button class="credit-chip" id="credit-chip" hidden onclick="openUpgrade()"><svg class="i i-sm"><use href="#i-zap"/></svg>رصيدك <b>٠</b> نقطة</button>
             <button class="eng-chip" id="eng-chip" hidden onclick="openEngine()" aria-label="محرّك الذكاء"></button>
           </div>
-          <div class="hh-stats"><div><b id="hh-apps">٠</b><span>تطبيقاتك</span></div><div><b id="hh-scr">٠</b><span>شاشة مبنية</span></div><div><b>٤</b><span>وكلاء يعملون</span></div></div>
+          <div class="hh-stats"><div><b id="hh-apps">٠</b><span>تطبيق</span></div><div><b id="hh-scr">٠</b><span>شاشة مبنية</span></div><div><b>٤</b><span>وكلاء</span></div></div>
         </div>
         <button class="hh-last" id="hh-last" hidden></button>
 
@@ -4241,7 +4251,8 @@ function proView(){
   var av = document.getElementById('pav');
   if (av && !av.querySelector('.av-crown')) av.insertAdjacentHTML('beforeend', '<span class="av-crown" aria-hidden="true"><svg class="i"><use href="#i-crown"/></svg></span>');
   var ht = document.querySelector('#s-build .hh-top');
-  if (ht && !document.getElementById('hh-sub')) ht.insertAdjacentHTML('beforeend', '<button class="hh-sub" id="hh-sub" onclick="openUpgrade()"><svg class="i i-sm"><use href="#i-crown"/></svg>مشترك</button>');
+  // شارة «مشترك» واحدة بس في البطاقة: هي شارة النقاط (credit-chip.pro)، فما نضيف واحدة تانية جنب التحية
+  var oldSub = document.getElementById('hh-sub'); if (oldSub) oldSub.remove(); void ht;
   var ki = document.getElementById('key-item');
   if (ki && !ki.querySelector('.sub-lock')) { var kl = ki.querySelector('.slbl'); if (kl) kl.insertAdjacentHTML('beforeend', '<span class="sub-lock"><svg class="i"><use href="#i-lock"/></svg>للمشتركين</span>'); }
   if (!card) return on;

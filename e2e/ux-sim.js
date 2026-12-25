@@ -191,6 +191,22 @@ function readyApp(status) {
     ['engines', () => openEngine()], ['referrals', () => openRef()], ['help', () => openModal('help-modal')], ['more', () => openModal('more-modal')], ['delete-account', () => deleteAccountAsk()]];
   for (const [name, fn] of modals) { await closeAll(p); await run(p, fn); await p.waitForTimeout(700); await shot(p, 'modal-' + name); }
   await closeAll(p);
+  // ٨ب) ضغط على الخوادم المجانية: كل المفاتيح وصلت حدها
+  const FREE = { plan: 'free', cycle: '', allowance: 250, used: 40, bonus: 0, remaining: 210, adsLeft: 10, adPoints: 15, refillAt: Date.now() + 2 * 3600e3, until: 0, renew: true };
+  await run(p, (F) => { SIM.credits = F; SIM.ask = 'free_day'; refreshCredits(true); goTo('build'); }, FREE); await p.waitForTimeout(800);
+  await run(p, () => { BUSY_AT = 0; askProxy('analyst', 'اختبار').catch(() => {}); }); await p.waitForTimeout(1500);
+  await shot(p, 'busy-day-free', 'كل المفاتيح المجانية وصلت حدها اليوم: مستخدم مجاني');
+  await run(p, () => busyGo('sub')); await p.waitForTimeout(700); await shot(p, 'busy-to-plans', 'ضغط «اشترك وابنِ بلا انتظار»');
+  await closeAll(p);
+  await run(p, () => { BUSY_AT = 0; busyNotice('now', Date.now() + 3 * 60000); }); await p.waitForTimeout(700);
+  await shot(p, 'busy-now-free', 'كل المحركات مزدحمة هذه اللحظة: مستخدم مجاني');
+  await closeAll(p);
+  await run(p, () => { SIM.credits = { plan: 'key', cycle: 'month', allowance: 750, used: 50, bonus: 0, remaining: 700, adsLeft: 0, adPoints: 15, refillAt: 0, until: 0, renew: true }; refreshCredits(true); });
+  await p.waitForTimeout(800); await run(p, () => { BUSY_AT = 0; busyNotice('day', Date.now() + 5 * 3600e3); }); await p.waitForTimeout(700);
+  await shot(p, 'busy-day-sub', 'كل المفاتيح وصلت حدها: مشترك بدون مفتاحه');
+  await run(p, () => busyGo('key')); await p.waitForTimeout(800); await shot(p, 'busy-to-key', 'ضغط «أضف مفتاحك الخاص»');
+  await closeAll(p);
+  await run(p, (F) => { SIM.credits = F; refreshCredits(true); }, FREE);
   // ٩) انقطاع الإنترنت أثناء الاستخدام
   await ctx.setOffline(true); await run(p, () => window.dispatchEvent(new Event('offline'))); await run(p, () => goTo('build')); await p.waitForTimeout(800);
   await shot(p, 'went-offline', 'الإنترنت قطع أثناء الاستخدام');

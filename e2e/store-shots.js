@@ -43,8 +43,8 @@ function clinicApp(status) {
 
 async function rawShots(b) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, locale: 'ar' });
-  await ctx.route(/workers\.dev\/providers/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(PROVIDERS) }));
   await ctx.route(/gstatic\.com\/firebasejs|\/vendor\/firebase\/|googleapis|google-analytics|googlesyndication|doubleclick|workers\.dev|script\.google\.com/, r => r.abort());
+  await ctx.route(/workers\.dev\/providers/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(PROVIDERS) }));
   await ctx.addInitScript(() => { localStorage.setItem('buser', JSON.stringify({ uid: 'shot', name: 'سارة', email: 'sara@banee.app' })); localStorage.setItem('bonb', '1'); localStorage.setItem('btheme', 'light'); });
   const p = await ctx.newPage();
   p.on('pageerror', e => errors.push(e.message));
@@ -99,7 +99,7 @@ const SLIDES = [
   ['4-chat', 'عدّل بالمحادثة', 'اطلب أي تغيير والمساعد ينفّذه'],
   ['5-editor', 'الكود كله ملكك', 'ملفات المشروع كاملة وتقدر تعدّلها'],
   ['6-play', 'انشر على Google Play', 'حزمة موقّعة ترفعها لحسابك بضغطة'],
-  ['7-engines', 'اختر محرّك الذكاء', 'محركات مجانية متعددة، وDeepSeek وClaude للمشتركين قريباً'],
+  ['7-engines', 'اختر محرّك الذكاء', 'محركات مجانية متعددة، وقريباً <bdi>DeepSeek</bdi> و <bdi>Claude</bdi> للمشتركين'],
   ['8-plans', 'ابنِ بلا حدود', 'اشترك لرصيد أكبر وجودة تصميم أعلى'],
 ];
 async function compose(b) {
@@ -116,7 +116,7 @@ async function compose(b) {
       .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 2px,transparent 2px);background-size:46px 46px}
       header{position:absolute;top:120px;left:80px;right:80px;text-align:center}
       .num{display:inline-block;font-size:30px;font-weight:700;letter-spacing:1px;padding:10px 26px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);margin-bottom:34px}
-      h1{font-size:92px;font-weight:800;line-height:1.25;text-shadow:0 6px 30px rgba(0,0,0,.35)}
+      h1{font-size:92px;font-weight:800;line-height:1.25;white-space:nowrap;text-shadow:0 6px 30px rgba(0,0,0,.35)}
       p{font-size:44px;font-weight:500;opacity:.85;margin-top:22px;line-height:1.5}
       .phone{position:absolute;left:50%;top:640px;width:760px;height:1645px;transform:translateX(-50%);border-radius:96px;padding:22px;background:linear-gradient(145deg,#2a3358,#0d1230);box-shadow:0 60px 120px rgba(0,0,0,.55),inset 0 0 0 3px rgba(255,255,255,.12)}
       .scr{width:100%;height:100%;border-radius:76px;overflow:hidden;background:#fff}
@@ -127,6 +127,7 @@ async function compose(b) {
       <div class="phone"><div class="notch"></div><div class="scr"><img src="${img}"></div></div>
     </body></html>`);
     await p.evaluate(() => document.fonts.ready);
+    await p.evaluate(() => { const h = document.querySelector('h1'); let f = 92; while (h.scrollWidth > 920 && f > 56) { f -= 2; h.style.fontSize = f + 'px'; } });
     await p.waitForTimeout(300);
     await p.screenshot({ path: path.join(OUT, (i + 1) + '.png') });
     console.log('slide', i + 1, title);

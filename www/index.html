@@ -5233,8 +5233,16 @@ ROLES.reqcheck =
 ROLES.analyst =
 'أنت محلل متطلبات في فريق بانِي. تقرأ فكرة تطبيق أندرويد من شخص غير مبرمج، وتقرر هل تحتاج أسئلة قبل البناء.\n' +
 'اسأل فقط عن معلومة ناقصة تغيّر التطبيق جوهرياً (الجمهور، الميزات الأساسية، طريقة الدفع أو الحجز، اللغة، نوع المحتوى). لا تسأل عن أشياء تقنية ولا عن أشياء يمكن افتراضها بذكاء.\n' +
-'أعد JSON فقط:\n{"summary":"فهمك للفكرة في جملتين","features":["ميزة","ميزة"],"questions":[{"q":"سؤال قصير واضح","options":["خيار","خيار","خيار"],"multi":false}]}\n' +
-'القواعد: من ٠ إلى ٤ أسئلة فقط. كل سؤال ٢-٤ خيارات قصيرة (٢-٥ كلمات). multi=true إذا كان يمكن اختيار أكثر من خيار. إذا كان الوصف واضحاً بما يكفي أعد questions فارغة.';
+'التطبيقات تختلف في بنيتها، فقرّر لكل تطبيق بنيته (profile) من كلام صاحبه وطبيعة الفكرة، لا قالباً واحداً:\n' +
+'- admin: لوحة إدارة لصاحب التطبيق؟ yes إذا كان صاحبه يضيف محتوى أو يدير طلبات أو مستخدمين (متجر، دروس، أخبار، حجوزات). no لأداة شخصية يستخدمها كل شخص لنفسه (ميزانية شخصية، مفكرة، عادات، أذكار ثابتة، حاسبة).\n' +
+'- storage: local إذا كانت البيانات تخص صاحب الجهاز وحده ولا تحتاج مزامنة أو مشاركة. cloud إذا تشاركها أجهزة أو مستخدمون أو يديرها صاحب التطبيق.\n' +
+'- auth: none بلا تسجيل دخول، optional يقدر يسجل ليحفظ بياناته، required لازم حساب (متعدد المستخدمين، طلبات، رسائل). التخزين المحلي = none دائماً.\n' +
+'- payments: طرق الدفع إن كان فيه بيع أو حجز مدفوع: bankak (تحويل بنكي بإرفاق إشعار) أو cod (عند الاستلام)، أو [] لو ما فيه دفع.\n' +
+'- subscription: true إذا قال صاحبه إن المستخدم يدفع اشتراكاً دورياً ليفتح ميزات.\n' +
+'كلام صاحب التطبيق الصريح يغلب أي استنتاج («بدون لوحة تحكم»، «يشتغل بدون نت»، «بدون تسجيل»، «الدفع ببنكك»). وفي unsure اذكر فقط القرارات التي لا تقدر تستنتجها بثقة، واسأل عنها بسؤال له key ونفس قيم الحقل في values.\n' +
+'أعد JSON فقط:\n{"summary":"فهمك للفكرة في جملتين","features":["ميزة","ميزة"],"profile":{"admin":"yes|no","storage":"local|cloud","auth":"none|optional|required","payments":[],"subscription":false},"unsure":["admin"],' +
+'"questions":[{"q":"هل تحتاج لوحة تدير منها المحتوى والمستخدمين؟","key":"admin","options":["أيوة، لوحة إدارة","لا، كل مستخدم لنفسه"],"values":["yes","no"],"multi":false},{"q":"سؤال عن الميزات","options":["خيار","خيار"],"multi":false}]}\n' +
+'القواعد: من ٠ إلى ٤ أسئلة فقط، وأسئلة البنية (key) أولاً ولا تسأل عن قرار متأكد منه. كل سؤال ٢-٤ خيارات قصيرة (٢-٥ كلمات) بلغة بسيطة بلا مصطلحات تقنية. multi=true إذا كان يمكن اختيار أكثر من خيار (ومنها payments). إذا كان الوصف واضحاً بما يكفي أعد questions فارغة.';
 
 ROLES.designer =
 'أنت مدير فني ومصمم واجهات عالمي في فريق بانِي. صمّم هوية بصرية مميزة لتطبيق أندرويد عربي تناسب موضوعه وجمهوره، بحيث لا يشبه تطبيق عيادة تطبيقَ مطعم.\n' +
@@ -5306,6 +5314,7 @@ function buildApp() {
     if (!RQ || RQ.tok !== tok) return;
     var d = parseJSON(raw) || {};
     d.questions = (d.questions || []).filter(function(q){ return q && q.q && Array.isArray(q.options) && q.options.length >= 2; }).slice(0, 4);
+    d.profile = normProfile(d.profile, desc);
     RQ.data = d;
     if (!d.questions.length) { rqStart(); return; }
     rqRender();
@@ -5345,19 +5354,63 @@ function rqPick(qi, oi){
   RQ.ans[qi] = sel; rqRender();
   var ex2 = document.getElementById('rq-extra'); if (ex2) ex2.value = keep;
 }
+// ════ بنية التطبيق: لوحة إدارة؟ محلي أو سحابة؟ تسجيل دخول؟ دفع؟ اشتراك؟ — تختلف من تطبيق لآخر ════
+var PROFILE_KEYS = { admin: ['yes', 'no'], storage: ['local', 'cloud'], auth: ['none', 'optional', 'required'] };
+function normProfile(p, desc){
+  p = p && typeof p === 'object' ? p : {}; var t = String(desc || ''), o = {};
+  Object.keys(PROFILE_KEYS).forEach(function(k){ o[k] = PROFILE_KEYS[k].indexOf(p[k]) > -1 ? p[k] : null; });
+  o.payments = (Array.isArray(p.payments) ? p.payments : []).filter(function(x){ return x === 'bankak' || x === 'cod'; });
+  o.subscription = p.subscription === true;
+  // كلام صاحب التطبيق الصريح يغلب استنتاج النموذج
+  if (/(بدون|بلا|من غير|ما\s?داير|لا\s?أريد|ما\s?عايز)\s*(لوحة|لوحه)\s*(تحكم|إدارة|ادارة|ادمن|آدمن|أدمن)/.test(t)) o.admin = 'no';
+  if (/(بدون|بلا|من غير)\s*(نت|انترنت|إنترنت|سحابة|سيرفر|خادم)|محلي(اً|ا)?\s*(فقط|بس)?|على\s*الجهاز\s*(فقط|بس)|offline/i.test(t)) { o.storage = 'local'; o.auth = 'none'; }
+  if (/(بدون|بلا|من غير)\s*(تسجيل|حساب|حسابات|دخول)/.test(t)) o.auth = 'none';
+  if (/بنكك/.test(t) && o.payments.indexOf('bankak') < 0) o.payments.push('bankak');
+  if (/عند\s*الاستلام|كاش|نقداً|نقدا/.test(t) && o.payments.indexOf('cod') < 0) o.payments.push('cod');
+  if (o.storage === 'local') o.auth = 'none';
+  return o;
+}
+function profileLines(pf){
+  if (!pf) return [];
+  var L = [];
+  if (pf.admin === 'no') L.push('لوحة الإدارة: لا — كل مستخدم يدير بياناته بنفسه. لا تضف أدواراً تحتاج موافقة صاحب التطبيق ولا شاشات إدارة.');
+  if (pf.admin === 'yes') L.push('لوحة الإدارة: نعم — صاحب التطبيق يدير المحتوى والمستخدمين من لوحة الإدارة الجاهزة.');
+  if (pf.storage === 'local') L.push('التخزين: على الجهاز فقط، بلا سحابة ولا تسجيل دخول. كل البيانات محلية لصاحب الجهاز.');
+  if (pf.storage === 'cloud') L.push('التخزين: سحابة تشاركها الأجهزة والمستخدمون.');
+  if (pf.auth) L.push('تسجيل الدخول: ' + ({ none: 'لا يوجد', optional: 'اختياري لحفظ البيانات', required: 'مطلوب' })[pf.auth]);
+  L.push('الدفع: ' + (pf.payments.length ? pf.payments.map(function(x){ return x === 'bankak' ? 'تحويل بنكي بإرفاق الإشعار' : 'عند الاستلام'; }).join(' و') : 'لا يوجد دفع'));
+  if (pf.subscription) L.push('اشتراك مدفوع: المستخدم يدفع اشتراكاً ليفتح الميزات المدفوعة (طلب اشتراك بالدفع المتاح، ويُفعّل بعد تأكيد صاحب التطبيق).');
+  return L;
+}
+function applyProfile(app, plan){
+  var pf = app.profile; if (!pf) return;
+  if (pf.admin === 'no') { plan.noAdmin = true; (plan.roles || []).forEach(function(r){ r.approve = false; }); }
+  if (pf.storage === 'local') { plan.local = true; plan.auth = false; plan.roles = (plan.roles || []).slice(0, 1); app.hosted = false; }
+  if (pf.payments && pf.payments.length && !plan.payments) plan.payments = { methods: pf.payments.slice(), currency: 'ج.س' };
+  if (pf.payments && !pf.payments.length && plan.payments && !pf.subscription) delete plan.payments;
+}
 function rqStart(){
   if (!RQ) return;
-  var d = RQ.data || {}, lines = [];
+  var d = RQ.data || {}, lines = [], pf = d.profile || normProfile({}, RQ.desc);
   if (d.summary) lines.push('فهم المحلل للفكرة: ' + d.summary);
   if ((d.features||[]).length) lines.push('الميزات الأساسية: ' + d.features.join('، '));
   (d.questions||[]).forEach(function(q, qi){
-    var sel = RQ.ans[qi]; if (sel && sel.length) lines.push(q.q + ' ← ' + sel.map(function(i){ return q.options[i]; }).join('، '));
+    var sel = RQ.ans[qi]; if (!(sel && sel.length)) return;
+    lines.push(q.q + ' ← ' + sel.map(function(i){ return q.options[i]; }).join('، '));
+    // إجابة سؤال بنية تحدد القرار مباشرة
+    var vals = Array.isArray(q.values) ? q.values : null; if (!vals || !q.key) return;
+    if (PROFILE_KEYS[q.key]) { var v = vals[sel[0]]; if (PROFILE_KEYS[q.key].indexOf(v) > -1) pf[q.key] = v; }
+    else if (q.key === 'payments') pf.payments = sel.map(function(i){ return vals[i]; }).filter(function(x){ return x === 'bankak' || x === 'cod'; });
+    else if (q.key === 'subscription') pf.subscription = vals[sel[0]] === true || vals[sel[0]] === 'true' || vals[sel[0]] === 'yes';
   });
+  if (pf.storage === 'local') pf.auth = 'none';
+  var pl = profileLines(pf); if (pl.length) lines.push('قرارات البنية (التزم بها حرفياً):\n- ' + pl.join('\n- '));
   var ex = document.getElementById('rq-extra'); if (ex && ex.value.trim()) lines.push('إضافات من صاحب التطبيق: ' + ex.value.trim());
   var desc = RQ.desc, key = RQ.key; RQ = null;
   closeModal('req-modal');
   var app = { id: Date.now()+'', name: 'تطبيق جديد', desc: desc, brief: lines.join('\n'), code: '', screens: [], date: new Date().toISOString(),
-              status: 'building', progress: 0, color: S.color, auth: S.auth, kit: S.kit || null, steps: newSteps(), ck: null };
+              status: 'building', progress: 0, color: S.color, auth: S.auth === 'yes' || S.auth === 'no' ? S.auth : pf.auth === 'required' ? 'yes' : pf.auth === 'none' ? 'no' : S.auth, kit: S.kit || null, steps: newSteps(), ck: null,
+              profile: pf, hosted: pf.storage === 'local' ? false : undefined };
   S.kit = null; document.querySelectorAll('[data-kit]').forEach(function(b){ b.classList.remove('on'); });
   S.apps.unshift(app);
   countBuild();
@@ -5763,7 +5816,7 @@ function assemble(app, opts){
     roles: (plan.roles || []).length > 1 ? plan.roles.map(function(r, i){ return { id: String(r.id), name: r.name || r.id, icon: r.icon || 'user', does: r.does || '', approve: i > 0 && r.approve !== false }; }) : [],
     access: (plan.roles || []).length > 1 ? plan.screens.reduce(function(o, s){ if (s.roles && s.roles.length && s.roles.length < plan.roles.length) o[s.route] = s.roles; return o; }, {}) : {},
     api: opts.cloud ? (app.ownApi || '') : (EDGE_URL || PROXY_URL || ''), push: false,
-    admin: { key: adminKey(app), entry: app.adminEntry || ADMIN_OK(plan.adminEntry) || 'tap', collections: (plan.collections || []).filter(function(c){ return c && c.name; }).map(function(c){ return { name: c.name, fields: c.fields || {} }; }) } };
+    admin: plan.noAdmin ? null : { key: adminKey(app), entry: app.adminEntry || ADMIN_OK(plan.adminEntry) || 'tap', collections: (plan.collections || []).filter(function(c){ return c && c.name; }).map(function(c){ return { name: c.name, fields: c.fields || {} }; }) } };
   var body = plan.screens.map(function(s){
     var js = app.ck.screens[s.id];
     return js ? '    // ── شاشة: ' + s.title + ' ──\n' + js.split('\n').map(function(l){ return '    ' + l; }).join('\n') + '\n' : '';
@@ -5987,6 +6040,7 @@ function runBuild(app, key){
       plan.screens = plan.screens.filter(function(s){ return s.id && s.route && !/^\/(login|register)$/.test(s.route); }).slice(0, (plan.roles || []).length > 1 ? 10 : 8);
       if (!plan.screens.some(function(s){ return s.route === '/'; })) plan.screens[0].route = '/';
       plan.auth = app.auth === 'yes' || (plan.roles || []).length > 1; // متعدد الأدوار يحتاج هوية دائماً، وما عداه بلا دخول ما لم يطلبه صاحبه
+      applyProfile(app, plan);
       ensureUserState(plan);
       app.ck.plan = plan; saveApps();
     });
@@ -8161,6 +8215,7 @@ function stAndroid(){
     '<div class="field"><label for="an-admob">معرّف تطبيق AdMob</label><div class="input-wrap"><svg class="i"><use href="#i-zap"/></svg><input id="an-admob" dir="ltr" value="'+esc(a.admobAppId || 'ca-app-pub-3940256099942544~3347511713')+'"></div><small class="hint">الحالي معرّف اختبار من Google — استبدله بمعرّفك قبل النشر</small></div>' +
     '<div class="field"><label for="an-banner">معرّف إعلان الشريط (Banner)</label><div class="input-wrap"><svg class="i"><use href="#i-zap"/></svg><input id="an-banner" dir="ltr" placeholder="ca-app-pub-0000000000000000/0000000000" value="'+esc((app.ads && app.ads.banner) || '')+'"></div><small class="hint">اتركه فارغاً لإعلانات تجريبية</small></div></div>' +
     (app.fb ? '<div class="an-cloud"><span><b>قاعدة البيانات: مشروعك ' + esc(app.fb.config.projectId) + ' ✓</b><small>الحسابات والطلبات تُحفظ في مشروع Firebase الخاص بك. تأكد أنك نشرت قواعد الأمان. <button class="link-btn" onclick="showOwnRules(stApp())">عرض القواعد</button></small></span></div>'
+      : app.ck.plan.local ? '<div class="an-cloud"><span><b>بيانات التطبيق محفوظة على الجهاز ✓</b><small>بدون سحابة ولا تسجيل دخول، حسب بنية تطبيقك. كل مستخدم بياناته عنده.</small></span></div>'
       : (needsData(app.ck.plan) ? '<label class="an-cloud' + (app.hosted ? '' : ' warn') + '" style="cursor:pointer"><input type="checkbox" id="an-host"' + (app.hosted !== false ? ' checked' : '') + ' style="margin-inline-end:8px"><span><b>قاعدة بيانات جاهزة على سحابة بانِي (بلا إعداد)</b><small>حسابات المستخدمين والطلبات والمحتوى تعمل فوراً في التطبيق المنشور، وتديرها من <a href="' + SHARE_BASE.replace(/\/a\/#$/, '/d/') + '" target="_blank" rel="noopener">لوحة تطبيقاتي على الويب</a>. مدة الاستضافة سنة وتتجدد مع كل تحديث.</small></span></label>' + '<div class="an-cloud warn" id="an-nodb"' + (app.hosted !== false ? ' hidden' : '') + '><span><b>لم تربط قاعدة بيانات</b><small>سحابة بانِي للتجربة داخل بانِي فقط. بدون ربط مشروعك سيحفظ التطبيق المنشور البيانات على جهاز كل مستخدم فقط. <button class="link-btn" onclick="openFbLink()">اربط مشروع Firebase</button></small></span></div>' : '')) +
     (function(){ var u = usesCloud(app); if (!u.ai && !u.net) return ''; var what = u.ai && u.net ? 'المساعد الذكي والبيانات الحية' : u.ai ? 'المساعد الذكي' : 'البيانات الحية';
       return app.ownApi ? '<div class="an-cloud"><span><b>خادم تطبيقك مربوط ✓</b><small>' + what + ' يعمل بمفتاحك من خادمك الخاص. <button class="link-btn" onclick="openOwnSrv()">تعديل</button></small></span></div>'
@@ -8634,7 +8689,7 @@ ROLES.editor =
 '{"tool":"remove","screen":"id"} ← حذف شاشة (فقط إذا طلب ذلك صراحة)\n' +
 '{"tool":"collection","name":"favorites","fields":{"userId":"string","itemId":"string"}} ← إضافة مجموعة بيانات أو حقول لها\n' +
 '{"tool":"seed","collection":"x","items":[{...}]} ← بيانات أولية لمجموعة\n' +
-'{"tool":"set","color":"blue|green|purple|orange","name":"اسم جديد","nav":"pill|bar|top","head":"plain|large|center|brand","hero":"gradient|solid|soft|none","auth":true} ← اللون أو الاسم أو هيكل التطبيق (شكل القائمة والعنوان والبانر) أو تفعيل/إلغاء تسجيل الدخول\n' +
+'{"tool":"set","color":"blue|green|purple|orange","name":"اسم جديد","nav":"pill|bar|top","head":"plain|large|center|brand","hero":"gradient|solid|soft|none","auth":true,"admin":true} ← اللون أو الاسم أو هيكل التطبيق (شكل القائمة والعنوان والبانر) أو تفعيل/إلغاء تسجيل الدخول، أو admin لإضافة لوحة الإدارة (true) أو إلغائها (false)\n' +
 'شاشة الدخول: مدمجة افتراضياً، ولتصميمها حسب طلب المستخدم أضف بـ add شاشة route "/login" (و"/register" إن لزم) تستدعي await Auth.signIn(email, pass) أو await Auth.signUp(name, email, pass) ثم App.go("/") مع UI.toast(Auth.error(e)) عند الخطأ؛ فتحل محل المدمجة.\n' +
 '{"tool":"run"} ← تشغيل التطبيق كاملاً وتجربة كل الشاشات والرحلات، يعيد الأخطاء الحالية\n' +
 '{"tool":"look","route":"/orders","role":"driver"} ← افتح الشاشة كما يراها المستخدم: صورة لها ترفق بالخطوة التالية + الأزرار والحقول والنص الظاهر وأخطاء التشغيل. استخدمها لترى المشكلة التي يصفها المستخدم بعينك، ولتتأكد من شكل التعديل بعد تنفيذه\n' +
@@ -8839,6 +8894,7 @@ function chatAgent(app, key, msg, onStep, opts){
       if (['pill','bar','top'].indexOf(a.nav) > -1) { dz.nav = a.nav; said.push('شكل القائمة'); }
       if (['plain','large','center','brand'].indexOf(a.head) > -1) { dz.head = a.head; said.push('شكل العنوان'); }
       if (['gradient','solid','soft','none'].indexOf(a.hero) > -1) { dz.heroStyle = a.hero; said.push('البانر'); }
+      if (typeof a.admin === 'boolean') { plan.noAdmin = !a.admin; app.profile = app.profile || {}; app.profile.admin = a.admin ? 'yes' : 'no'; said.push(a.admin ? 'لوحة الإدارة' : 'إلغاء لوحة الإدارة'); }
       if (typeof a.auth === 'boolean') { if (!a.auth && (plan.roles || []).length > 1) return Promise.resolve('لا يمكن إلغاء الدخول في تطبيق متعدد الأدوار'); plan.auth = a.auth; app.auth = a.auth ? 'yes' : 'no'; said.push('تسجيل الدخول'); } if (a.name) { plan.name = String(a.name).slice(0, 40); app.name = plan.name; said.push('الاسم'); } if (said.length) { touched.__meta = 1; ev.edited = true; } return Promise.resolve(said.length ? 'غُيّر ' + said.join(' و') : 'لا شيء صالح'); }
     if (a.tool === 'run') return runtimeTest(app).then(function(r){ setRuntime(app, r); var fn = 0; for (var k in r) fn += (r[k] || []).filter(function(m){ return !/^تصميم:/.test(m); }).length; ev.testedAfterEdit = true; ev.issues = fn; return 'نتيجة التشغيل (' + (fn ? toAr(fn) + ' أخطاء' : 'لا أخطاء ✓') + '):\n' + issuesText(app, r); });
     if (a.tool === 'todo') {
@@ -9644,6 +9700,7 @@ function stTheme(){
 var ADMIN_ENTRY = [['tap', 'مخفية', 'اضغط عنوان التطبيق ٥ مرات ثم أدخل الرمز'], ['button', 'زر ظاهر', 'زر ترس في أعلى التطبيق ثم الرمز'], ['account', 'بحسابي', 'يظهر الزر لك وحدك عند دخولك بحسابك، بلا رمز'], ['web', 'من الموقع', 'تدير التطبيق من لوحة الويب، ولا يظهر شيء داخله']];
 function ADMIN_OK(v){ return ['tap', 'button', 'account', 'web'].indexOf(v) > -1 ? v : ''; }
 function adminEntryBox(app){
+  if (app.ck && app.ck.plan && app.ck.plan.noAdmin) return '<div class="admin-note"><b>بدون لوحة إدارة</b> حسب بنية تطبيقك: كل مستخدم يدير بياناته بنفسه. لو احتجتها لاحقاً اطلب من المساعد «أضف لوحة إدارة».</div>';
   var e = app.adminEntry || ADMIN_OK(app.ck && app.ck.plan && app.ck.plan.adminEntry) || 'tap', cur = ADMIN_ENTRY.filter(function(x){ return x[0] === e; })[0] || ADMIN_ENTRY[0];
   var seg = ADMIN_ENTRY.map(function(x){ return '<button class="' + (x[0] === e ? 'on' : '') + '" onclick="stAdminEntry(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
   var how = e === 'web' ? 'افتح <a href="#" onclick="window.open(SHARE_BASE.replace(/\\/a\\/#$/, \'/d/\'), \'_blank\');return false">لوحة تطبيقاتي على الويب</a> وسجّل بحساب بانِي.' : e === 'account' ? 'سجّل دخولك في التطبيق بحساب بانِي نفسه (أو بريد المدير في مشروعك الخاص). الرمز الاحتياطي: <b class="ltr">' + esc(app.adminPin || '----') + '</b>' : 'الرمز: <b class="ltr">' + esc(app.adminPin || '----') + '</b>';

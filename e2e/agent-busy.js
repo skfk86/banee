@@ -94,6 +94,29 @@ const SCR = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
   ok('components: card actions never cover title', !cm.hit);
   ok('components: empty value shows —', cm.dash && cm.statDash);
   ok('components: nothing outside screen', !cm.out);
+  // بنية التطبيق تختلف: لوحة إدارة، محلي/سحابة، دخول، دفع
+  const pf = await p.evaluate(() => {
+    const a = normProfile({ admin: 'yes', storage: 'cloud', auth: 'required', payments: [] }, 'تطبيق ميزانية شخصية بدون لوحة تحكم ويشتغل بدون نت');
+    const b = normProfile({ admin: 'yes', storage: 'cloud', auth: 'required', payments: ['cod', 'paypal'] }, 'متجر عطور والدفع ببنكك');
+    const plan = { name: 'x', screens: [{ id: 'home', route: '/', title: 'الرئيسية', nav: true }], roles: [{ id: 'u', approve: true }, { id: 's', approve: true }], collections: [{ name: 'notes', fields: {} }], payments: { methods: ['cod'] } };
+    const app = { id: 'pf1', name: 'x', color: 'green', profile: a, ck: { plan, screens: { home: "App.screen({ id: 'home', route: '/', title: 'الرئيسية', render(){ return '<p>x</p>'; } });" } } };
+    applyProfile(app, plan);
+    const html = assemble(app, {});
+    // إجابة سؤال بنية في نافذة الأسئلة تغيّر القرار
+    RQ = { desc: 'تطبيق دروس', key: 'PROXY', ans: { 0: [0] }, data: { summary: 's', profile: normProfile({ admin: 'no', storage: 'cloud', auth: 'optional' }, 'تطبيق دروس'), questions: [{ q: 'لوحة إدارة؟', key: 'admin', options: ['أيوة', 'لا'], values: ['yes', 'no'] }] } };
+    const realRun = window.runBuild; let made = null; window.runBuild = (ap) => { made = ap; };
+    try { rqStart(); } catch (e) { return { err: e.message }; } window.runBuild = realRun;
+    if (made) { S.apps = S.apps.filter(x => x !== made); saveApps(); }
+    return { a, b, noAdmin: plan.noAdmin, local: plan.local, auth: plan.auth, roles: plan.roles.length, approve: plan.roles.every(r => !r.approve), hosted: app.hosted, metaAdmin: /"admin":null/.test(html), madeAdmin: made && made.profile.admin, brief: made && made.brief };
+  });
+  console.log('profile:', JSON.stringify(pf).slice(0, 600));
+  ok('explicit «بدون لوحة تحكم» wins', pf.a && pf.a.admin === 'no');
+  ok('explicit «بدون نت» → local, no sign-in', pf.a && pf.a.storage === 'local' && pf.a.auth === 'none');
+  ok('payments: only supported + «ببنكك» added', pf.b && JSON.stringify(pf.b.payments) === '["cod","bankak"]', pf.b && JSON.stringify(pf.b.payments));
+  ok('plan follows profile (no admin, local, no auth)', pf.noAdmin && pf.local && pf.auth === false && pf.roles === 1 && pf.approve && pf.hosted === false);
+  ok('built app has no admin panel', pf.metaAdmin);
+  ok('answer to architecture question sets decision', pf.madeAdmin === 'yes', String(pf.madeAdmin));
+  ok('brief carries architecture decisions for planner', /قرارات البنية/.test(pf.brief || '') && /لوحة الإدارة: نعم/.test(pf.brief || ''));
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   console.log(R.join('\n')); fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n'));
   await b.close(); process.exit(R.some(x => x.startsWith('FAIL')) ? 1 : 0);

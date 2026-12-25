@@ -711,6 +711,12 @@
     .pl-step ol { margin: 0 0 8px; padding-inline-start: 18px; font-size: 13px; color: var(--text2); line-height: 1.9; }
     .pl-step code { direction: ltr; unicode-bidi: embed; background: var(--surface2); padding: 1px 6px; border-radius: 6px; font-size: 12px; }
     /* نافذة ربط Google Play: كروت خطوات مرتبة، نص بيلف جوه الشاشة، واختيار ملف بتصميم التطبيق */
+    .vf-hero { text-align: center; padding: 6px 4px 12px; }
+    .vf-orb { width: 72px; height: 72px; margin: 4px auto 12px; border-radius: 24px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, #6366F1, #2C64DD); box-shadow: 0 14px 30px -12px #2C64DD; animation: busyPulse 2.4s ease-in-out infinite; }
+    .vf-orb .i { width: 32px; height: 32px; }
+    .vf-hero h3 { font-size: 19px; font-weight: 800; margin: 0 0 6px; } .vf-hero p { font-size: 13.5px; line-height: 1.9; color: var(--text2); margin: 0; overflow-wrap: anywhere; }
+    .vf-tip { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; margin: 4px 0 12px; border-radius: 12px; font-size: 12.5px; line-height: 1.7; color: var(--text2); background: var(--surface2); }
+    .vf-tip .i { width: 16px; height: 16px; flex: none; margin-top: 3px; color: var(--primary); }
     .srv-err { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; margin: 8px 0; border-radius: 14px; background: var(--error-soft, #FDECEC); border: 1px solid color-mix(in srgb, #C42D33 30%, transparent); text-align: start; }
     .srv-err .se-ic { flex: none; width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: #C42D33; }
     .srv-err .se-ic .i { width: 17px; height: 17px; }
@@ -2347,6 +2353,9 @@
     <button class="btn btn-ghost" style="margin-top:16px" onclick="closeModal('upg-modal')">إغلاق</button>
   </div>
 </div>
+
+<!-- VERIFY EMAIL MODAL -->
+<div class="modal-bg" id="verify-modal"><div class="modal-sheet"><div class="mhandle"></div><div id="verify-content"></div></div></div>
 
 <!-- REFERRAL MODAL -->
 <div class="modal-bg" id="ref-modal" onclick="if(event.target===this)closeModal('ref-modal')">
@@ -4044,6 +4053,7 @@ function doReg() {
   btn.disabled = true; btn.textContent = 'جارٍ الإنشاء...';
   if (CLOUD) {
     FB.a.createUserWithEmailAndPassword(FB.auth, em, pw).then(function(r){
+      try { FB.a.sendEmailVerification(r.user).catch(function(){}); VERIFY.sentAt = Date.now(); } catch(e){}
       return FB.a.updateProfile(r.user, { displayName: nm }).then(function(){
         return FB.f.setDoc(fdoc('users', r.user.uid), { name: nm, email: em, plan: 'free', createdAt: Date.now(), builds: { month: '', count: 0, total: 0 } }, { merge: true });
       });
@@ -4380,6 +4390,37 @@ var Billing = {
     window.open('https://play.google.com/store/account/subscriptions', '_blank');
   }
 };
+
+// ════ تأكيد البريد: حسابات البريد وكلمة السر ما بتاخد نقاط مجانية لحد ما يتأكد البريد (يمنع الإيميلات الوهمية) ════
+var VERIFY = { shown: false, sentAt: 0 };
+function verifyNotice(force){
+  if (!force && VERIFY.shown) return; VERIFY.shown = true;
+  var em = (FB && FB.auth && FB.auth.currentUser && FB.auth.currentUser.email) || (S.user && S.user.email) || '';
+  document.getElementById('verify-content').innerHTML =
+    '<div class="vf-hero"><div class="vf-orb">' + ic('mail') + '</div><h3>أكّد بريدك عشان تبدأ</h3>' +
+    '<p>رسلنا رابط تأكيد إلى <bdi dir="ltr"><b>' + esc(em) + '</b></bdi>. افتح الرابط، وبعدها ارجع واضغط «أكّدت بريدي». بتلقى نقاطك المجانية طوالي.</p></div>' +
+    '<div class="vf-tip">' + ic('info') + '<span>ما لقيت الرسالة؟ شوف مجلد <b>Spam</b> أو «الرسائل غير المرغوب فيها». أو ادخل بحساب Google وما بتحتاج تأكيد.</span></div>' +
+    '<button class="btn btn-primary btn-lg" id="vf-check" onclick="verifyCheck()">' + ic('check') + 'أكّدت بريدي</button>' +
+    '<button class="btn btn-ghost" id="vf-resend" style="margin-top:8px" onclick="verifyResend()">' + ic('send') + 'إعادة إرسال الرابط</button>' +
+    '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'verify-modal\')">لاحقاً</button>';
+  openModal('verify-modal');
+}
+function verifyResend(){
+  var b = document.getElementById('vf-resend'), wait = 60000 - (Date.now() - VERIFY.sentAt);
+  if (wait > 0) { toast('تقدر تعيد الإرسال بعد ' + toAr(Math.ceil(wait / 1000)) + ' ثانية', 'err'); return; }
+  if (!FB || !FB.auth.currentUser) return;
+  b.disabled = true;
+  FB.a.sendEmailVerification(FB.auth.currentUser).then(function(){ VERIFY.sentAt = Date.now(); toast('رسلنا الرابط من جديد، شوف بريدك', 'suc'); },
+    function(e){ toast(/too-many/.test(String(e && e.code)) ? 'طلبات كتير، جرّب بعد شوية' : 'تعذّر إرسال الرابط، حاول مرة تانية', 'err'); }).then(function(){ b.disabled = false; });
+}
+function verifyCheck(){
+  var b = document.getElementById('vf-check'); if (!FB || !FB.auth.currentUser) return;
+  b.disabled = true; b.innerHTML = '<span class="spin-s"></span>يتحقق…';
+  FB.auth.currentUser.reload().then(function(){
+    if (!FB.auth.currentUser.emailVerified) { toast('لسه ما اتأكد. افتح الرابط في بريدك أولاً', 'err'); return; }
+    return FB.auth.currentUser.getIdToken(true).then(function(){ closeModal('verify-modal'); toast('تم تأكيد بريدك، نقاطك المجانية جاهزة 🎉', 'suc'); return refreshCredits(true); });
+  }).catch(function(){ toast('تعذّر التحقق، حاول مرة تانية', 'err'); }).then(function(){ b.disabled = false; b.innerHTML = ic('check') + 'أكّدت بريدي'; });
+}
 
 // ════ الدعوات بالنقاط ════
 // النقاط لصاحب الدعوة فقط لما صديقه يشترك اشتراكاً مدفوعاً (لا مقابل تنزيل أو تقييم)، والخادم يتأكد من Google Play بعد مدة التأكيد
@@ -5460,8 +5501,9 @@ function askProxy(role, input, json, level){
         if (c === 'busy') throw { retry: true, swap: true, code: r.error.status || 503, msg: r.error.message };
         if (c === 'gemini' && /think/i.test(r.error.message || '') && !THINK_OFF) { THINK_OFF = true; throw { retry: true, msg: r.error.message }; }
         if (c === 'timeout' || c === 'server') throw { retry: true, msg: r.error.message };
-        if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, wait: S.credits && S.credits.plan === 'free' && S.credits.refillAt ? S.credits.refillAt + 60000 : 0, short: 'رصيدك المجاني خلص', text: 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
+        if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, wait: S.credits && S.credits.plan === 'free' && S.credits.refillAt ? S.credits.refillAt + 60000 : 0, short: 'رصيدك المجاني خلص', text: (S.credits && S.credits.shared ? 'الرصيد المجاني واحد لكل جوال، وحساباتك على الجوال ده استعملته. ' : '') + 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
         if (c === 'free_ended') { setTimeout(openUpgrade, 400); throw { fatal: true, text: r.error.message }; }
+        if (c === 'verify_email') { setTimeout(function(){ verifyNotice(true); }, 300); throw { fatal: true, short: 'أكّد بريدك', text: r.error.message }; }
         if (c === 'free_day') { var fw = r.error.retryAt ? r.error.retryAt + 60000 : Date.now() + 30 * 60000; try { busyNotice('day', fw); } catch(e){} throw { fatal: true, wait: fw, text: 'كل المحركات المجانية خلصت حصتها لليوم' }; }
         throw { fatal: true, text: (r.error && r.error.message) || 'تعذّر الطلب' };
       }
@@ -6688,6 +6730,15 @@ function engNote(r){
     engLoad(true);
   }
 }
+// بصمة الجوال: معرّف أندرويد الثابت لتطبيق بانِي (ما بيتغيّر بتبديل الحساب ولا بإعادة التثبيت)، وإلا معرّف محفوظ في الجهاز
+var DEVK = '';
+function devKeyLoad(){
+  try { var D = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Device;
+    if (D && D.getId) return D.getId().then(function(r){ var id = String((r && (r.identifier || r.uuid)) || '').replace(/[^\w-]/g, ''); if (id.length >= 8) DEVK = 'a-' + id.slice(0, 64); }).catch(function(){});
+  } catch(e){}
+  return Promise.resolve();
+}
+devKeyLoad();
 // طلبات سريعة (رصيد، دعوات، حالة ربط...): لو الشبكة علّقت نرجع خطأ بعد ثواني بدل تحميل بلا نهاية
 var QUICK_OPS = { balance: 1, refInfo: 1, refClaim: 1, playStatus: 1, playUnlink: 1, apkStatus: 1, apkKeybox: 1, clientErr: 1, cloudBuildGet: 1 };
 function withTimeout(pr, ms){ return new Promise(function(res, rej){ var t = setTimeout(function(){ var e = new Error('timeout'); e.name = 'TimeoutError'; rej(e); }, ms); pr.then(function(v){ clearTimeout(t); res(v); }, function(e){ clearTimeout(t); rej(e); }); }); }
@@ -6696,6 +6747,7 @@ function proxyCall(body){
   return withTimeout(FB.auth.currentUser.getIdToken(), 20000).then(function(tok){
     body.idToken = tok;
     devSeen(FB.auth.currentUser.uid);
+    if (!body.device) body.device = DEVK || devId();
     body.planToken = (S.profile && S.profile.planToken) || '';
     body.planClaim = (S.profile && S.profile.planSource === 'google_play' && S.profile.planProduct) || '';
     var edge = !!EDGE_URL, payload = JSON.stringify(body); // بلا content-type: طلب بسيط بلا preflight، مثل Apps Script
@@ -6766,6 +6818,7 @@ function setCredits(c){
   try { planClaimSync(c.plan); } catch(e){}
   try { keyItemSync(); } catch(e){}
   try { planMismatch(c); } catch(e){}
+  try { if (c.needVerify) verifyNotice(false); } catch(e){}
   try { if (!wasSub && paidUser()) cloudPull(); syncPillRender(); } catch(e){}
   var el = document.getElementById('credit-chip');
   if (el) { el.hidden = false; var pro = paidUser();

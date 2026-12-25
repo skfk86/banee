@@ -20,7 +20,7 @@ export function normEmail(e) {
   if (d === 'gmail.com' || d === 'googlemail.com') { u = u.replace(/\./g, ''); d = 'gmail.com'; }
   return u + '@' + d;
 }
-const devHash = async (env, raw) => /^[\w-]{8,80}$/.test(String(raw || '')) ? (await sha256hex('dev|' + raw + '|' + (env.AK_SALT || 'banee'))).slice(0, 32) : '';
+export const devHash = async (env, raw) => /^[\w-]{8,80}$/.test(String(raw || '')) ? (await sha256hex('dev|' + raw + '|' + (env.AK_SALT || 'banee'))).slice(0, 32) : '';
 const mask = e => { const [u, d] = String(e || '').split('@'); return u && d ? u.slice(0, 2) + '•••@' + d : ''; };
 
 async function codeFor(env, uid) {

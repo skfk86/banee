@@ -11,6 +11,7 @@ export async function ask(env, cfg, user, req, rawLen, t0) {
   const s = await loadState(env, cfg, user);
   if (s.blocked) return err('blocked', MSG.blocked);
   if (user.anon && s.plan === 'free' && !(s.bonus > 0)) return err('anon', MSG.anon, { credits: creditsView(cfg, s) });
+  if (s.needVerify && !(s.bonus > 0)) return err('verify_email', MSG.verifyEmail, { credits: creditsView(cfg, s) });
   const day = utcDay();
   if (await counter(env, 'day:' + day) >= cfg.DAILY_CAP_USD) return err('daily_cap', MSG.busyFree);
   // المشتركين مع DeepSeek: مسار خاص، وما بيقيف حتى لو نقاطهم خلصت (بيكمّلوا بالمجاني)

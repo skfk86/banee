@@ -11,7 +11,7 @@ export function startMock(port) {
       if (req.url.startsWith('/v1/accounts:lookup')) {
         const t = (JSON.parse(body || '{}').idToken || '');
         const m = /^tok-([a-z0-9]+)-/.exec(t);
-        return m ? send(200, { users: [/^anon/.test(m[1]) ? { localId: m[1] } : { localId: m[1], email: m[1] + '@test.dev' }] }) : send(400, { error: { message: 'INVALID_ID_TOKEN' } });
+        return m ? send(200, { users: [/^anon/.test(m[1]) ? { localId: m[1] } : /^unv/.test(m[1]) ? { localId: m[1], email: m[1] + '@test.dev', emailVerified: false, providerUserInfo: [{ providerId: 'password' }] } : { localId: m[1], email: m[1] + '@test.dev' }] }) : send(400, { error: { message: 'INVALID_ID_TOKEN' } });
       }
       if (req.url.startsWith('/token')) return send(200, { access_token: 'sa-test-token', expires_in: 3600 });
       // Google Play: الاشتراكات حسب الرمز (state.subs[token] = كائن subscriptionsv2)

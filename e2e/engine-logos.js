@@ -1,0 +1,48 @@
+// معاينة شعارات المزودين في شاشة المحركات: غير مشترك (فاتح/داكن) ومشترك بمحرك DeepSeek (فاتح/داكن)
+const { chromium } = require('playwright');
+const fs = require('fs'), path = require('path');
+const SRC = path.resolve('www/sim.html'), OUT = 'preview/engine-logos';
+fs.mkdirSync(OUT, { recursive: true });
+const errors = [];
+const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : null, providers: [
+  { id: 'gemini', name: 'Gemini Flash', by: 'Google', color: '#4285F4', tags: ['best'], vision: true, limits: { day: 'حصة يومية كبيرة' }, state: 'ok' },
+  { id: 'groq', name: 'Groq', by: 'سرعة عالية', color: '#F55036', tags: ['fast'], limits: { day: 'حدود بالدقيقة' }, state: 'ok' },
+  { id: 'openrouter', name: 'OpenRouter', by: 'نماذج مجانية متعددة', color: '#6467F2', limits: { day: 'حصة يومية' }, state: 'busy' },
+  { id: 'gemma', name: 'Gemma', by: 'نموذج Google المفتوح', color: '#1A73E8', tags: ['big'], limits: { day: 'حصة كبيرة' }, state: 'ok' },
+  { id: 'workersai', name: 'Workers AI', by: 'Cloudflare', color: '#F38020', limits: { day: 'حصة يومية' }, state: 'ok' } ] });
+(async () => {
+  const b = await chromium.launch();
+  for (const paid of [false, true]) {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'ar' });
+    await ctx.route(/gstatic\.com\/firebasejs|\/vendor\/firebase\/|googleapis|google-analytics|googlesyndication|doubleclick|workers\.dev|script\.google\.com/, r => r.abort());
+    await ctx.route(/workers\.dev\/providers/, r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(P(paid)) }));
+    await ctx.addInitScript(() => { localStorage.setItem('buser', JSON.stringify({ uid: 'shot', name: 'سارة', email: 'sara@banee.app' })); localStorage.setItem('bonb', '1'); localStorage.setItem('btheme', 'light'); });
+    const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
+    await p.goto('file://' + SRC); await p.waitForTimeout(2500);
+    const run = (fn, arg) => p.evaluate(fn, arg).catch(e => console.log('تعذّر:', e.message.split('\n')[0]));
+    await run((paid) => {
+      window.SIM = { credits: { plan: paid ? 'pro' : 'free', cycle: 'month', allowance: 6300, used: 300, bonus: 0, remaining: 6000, adsLeft: 0, adPoints: 15, refillAt: 0, until: Date.now() + 20 * 864e5, renew: true, at: Date.now() } };
+      PROXY_URL = 'https://sim.invalid/exec'; window.proxyMode = () => true;
+      window.proxyCall = () => Promise.resolve({ ok: true, credits: Object.assign({}, SIM.credits, { at: Date.now() }) });
+      try { applyTheme('light'); } catch (e) {} refreshCredits(true);
+    }, paid);
+    await p.waitForTimeout(800);
+    await run(() => { goTo('prof'); openEngine(); }); await p.waitForTimeout(1800);
+    const tag = paid ? 'sub' : 'free';
+    for (const th of ['light', 'dark']) {
+      await run(t => applyTheme(t), th); await p.waitForTimeout(500);
+      await run(() => { const s = document.querySelector('.modal-bg.on .modal-sheet'); if (s) s.scrollTop = 0; });
+      await p.screenshot({ path: path.join(OUT, tag + '-' + th + '-1.png') });
+      await run(() => { const c = document.querySelectorAll('#eng-list .eng-card'); const l = c[c.length - 1]; if (l) l.scrollIntoView({ block: 'end' }); });
+      await p.waitForTimeout(400);
+      await p.screenshot({ path: path.join(OUT, tag + '-' + th + '-2.png') });
+      console.log('shot', tag, th);
+    }
+    const n = await p.evaluate(() => [...document.querySelectorAll('#eng-list .lg use')].map(u => u.getAttribute('href')).join(','));
+    console.log('logos', tag, n);
+    await ctx.close();
+  }
+  await b.close();
+  fs.writeFileSync(path.join(OUT, 'errors.txt'), errors.join('\n') || 'none');
+  console.log('page errors:', errors.length);
+})();

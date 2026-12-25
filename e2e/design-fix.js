@@ -38,7 +38,7 @@ const REP = `App.screen({ id: 'rep', route: '/rep', title: 'التقارير', i
     const nav = [...document.querySelectorAll('.nav-item > span')], over = (a, b) => { const x = a.getBoundingClientRect(), y = b.getBoundingClientRect(); return Math.min(x.right, y.right) - Math.max(x.left, y.left) > 2 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 2; };
     const cs = getComputedStyle(t), fs = parseFloat(getComputedStyle(add).fontSize);
     return { titleCut: t.scrollWidth > t.clientWidth + 2 && cs.textOverflow === 'ellipsis', titleFont: parseFloat(cs.fontSize), icoW: bs.map(b => Math.round(b.getBoundingClientRect().width)), icoOnly: bs.every(b => b.classList.contains('ico-only')),
-      hit: bs.some(b => over(b, h3)), addH: Math.round(add.getBoundingClientRect().height), addLines: Math.round((add.getBoundingClientRect().height - 4) / (fs * 1.5)),
+      hit: bs.some(b => over(b, h3)), addW: Math.round(document.querySelector('.head .btn').getBoundingClientRect().width), headP: Math.round(document.querySelector('.head p').getBoundingClientRect().width), addH: Math.round(add.getBoundingClientRect().height), addLines: Math.round((add.getBoundingClientRect().height - 4) / (fs * 1.5)),
       navWrap: nav.map(s => Math.round(s.getBoundingClientRect().height)), navFs: nav.map(s => getComputedStyle(s).fontSize),
       banner: (() => { const bn = document.querySelector('.pv-banner'), r = bn.getBoundingClientRect(); return { h: Math.round(r.height), w: Math.round(r.width) }; })() };
   });
@@ -48,6 +48,7 @@ const REP = `App.screen({ id: 'rep', route: '/rep', title: 'التقارير', i
   ok('icon-only buttons marked', m.icoOnly);
   ok('icon buttons 40px', m.icoW.every(w => w <= 41), m.icoW.join(','));
   ok('icon buttons do not cover title', !m.hit);
+  ok('row button not stretched', m.addW <= 200 && m.headP >= 120, 'btn=' + m.addW + ' text=' + m.headP);
   ok('«إضافة مصروف» one line', m.addH <= 50, 'h=' + m.addH);
   ok('nav labels one line', m.navWrap.every(h => h <= 20), m.navWrap.join(','));
   ok('banner small one line', m.banner.h <= 22, JSON.stringify(m.banner));
@@ -91,13 +92,13 @@ const REP = `App.screen({ id: 'rep', route: '/rep', title: 'التقارير', i
     const dt = new DataTransfer(); dt.items.add(file); inp.files = dt.files; inp.onchange();
     await new Promise(r => setTimeout(r, 1500));
     const app = stApp(), im = logoImg(app);
-    const ic = drawIcon(app, 64), px = ic.getContext('2d').getImageData(32, 32, 1, 1).data;
+    const ic = drawIcon(app, 64), px = ic.getContext('2d').getImageData(32, 14, 1, 1).data;
     const bg = drawIcon(app, 64, 'bg').getContext('2d').getImageData(2, 2, 1, 1).data;
     return { saved: logoOk(app.logo), kb: Math.round(app.logo.length / 1024), loaded: !!im, center: [px[0], px[1], px[2]].join(','), bg: [bg[0], bg[1], bg[2]].join(','), btns: document.getElementById('an-logo-act').textContent };
   });
   console.log('logo:', JSON.stringify(logo));
   ok('logo saved and small', logo.saved && logo.kb < 400, logo.kb + 'KB');
-  ok('icon uses picked logo', logo.loaded && /^(2[0-9]|[0-9]),/.test(logo.center), logo.center);
+  ok('icon uses picked logo', logo.loaded && /^([0-9]|[1-4][0-9]),([6-9][0-9]|1[0-2][0-9]),/.test(logo.center), logo.center);
   ok('adaptive background from logo edge', /^2[2-5]\d,/.test(logo.bg), logo.bg);
   ok('change/reset buttons shown', /تغيير الشعار/.test(logo.btns) && /التلقائي/.test(logo.btns), logo.btns);
   await p.waitForTimeout(400);

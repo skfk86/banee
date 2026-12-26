@@ -116,6 +116,14 @@ const HOME = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ic
     return { calls: calls.length, rejected: r.log.some(h => /مرفوض/.test(h.call)), reply: r.reply };
   });
   ok('«I will…» with no change is sent back to actually do it', pr.rejected && pr.calls >= 2 && !/سأقوم/.test(pr.reply), JSON.stringify(pr));
+  // ملخص بالأرقام يقرأ مجموعة (عدد المدن) ما يتحسب «بيانات ناقصة»، وقائمة فعلية ما فيها ولا اسم تتحسب
+  const ss = await p.evaluate(() => {
+    const app = { ck: { plan: { screens: [{ id: 'home', route: '/' }], seed: { favoriteCities: [{ name: 'الرياض' }, { name: 'جدة' }, { name: 'الخرطوم' }] } }, screens: { home: "const c = await Data.favoriteCities.list();" } } };
+    const sum = document.createElement('div'); sum.innerHTML = '<div class="stat"><b>3</b><span>مدن محفوظة</span></div>';
+    const lst = document.createElement('div'); lst.innerHTML = '<div class="item">—</div><div class="item">—</div><div class="item">—</div>';
+    return { sum: seedShown(app, app.ck.plan.screens[0], sum), lst: seedShown(app, app.ck.plan.screens[0], lst), w: rtScore(['بيانات ناقصة: x']) };
+  });
+  ok('summary counts are not «missing data»; empty list still is; advisory weight', !ss.sum.length && ss.lst.length === 1 && ss.w === 1, JSON.stringify(ss));
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n') + '\n');
   console.log(R.join('\n'));

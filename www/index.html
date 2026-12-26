@@ -7501,6 +7501,7 @@ function seedShown(app, s, el){
   if (/:\w/.test(s.route || '')) return [];
   var sd = mergedSeed(app), code = app.ck.screens[s.id] || '', vis = (el.innerText || '').replace(/\s+/g, ' '), out = [];
   if (/UI\.chart|<canvas|new Chart\(/.test(code) && !el.querySelector('.item, .x-card, .list > *')) return out; // شاشة رسوم: الأسماء جوه الرسم مش نص ظاهر
+  if (el.querySelectorAll('.item, .x-card, .list > *, li, .card').length < 3) return out; // ملخص بالأرقام (عدد المدن، عدد التنبيهات) مش قائمة
   Object.keys(sd).forEach(function(c){
     if (out.length >= 2) return;
     var items = (sd[c] || []).filter(function(x){ return x && typeof x === 'object'; }); if (items.length < 2) return;
@@ -7740,7 +7741,8 @@ function runtimeIssues(res){ var n = 0; for (var k in res) n += res[k].length; r
 // إصلاح موجّه بالأخطاء الحية
 // ════ حماية من التراجع: لا يُقبل أي تعديل آلي يجعل التطبيق أسوأ مما كان ════
 function codeHash(app){ var s = JSON.stringify(app.ck.screens || {}) + JSON.stringify((app.ck.plan && app.ck.plan.collections) || []) + JSON.stringify((app.ck.plan && app.ck.plan.screens || []).map(function(x){ return x.id + x.route; })); var x = 5381; for (var i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) >>> 0; return x.toString(36); }
-function rtScore(list){ var sc = 0; (list || []).forEach(function(m){ sc += /^رحلة/.test(m) ? 30 : /لم تُعرض|رمت خطأ|فارغة تماماً|عالقة/.test(m) ? 100 : /^تصميم:/.test(m) ? 1 : 10; }); return sc; }
+// «بيانات ناقصة» تنبيه للفحص بس، وزنه زي التصميم: كان بيخلي الحارس يرفض أي تعديل على لوحة فيها ملخصات بالأرقام
+function rtScore(list){ var sc = 0; (list || []).forEach(function(m){ sc += /^رحلة/.test(m) ? 30 : /لم تُعرض|رمت خطأ|فارغة تماماً|عالقة/.test(m) ? 100 : /^(تصميم|بيانات ناقصة):/.test(m) ? 1 : 10; }); return sc; }
 function scrScore(plan, screens, res, id){ var s = plan.screens.filter(function(x){ return x.id === id; })[0]; if (!s) return 0; return rtScore(res && res[id]) + 10 * checkScreen(screens[id] || '', s, plan).length; }
 function setRuntime(app, res, hash){ app.ck.runtime = res; app.ck.rtHash = hash || codeHash(app); }
 function baseline(app){
@@ -9007,6 +9009,8 @@ function chatAgent(app, key, msg, onStep, opts){
       if (onStep) onStep(n, a);
       if (a.tool === 'done' || !a.tool) {
         var anyEdit = Object.keys(touched).length > 0, rtxt = String(a.reply || a.think || '');
+        // ما عدّل وما كتب رد: يا يشرح وين الموجود، يا ينفّذ (بدل «لم أجد ما يحتاج تعديلاً» لطلب واضح)
+        if (!opts.plan && !anyEdit && !rtxt.trim() && !(ev.emptyBounces) && n < MAX - 1) { ev.emptyBounces = 1; hist.push({ call: 'done (فاضي)', obs: '⚠ أنهيت بلا رد وبلا تعديل. إن كان المطلوب موجوداً بالفعل فتحقق بـ look واذكر للمستخدم أين يجده بالضبط وما فيه، وإلا فنفّذه الآن.' }); return loop(); }
         // وعد بلا تنفيذ: النموذج الضعيف بيكتب «سأقوم بإعادة تصميم…» وينهي وما غيّر حاجة. نرجّعه ينفّذ
         if (!opts.plan && !anyEdit && (ev.promiseBounces || 0) < 2 && n < MAX - 1 && !/[؟?]\s*$/.test(String(msg).split('\n')[0]) && /(^|[\n.،:]\s*)(سأ|سوف|سنقوم|سنضيف|سنعيد|سنستخدم)/.test(rtxt)) {
           ev.promiseBounces = (ev.promiseBounces || 0) + 1;

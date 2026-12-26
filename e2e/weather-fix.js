@@ -98,6 +98,15 @@ const HOME = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ic
     return { ran, last: app.chat[app.chat.length - 1].text, same: verNo(app) === v0, busy: ST.busy };
   });
   ok('unclear target: asks first, changes nothing', !ak.ran && /تقصد/.test(ak.last) && ak.same && !ak.busy, JSON.stringify(ak));
+  // شريط علوي فاتح ونص أبيض كتبه النموذج: لازم يقلب داكن ويتقري
+  const hf = await p.evaluate(async () => {
+    const app = JSON.parse(JSON.stringify(stApp())); app.id = 'wx2'; app.ck.design = Object.assign({}, app.ck.design || normalizeDesign({}, 'orange'), { heroStyle: 'soft' });
+    app.ck.screens.home = "App.screen({ id: 'home', route: '/', title: 'الرئيسية', icon: 'home', nav: true, render() { return `<div class=\"hero\"><h2 style=\"color:#fff\">تابع حالة الطقس في مدنك</h2><p style=\"color:white\">وصف</p></div>`; } });";
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-10000px;top:0;width:360px;height:780px;border:0'; document.body.appendChild(f);
+    f.srcdoc = assemble(app, {}); await new Promise(r => f.onload = r); await new Promise(r => setTimeout(r, 1500));
+    const d = f.contentDocument, h = d.querySelector('.hero h2'), pp = d.querySelector('.hero p'); const out = { h: h && getComputedStyle(h).color, p: pp && getComputedStyle(pp).color, notes: designAudit(f.contentWindow, d, d.querySelector('.screen') || d.body).filter(n => /تباين/.test(n)) }; f.remove(); return out;
+  });
+  ok('light hero turns white text dark (readable)', hf.h && !/255, 255, 255/.test(hf.h) && !/255, 255, 255/.test(hf.p) && !hf.notes.length, JSON.stringify(hf));
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n') + '\n');
   console.log(R.join('\n'));

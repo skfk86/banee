@@ -1470,6 +1470,8 @@
       background: var(--ink); color: #fff; padding: 11px 16px; border-radius: 12px; font-size: 14px; font-weight: 500; box-shadow: var(--shadow-lg);
       opacity: 0; transition: all .25s; z-index: 9999; pointer-events: none; }
     .toast .i { width: 18px; height: 18px; }
+    .toast.file-saved { pointer-events: auto; }
+    .toast .link-btn { color: #8FD3FF; font-weight: 700; background: none; border: 0; padding: 4px 6px; font: inherit; cursor: pointer; white-space: nowrap; }
     .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
     /* فوق النوافذ السفلية والاستوديو: الرسالة في الأعلى حتى لا تغطي الزر الأساسي */
     .toast.top, body:has(.modal-bg.on) .toast, body.in-studio .toast { top: calc(14px + env(safe-area-inset-top, 0px)); bottom: auto; transform: translateX(-50%) translateY(-16px); }
@@ -2185,9 +2187,9 @@
             <span class="slbl">ادعُ أصدقاءك واكسب نقاط<small id="ref-sub">٢٬٠٠٠ نقطة لكل صديق يشترك</small></span>
             <svg class="i"><use href="#i-chev"/></svg>
           </button>
-          <button class="sitem" onclick="window.open(SHARE_BASE.replace(/\/a\/#$/, '/d/'), '_blank')">
+          <button class="sitem" id="web-dash" hidden onclick="window.open(SHARE_BASE.replace(/\/a\/#$/, '/d/'), '_blank')">
             <span class="sico b"><svg class="i"><use href="#i-database"/></svg></span>
-            <span class="slbl">لوحة تطبيقاتي على الويب<small>بيانات تطبيقاتك المنشورة ومستخدموها وإشعاراتها</small></span>
+            <span class="slbl">لوحة تطبيقاتي على الويب<small id="web-dash-sub">بيانات تطبيقاتك المستضافة على سحابة بانِي حتى انتهاء استضافتها</small></span>
             <svg class="i"><use href="#i-chev"/></svg>
           </button>
           <button class="sitem" onclick="openPlayLink()">
@@ -5085,7 +5087,7 @@ var ROLES = {
 ' "shared":[{"key":"cart","shape":"{ storeId, storeName, items:[{ id, title, price, qty }] }","writes":["store"],"reads":["checkout"]}],   ← كل حالة تنتقل بين الشاشات عبر Store (سلة، اختيارات حجز...) بشكلها الدقيق\n' +
 ' "screens":[{"id":"home","route":"/","title":"الرئيسية","icon":"home","nav":true,"roles":["user"],"purpose":"..."}]}\n' +
 ' "payments":{"methods":["bankak","cod"],"currency":"ج.س"},   ← فقط إذا كان في التطبيق بيع أو حجز مدفوع\n' +
-' "adminEntry":"tap|button|account|web",   ← كيف يدخل صاحب التطبيق لوحة الإدارة، من كلام المستخدم: web إذا قال يديره من الكمبيوتر أو موقع أو متصفح، account إذا قال بحسابه أو بدون رمز أو تلقائياً، button إذا قال زر ظاهر أو سهل، وإلا tap (مخفية بـ٥ ضغطات على العنوان)\n' +
+' "adminEntry":"tap|button|account",   ← كيف يدخل صاحب التطبيق لوحة الإدارة، من كلام المستخدم: account إذا قال بحسابه أو بدون رمز أو تلقائياً، button إذا قال زر ظاهر أو سهل، وإلا tap (مخفية بـ٥ ضغطات على العنوان)\n' +
 'القدرات المتاحة في الهيكل (خطط لها عند الحاجة): بيانات حية من الإنترنت (طقس، عملات، مواقيت صلاة، قرآن)، ذكاء اصطناعي داخل التطبيق (مساعد، مصحح، ملخص)، إشعارات من صاحب التطبيق لكل المستخدمين (لوحة الإدارة جاهزة، وأضف شاشة «الإشعارات» إن كانت مفيدة)، الكاميرا والمعرض لرفع الصور، الموقع الحالي والمسافات، خرائط تفاعلية بعلامات، دردشة وتحديث حي فوري بين المستخدمين، دفع ببنكك أو عند الاستلام مع طلبات في مجموعة orders، إشعارات مجدولة، مشاركة، نطق صوتي للنصوص، اتصال وواتساب.\n' +
 'بهذا يمكن بناء: متاجر وتوصيل بتتبع، حجوزات مدفوعة، سوق إعلانات بالصور، دليل أماكن على الخريطة، دردشة ومجتمعات، حضور بالموقع، تذكيرات وعادات، تعليم بالنطق.\n' +
 'القواعد:\n' +
@@ -5881,7 +5883,7 @@ function assemble(app, opts){
     roles: (plan.roles || []).length > 1 ? plan.roles.map(function(r, i){ return { id: String(r.id), name: r.name || r.id, icon: r.icon || 'user', does: r.does || '', approve: i > 0 && r.approve !== false }; }) : [],
     access: (plan.roles || []).length > 1 ? plan.screens.reduce(function(o, s){ if (s.roles && s.roles.length && s.roles.length < plan.roles.length) o[s.route] = s.roles; return o; }, {}) : {},
     api: opts.cloud ? (app.ownApi || '') : (EDGE_URL || PROXY_URL || ''), push: false,
-    admin: plan.noAdmin ? null : { key: adminKey(app), entry: app.adminEntry || ADMIN_OK(plan.adminEntry) || 'tap', collections: (plan.collections || []).filter(function(c){ return c && c.name; }).map(function(c){ return { name: c.name, fields: c.fields || {} }; }) } };
+    admin: plan.noAdmin ? null : { key: adminKey(app), entry: adminEntryOf(app), collections: (plan.collections || []).filter(function(c){ return c && c.name; }).map(function(c){ return { name: c.name, fields: c.fields || {} }; }) } };
   var body = plan.screens.map(function(s){
     var js = app.ck.screens[s.id];
     return js ? '    // ── شاشة: ' + s.title + ' ──\n' + js.split('\n').map(function(l){ return '    ' + l; }).join('\n') + '\n' : '';
@@ -8053,7 +8055,27 @@ function drawSplash(app, size, dark){
   g.fillText(app.name, size/2, y + s + size*.03);
   return cv;
 }
-function canvasBytes(cv){ return new Promise(function(res){ cv.toBlob(function(b){ b.arrayBuffer().then(function(a){ res(new Uint8Array(a)); }); }, 'image/png'); }); }
+// صورة اللوحة كبايتات PNG. في الجوالات الضعيفة toBlob ممكن يرجّع null لما الذاكرة تضيق (كان التجهيز بيعلّق للأبد هنا)،
+// فنجرّب toDataURL، ولو فشل نرفض بخطأ واضح؛ وبعدها نفضّي اللوحة عشان الذاكرة
+function canvasBytes(cv){
+  return new Promise(function(res, rej){
+    var done = false, fin = function(err, u8){ if (done) return; done = true; clearTimeout(t); try { cv.width = cv.height = 0; } catch (e) {} if (err) rej(err); else res(u8); };
+    var t = setTimeout(function(){ fin(new Error('استغرق الجهاز وقتاً طويلاً في رسم الصور')); }, 45000);
+    var viaUrl = function(){ try { var u = cv.toDataURL('image/png'), b = atob(u.split(',')[1] || ''); if (!b.length) throw 0; var a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); fin(null, a); } catch (e) { fin(new Error('ذاكرة الجهاز لم تكفِ لرسم الصور')); } };
+    try { cv.toBlob(function(b){ if (!b) return viaUrl(); b.arrayBuffer().then(function(a){ fin(null, new Uint8Array(a)); }, viaUrl); }, 'image/png'); } catch (e) { viaUrl(); }
+  });
+}
+// صور المشروع واحدة واحدة (بدل ما ترسم كلها مع بعض وتملأ الذاكرة)، والكبيرة تنزل لمقاس أصغر لو الجهاز ما قدر
+function projectImages(app){
+  var jobs = [[function(n){ return drawIcon(app, n); }, [1024, 768]], [function(n){ return drawIcon(app, n, 'fg'); }, [1024, 768]], [function(n){ return drawIcon(app, n, 'bg'); }, [1024, 768]],
+              [function(n){ return drawSplash(app, n); }, [2732, 2048, 1600]], [function(n){ return drawSplash(app, n, true); }, [2732, 2048, 1600]]], out = [];
+  return jobs.reduce(function(p, j){
+    return p.then(function(){
+      var tryAt = function(i){ return canvasBytes(j[0](j[1][i])).catch(function(e){ if (i + 1 < j[1].length) return tryAt(i + 1); throw e; }); };
+      return tryAt(0).then(function(b){ out.push(b); });
+    });
+  }, Promise.resolve()).then(function(){ return out; });
+}
 
 // ── ملفات المشروع ──
 // تحويل الاسم العربي لحروف لاتينية: «سوق بانِي» ← souq-bani (لاسم المستودع ومعرّف التطبيق)
@@ -8374,20 +8396,18 @@ function stAndroidZip(cloud){
     }) : null;
     });
   })
-  .then(function(){ return Promise.all([
-    canvasBytes(drawIcon(app, 1024)), canvasBytes(drawIcon(app, 1024, 'fg')), canvasBytes(drawIcon(app, 1024, 'bg')),
-    canvasBytes(drawSplash(app, 2732)), canvasBytes(drawSplash(app, 2732, true))
-  ]); }).then(function(img){
+  .then(function(){ btn.textContent = 'يرسم الأيقونة وشاشة البداية...'; return projectImages(app); }).then(function(img){
     files.push({ path: 'assets/icon-only.png', data: img[0] }, { path: 'assets/icon-foreground.png', data: img[1] }, { path: 'assets/icon-background.png', data: img[2] },
                { path: 'assets/splash.png', data: img[3] }, { path: 'assets/splash-dark.png', data: img[4] });
     var blob = makeZip(files);
     window._lastZip = blob;
     if (cloud) { zipDone(); cfg.mode = cloud === 'store' ? 'store' : 'apk'; return cloudApk(app, blob, cfg); }
-    saveFile(cfg.slug + '-android.zip', blob);
+    btn.textContent = 'يحفظ الملف...';
+    return saveFile(cfg.slug + '-android.zip', blob).then(function(){
     app.chat.push({ role: 'ai', text: 'جهّزت مشروع أندرويد "' + cfg.slug + '-android.zip" (' + toAr(Math.round(blob.size/1024)) + ' ك.ب). الخطوات في ملف README: ارفعه لمستودع جديد على GitHub، وبعد ٥–١٠ دقائق تجد ملف APK في Releases.' });
     saveApps(); stChat();
-    zipDone(ic('check') + 'تم التحميل — حمّله مرة أخرى');
-    toast('تم تجهيز المشروع','suc');
+    zipDone(ic('check') + 'تم الحفظ، احفظه مرة أخرى');
+        });
   }).catch(function(e){ zipDone(); err.textContent = 'تعذّر التجهيز: ' + e.message; err.classList.add('on'); });
 }
 
@@ -8675,7 +8695,7 @@ function stStoreZip(){
     if (box) { box.innerHTML = ''; r.thumbs.forEach(function(c){ c.className = 'sk-thumb'; box.appendChild(c); }); }
     var blob = makeZip(r.files.map(function(f){ return { path: 'play-store/' + f.path, data: f.data }; }));
     window._lastStoreZip = blob;
-    saveFile(storeSlug(app) + '-play-store.zip', blob);
+    saveFile(storeSlug(app) + '-play-store.zip', blob).catch(function(){});
     btn.disabled = false; btn.innerHTML = ic('check') + 'تم التحميل — حمّلها مرة أخرى';
     toast('حزمة المتجر جاهزة','suc');
   }).catch(function(e){ btn.disabled = false; btn.innerHTML = ic('download') + 'تحميل الحزمة (zip)'; err.textContent = 'تعذّر التجهيز: ' + e.message; err.classList.add('on'); });
@@ -9098,6 +9118,13 @@ function seedIdsOf(seed, cols){ var o = {}; cols.forEach(function(c){ o[c] = (se
 // استضافة قديمة: تطبيق اتنشر على سحابة بانِي قبل إيقافها، وما ربط Firebase خاص بيه، ومدته ما انتهت
 function hostEnd(app){ return app.hostUntil || ((app.hostAt || Date.now()) + 365 * 864e5); }
 function hostLegacy(app){ return !!(app && app.hosted && app.hostId && !app.fb && hostEnd(app) > Date.now()); }
+// صف «لوحة تطبيقاتي على الويب» يظهر بس لصاحب تطبيق مستضاف قديماً ومدته ما انتهت (اللوحة ما بتخدم غيره)
+function webDashRow(){
+  var r = document.getElementById('web-dash'); if (!r) return;
+  var hs = (S.apps || []).filter(hostLegacy); r.hidden = !hs.length;
+  var sub = document.getElementById('web-dash-sub');
+  if (sub && hs.length) { var end = hs.map(hostEnd).sort(function(a, b){ return a - b; })[0]; sub.textContent = 'تطبيقاتك المستضافة على سحابة بانِي حتى ' + hostEndTxt({ hostUntil: end }) + '، اربط Firebase خاصاً بك قبلها'; }
+}
 function hostEndTxt(app){ try { return new Date(hostEnd(app)).toLocaleDateString('ar', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
 function hostSync(app){
   if (!app.hostId) return Promise.reject(new Error('توقفت سحابة بانِي عن استضافة التطبيقات المنشورة الجديدة'));
@@ -9319,7 +9346,7 @@ function keySkip(){ var app = stApp(); if (!app || !app.signing) return; app.sig
 function keyBackup(){
   var app = stApp(); if (!app || !app.signing) { toast('لا يوجد مفتاح توقيع بعد: ابنِ حزمة Google Play أولاً', 'err'); return; }
   opensslDecrypt(app.signing.kb, app.signing.k).then(function(bytes){
-    saveFile(slugify(app.name) + '-upload-key.zip', new Blob([bytes], { type: 'application/zip' }));
+    saveFile(slugify(app.name) + '-upload-key.zip', new Blob([bytes], { type: 'application/zip' })).catch(function(){});
     app.signing.backedUp = Date.now(); saveApps();
     var kw = document.getElementById('key-warn'); if (kw) kw.remove();
     toast('احفظ هذا الملف في مكان آمن: فيه مفتاح الرفع (upload.jks) وكلمة مروره', 'suc');
@@ -9502,7 +9529,12 @@ function apkReadyStore(app, F, vc){
             '<small>أو ارفع ملف AAB بنفسك في Play Console ← الإصدارات. مفتاح التوقيع محفوظ في بانِي للتحديثات القادمة؛ <button class="link-btn" onclick="keyBackup()">احتفظ بنسخة احتياطية منه</button>. رابط سياسة الخصوصية: <button class="link-btn" onclick="copyPrivacy()">نسخ الرابط</button></small>');
 }
 function apkReadyApk(url){
-  apkSt(ic('check') + '<b>تطبيقك جاهز!</b> <a class="btn btn-accent btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener">تحميل APK</a><small>افتح الملف على جوالك واسمح بالتثبيت من هذا المصدر.</small>', 'ok');
+  apkSt(ic('check') + '<b>تطبيقك جاهز!</b> <a class="btn btn-accent btn-sm" href="' + esc(url) + '" target="_blank" rel="noopener">تحميل APK</a><small>افتح الملف على جوالك واسمح بالتثبيت من هذا المصدر. إن لم يبدأ التحميل أو توقّف قبل اكتماله: <button class="link-btn" data-u="' + esc(url) + '" onclick="copyLink(this)">انسخ الرابط</button> وافتحه في متصفح Chrome.</small>', 'ok');
+}
+function copyLink(b){
+  var u = b.getAttribute('data-u') || '', ok = function(){ toast('نُسخ الرابط، الصقه في المتصفح', 'suc'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(ok, function(){ prompt('انسخ الرابط:', u); });
+  else prompt('انسخ الرابط:', u);
 }
 // البناء نفسه في السحابة بيكمّل لو التطبيق اتقفل أو النت قطع. لما تفتح نافذة أندرويد تاني نكمّل متابعة آخر بناء، ولو جاهز نوريك الرابط طوالي
 var APK_POLL = '';
@@ -9515,7 +9547,15 @@ function apkResume(app){
     if (btn) btn.disabled = true;
     if (APK_POLL === bs.id) { apkSt('<span class="spin-s"></span>يبني تطبيقك في السحابة…'); return; }
     apkSt('<span class="spin-s"></span>نتابع آخر بناء بدأته في السحابة…');
-    apkPoll(app, bs.id, 1); return;
+    // نسأل فوراً (لو البناء خلص وانت برّه، الرابط يظهر طوالي بدل ما تستنى ١٥ ثانية تحت «يبني…»)
+    APK_POLL = bs.id;
+    proxyCall({ op: 'apkStatus', id: bs.id }).then(function(r){
+      if (r && r.state === 'ready') { APK_POLL = ''; bs.url = r.url; if (r.files) bs.files = r.files; saveApps(); if (btn) btn.disabled = false;
+        if (bs.store) apkReadyStore(app, bs.files || {}, (app.signing && app.signing.vc) || 1); else apkReadyApk(r.url); return; }
+      if (r && r.state === 'failed') { APK_POLL = ''; bs.failed = true; saveApps(); if (btn) btn.disabled = false; apkSt('لم ينجح آخر بناء. ابدأ بناءً جديداً من «التحويل إلى أندرويد».', 'err'); return; }
+      apkPoll(app, bs.id, 1);
+    }, function(){ apkPoll(app, bs.id, 1); });
+    return;
   }
   // جاهز من قبل: نجيب روابط تحميل جديدة (الروابط الموقّعة بتنتهي بعد يوم)
   apkSt('<span class="spin-s"></span>نجيب رابط آخر بناء…');
@@ -9842,10 +9882,14 @@ function stTheme(){
 }
 var ADMIN_ENTRY = [['tap', 'مخفية', 'اضغط عنوان التطبيق ٥ مرات ثم أدخل الرمز'], ['button', 'زر ظاهر', 'زر ترس في أعلى التطبيق ثم الرمز'], ['account', 'بحسابي', 'يظهر الزر لك وحدك عند دخولك بحسابك، بلا رمز'], ['web', 'من الموقع', 'تدير التطبيق من لوحة الويب، ولا يظهر شيء داخله']];
 function ADMIN_OK(v){ return ['tap', 'button', 'account', 'web'].indexOf(v) > -1 ? v : ''; }
+// «من الموقع» محتاجة لوحة الويب، واللوحة بس للتطبيقات المستضافة قديماً؛ غيرها يرجع للطريقة المخفية
+function adminEntryOf(app){ var e = app.adminEntry || ADMIN_OK(app.ck && app.ck.plan && app.ck.plan.adminEntry) || 'tap'; return e === 'web' && !hostLegacy(app) ? 'tap' : e; }
 function adminEntryBox(app){
   if (app.ck && app.ck.plan && app.ck.plan.noAdmin) return '<div class="admin-note"><b>بدون لوحة إدارة</b> حسب بنية تطبيقك: كل مستخدم يدير بياناته بنفسه. لو احتجتها لاحقاً اطلب من المساعد «أضف لوحة إدارة».</div>';
-  var e = app.adminEntry || ADMIN_OK(app.ck && app.ck.plan && app.ck.plan.adminEntry) || 'tap', cur = ADMIN_ENTRY.filter(function(x){ return x[0] === e; })[0] || ADMIN_ENTRY[0];
-  var seg = ADMIN_ENTRY.map(function(x){ return '<button class="' + (x[0] === e ? 'on' : '') + '" onclick="stAdminEntry(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
+  var list = ADMIN_ENTRY.filter(function(x){ return x[0] !== 'web' || hostLegacy(app); });
+  var e = adminEntryOf(app);
+  var cur = list.filter(function(x){ return x[0] === e; })[0] || list[0];
+  var seg = list.map(function(x){ return '<button class="' + (x[0] === e ? 'on' : '') + '" onclick="stAdminEntry(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
   var how = e === 'web' ? 'افتح <a href="#" onclick="window.open(SHARE_BASE.replace(/\\/a\\/#$/, \'/d/\'), \'_blank\');return false">لوحة تطبيقاتي على الويب</a> وسجّل بحساب بانِي.' : e === 'account' ? 'سجّل دخولك في التطبيق بحساب بانِي نفسه (أو بريد المدير في مشروعك الخاص). الرمز الاحتياطي: <b class="ltr">' + esc(app.adminPin || '----') + '</b>' : 'الرمز: <b class="ltr">' + esc(app.adminPin || '----') + '</b>';
   return '<div class="admin-note"><b>دخولك للوحة الإدارة</b><div class="seg-mini" style="margin:8px 0">' + seg + '</div>' + esc(cur[2]) + '. ' + how + ' والرابط المباشر ‎#/admin‎ يعمل دائماً.</div>';
 }
@@ -10460,30 +10504,47 @@ function stApply(app, r, msg, key, base){
   });
 }
 
-// حفظ ملف: في المتصفح تحميل عادي، وفي تطبيق أندرويد يُحفظ في المستندات ثم يُعرض للمشاركة
+// حفظ ملف: في المتصفح تحميل عادي. في تطبيق أندرويد: يتكتب على دفعات في ذاكرة التطبيق (الملف كله مرة واحدة كان بيعلّق الجوال)،
+// وبعدها نسخة في «المستندات/Banee». ما نفتح المشاركة براها (كانت بتفتح تطبيق فك الضغط ويقفل)، بس زر «مشاركة» لو عايز
 function saveFile(name, blob){
   var P = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins;
-  if (P && P.Filesystem) {
-    return new Promise(function(res, rej){
-      var r = new FileReader();
-      r.onload = function(){
-        var b64 = String(r.result).split(',')[1];
-        P.Filesystem.writeFile({ path: name, data: b64, directory: 'DOCUMENTS', recursive: true }).then(function(out){
-          toast('حُفظ في المستندات: ' + name, 'suc');
-          if (P.Share) P.Share.share({ title: name, url: out.uri, dialogTitle: 'مشاركة أو حفظ' }).catch(function(){});
-          res(out.uri);
-        }).catch(rej);
-      };
-      r.onerror = rej; r.readAsDataURL(blob);
-    });
+  if (!(P && P.Filesystem)) {
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 60000);
+    return Promise.resolve({ name: name, where: 'التنزيلات' });
   }
-  var url = URL.createObjectURL(blob), a = document.createElement('a');
-  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(function(){ URL.revokeObjectURL(url); }, 5000);
-  return Promise.resolve(name);
+  var FS = P.Filesystem, path = 'exports/' + name, CH = 393216; // دفعات ٣٨٤ ك.ب (من مضاعفات ٣ عشان base64 يتوصّل صح)
+  var b64 = function(part){ return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).split(',')[1] || ''); }; r.onerror = function(){ rej(r.error || new Error('تعذّرت قراءة الملف')); }; r.readAsDataURL(part); }); };
+  var write = function(off){
+    if (off >= blob.size && off > 0) return Promise.resolve();
+    return b64(blob.slice(off, off + CH)).then(function(d){
+      return (off === 0 ? FS.writeFile({ path: path, data: d, directory: 'CACHE', recursive: true }) : FS.appendFile({ path: path, data: d, directory: 'CACHE' }));
+    }).then(function(){ return off + CH >= blob.size ? null : write(off + CH); });
+  };
+  var docName = name.replace(/(\.[a-z0-9]+)?$/i, function(ext){ return '-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + ext; });
+  return write(0).then(function(){ return FS.getUri({ path: path, directory: 'CACHE' }); }).then(function(u){
+    return FS.copy({ from: path, directory: 'CACHE', to: 'Banee/' + docName, toDirectory: 'DOCUMENTS' })
+      .then(function(){ return { name: docName, where: 'المستندات/Banee', uri: u.uri }; }, function(){ return { name: name, where: '', uri: u.uri }; });
+  }).then(function(r){ fileSaved(r); return r; }, function(e){
+    toast('تعذّر حفظ الملف على الجوال: ' + ((e && e.message) || 'خطأ غير معروف') + '. تأكد من وجود مساحة كافية وحاول مرة أخرى.', 'err');
+    throw e;
+  });
+}
+// إشعار بعد الحفظ: وين اتحفظ، وزر مشاركة (إرسال لتطبيق آخر أو لحاسوبك) بدل ما نفتح المشاركة براها
+function fileSaved(r){
+  var old = document.querySelector('.toast'); if (old) old.remove();
+  var t = document.createElement('div'), P = window.Capacitor && window.Capacitor.Plugins;
+  t.className = 'toast suc file-saved' + (document.querySelector('.modal-bg.on') || document.body.classList.contains('in-studio') ? ' top' : '');
+  t.innerHTML = ic('check-circle') + '<span></span>' + (r.uri && P && P.Share ? '<button class="link-btn">مشاركة</button>' : '');
+  t.querySelector('span').textContent = r.where ? 'حُفظ في ' + r.where + ': ' + r.name : 'الملف جاهز: ' + r.name + '. اضغط «مشاركة» لحفظه أو إرساله';
+  var sb = t.querySelector('button');
+  if (sb) sb.onclick = function(){ P.Share.share({ title: r.name, url: r.uri, dialogTitle: 'مشاركة الملف' }).catch(function(){}); };
+  document.body.appendChild(t); setTimeout(function(){ t.classList.add('on'); }, 10);
+  setTimeout(function(){ t.classList.remove('on'); setTimeout(function(){ t.remove(); }, 400); }, 12000);
 }
 function dlCode() {
-  saveFile('index.html', new Blob([window._code], {type:'text/html;charset=utf-8'}));
+  saveFile('index.html', new Blob([window._code], {type:'text/html;charset=utf-8'})).catch(function(){});
 }
 
 function cpCode() {
@@ -10510,6 +10571,7 @@ function pickIcon(a){
   return APP_ICONS[5];
 }
 function renderApps() {
+  webDashRow();
   var el = document.getElementById('apps-list');
   if (!S.apps.length) {
     try { hhRender(); } catch (e) {}

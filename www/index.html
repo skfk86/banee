@@ -5266,7 +5266,7 @@ function stylistBrief(app){
 ROLES.reqcheck =
 'أنت مراجع جودة صارم في فريق بانِي. ستستلم طلبات صاحب التطبيق كقائمة مرقّمة، وكود كل شاشات تطبيقه. لكل بند قرّر هل نُفّذ فعلاً في الكود (واجهة تعمل + حفظ/عرض حقيقي، لا نص مكتوب فقط).\n' +
 'أعد JSON فقط: {"items":[{"n":رقم البند,"done":true|false,"screen":"id الشاشة الأنسب لتنفيذه إن لم يُنفّذ","fix":"تعليمة تنفيذ محددة للمطوّر إن لم يُنفّذ"}]}\n' +
-'كن دقيقاً: بند الشكل (ألوان، أسلوب) يُعدّ منفّذاً إن انعكس في التصميم. لا تخترع بنوداً جديدة.';
+'كن دقيقاً: بند الشكل (ألوان، أسلوب) يُعدّ منفّذاً إن انعكس في التصميم. البند الذي فيه أكثر من جزء (مثل: رسم للحرارة ورسم للأمطار ومقارنة بين المدن) منفّذ فقط إذا وُجدت كل أجزائه، واذكر في fix الأجزاء الناقصة بالاسم. لا تخترع بنوداً جديدة.';
 ROLES.analyst =
 'أنت محلل متطلبات في فريق بانِي. تقرأ فكرة تطبيق أندرويد من شخص غير مبرمج، وتقرر هل تحتاج أسئلة قبل البناء.\n' +
 'اسأل فقط عن معلومة ناقصة تغيّر التطبيق جوهرياً (الجمهور، الميزات الأساسية، طريقة الدفع أو الحجز، اللغة، نوع المحتوى). لا تسأل عن أشياء تقنية ولا عن أشياء يمكن افتراضها بذكاء.\n' +
@@ -9006,6 +9006,27 @@ function chatAgent(app, key, msg, onStep, opts){
       var a = normToolCall(parseJSON(raw) || {});
       if (onStep) onStep(n, a);
       if (a.tool === 'done' || !a.tool) {
+        var anyEdit = Object.keys(touched).length > 0, rtxt = String(a.reply || a.think || '');
+        // وعد بلا تنفيذ: النموذج الضعيف بيكتب «سأقوم بإعادة تصميم…» وينهي وما غيّر حاجة. نرجّعه ينفّذ
+        if (!opts.plan && !anyEdit && (ev.promiseBounces || 0) < 2 && n < MAX - 1 && !/[؟?]\s*$/.test(String(msg).split('\n')[0]) && /(^|[\n.،:]\s*)(سأ|سوف|سنقوم|سنضيف|سنعيد|سنستخدم)/.test(rtxt)) {
+          ev.promiseBounces = (ev.promiseBounces || 0) + 1;
+          hist.push({ call: 'done (مرفوض)', obs: '⚠ كتبت ما ستفعله ولم تنفّذه: لم يتغير أي ملف. نفّذه الآن بالأدوات (read ثم edit أو write) وبعدها done بما فعلته فعلاً.' });
+          return loop();
+        }
+        // اكتمال الطلب: قبل ما نقول «تم» نتأكد إن كل جزء طلبه موجود فعلاً في الكود (مرة وحدة)
+        var edIds = Object.keys(touched).filter(function(k){ return k.indexOf('__') !== 0 && app.ck.screens[k]; }).slice(0, 4);
+        if (!opts.plan && !ev.covered && edIds.length && String(msg).split('\n\n### ')[0].length >= 25 && n < MAX - 2 && ROLES.reqcheck) {
+          ev.covered = true;
+          if (onStep) onStep(n, { tool: 'run', think: 'يتأكد إن كل جزء من طلبك اتنفّذ' });
+          var codeNow = edIds.map(function(id){ return '=== ' + id + ' ===\n' + String(app.ck.screens[id] || '').slice(0, 9000); }).join('\n\n');
+          return ask(key, 'reqcheck', 'الطلبات:\n1. ' + String(msg).split('\n\n### ')[0].slice(0, 700) + '\n\nالشاشات: ' + edIds.join('، ') + '\n\nالكود:\n' + codeNow, true).then(function(raw){
+            var jj = parseJSON(raw) || {}, it = (Array.isArray(jj.items) ? jj.items : [])[0];
+            if (it && it.done === false && it.fix) { hist.push({ call: 'done (فحص اكتمال الطلب)', obs: '⚠ جزء مما طلبه المستخدم غير موجود في الكود بعد: ' + String(it.fix).slice(0, 400) + '\nأكمله الآن ثم done، ولا تذكر في reply شيئاً غير موجود في الكود.' }); return loop(); }
+            return doneFlow();
+          }, function(){ return doneFlow(); });
+        }
+        return doneFlow();
+        function doneFlow(){
         // بوابة التحقق الإلزامية (Agent8088): لا يُقبل done بعد تعديل الكود قبل اختبار فعلي (مرتين كحد أقصى)
         var screenEdited = Object.keys(touched).some(function(k){ return k.indexOf('__') !== 0; });
         if (agCfg().verifyGate && !opts.plan && screenEdited && !ev.testedAfterEdit && ev.gateBounces < 2 && n < MAX - 1) {
@@ -9018,6 +9039,7 @@ function chatAgent(app, key, msg, onStep, opts){
           });
         }
         reply = String(a.reply || a.think || ''); if (Array.isArray(a.checked)) checked = a.checked.map(Number); return;
+        }
       }
       if (a.tool === 'ask') { asked = String(a.question || ''); return; }
       var codeVer = a.tool === 'read' || a.tool === 'search' ? plan.screens.map(function(s){ return (app.ck.screens[s.id] || '').length; }).join(',') : '';

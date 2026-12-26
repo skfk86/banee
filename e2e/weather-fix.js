@@ -107,6 +107,14 @@ const HOME = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ic
     const d = f.contentDocument, h = d.querySelector('.hero h2'), pp = d.querySelector('.hero p'); const out = { h: h && getComputedStyle(h).color, p: pp && getComputedStyle(pp).color, notes: designAudit(f.contentWindow, d, d.querySelector('.screen') || d.body).filter(n => /تباين/.test(n)) }; f.remove(); return out;
   });
   ok('light hero turns white text dark (readable)', hf.h && !/255, 255, 255/.test(hf.h) && !/255, 255, 255/.test(hf.p) && !hf.notes.length, JSON.stringify(hf));
+  // وعد بلا تنفيذ: «سأقوم بإعادة تصميم…» وما غيّر شي → يرجع ينفّذ
+  const pr = await p.evaluate(async () => {
+    const app = stApp(), seq = ['{"tool":"done","reply":"سأقوم بإعادة تصميم شاشة الرئيسية بالكامل لتصبح لوحة تحكم"}', '{"tool":"done","reply":"الشاشة فيها ملخص بالفعل"}'], calls = [];
+    const realAsk = window.ask; window.ask = (k, role, input) => { calls.push(role); return Promise.resolve(seq[Math.min(calls.length - 1, seq.length - 1)]); };
+    let r; try { r = await chatAgent(app, 'k', 'الرئيسية شكلها عادي خليها أحسن', null, {}); } finally { window.ask = realAsk; }
+    return { calls: calls.length, rejected: r.log.some(h => /مرفوض/.test(h.call)), reply: r.reply };
+  });
+  ok('«I will…» with no change is sent back to actually do it', pr.rejected && pr.calls >= 2 && !/سأقوم/.test(pr.reply), JSON.stringify(pr));
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n') + '\n');
   console.log(R.join('\n'));

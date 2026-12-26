@@ -1,9 +1,9 @@
-PASS weak device (toBlob null): images still made, no hang :: {"n":5,"png":true,"ms":241}
+PASS weak device (toBlob null): images still made, no hang :: {"n":5,"png":true,"ms":180}
 PASS big splash falls back to a smaller size :: {"n":5,"tried":[2732,2048,2732,2048]}
 PASS no memory at all: clear error instead of hanging :: ذاكرة الجهاز لم تكفِ لرسم الصور
-PASS android: file written in chunks and byte-exact :: {"chunks":4,"same":true,"copied":true,"autoShared":false,"sharedOnTap":true,"txt":"حُفظ في المستندات/Banee: mtjr-android-202612260707.zipمشاركة","where":"المستندات/Banee"}
-PASS android: copy kept in Documents/Banee and user told where :: حُفظ في المستندات/Banee: mtjr-android-202612260707.zipمشاركة
-PASS android: no share sheet opens by itself; share only on tap :: {"chunks":4,"same":true,"copied":true,"autoShared":false,"sharedOnTap":true,"txt":"حُفظ في المستندات/Banee: mtjr-android-202612260707.zipمشاركة","where":"المستندات/Banee"}
+PASS android: file written in chunks and byte-exact :: {"chunks":4,"same":true,"copied":true,"autoShared":false,"sharedOnTap":true,"txt":"حُفظ في المستندات/Banee: mtjr-android-202612260709.zipمشاركة","where":"المستندات/Banee"}
+PASS android: copy kept in Documents/Banee and user told where :: حُفظ في المستندات/Banee: mtjr-android-202612260709.zipمشاركة
+PASS android: no share sheet opens by itself; share only on tap :: {"chunks":4,"same":true,"copied":true,"autoShared":false,"sharedOnTap":true,"txt":"حُفظ في المستندات/Banee: mtjr-android-202612260709.zipمشاركة","where":"المستندات/Banee"}
 PASS save failure: clear message :: {"failed":true,"txt":"تعذّر حفظ الملف على الجوال: No space left. تأكد من وجود مساحة كافية وحاول مرة أخرى."}
 PASS zip export finishes (button not stuck) :: {"busy":false,"btn":"تم الحفظ، احفظه مرة أخرى","zip":1173565}
 PASS APK link has a copy-link fallback :: {"copyBtn":true,"u":"https://github.com/x/y/releases/download/apk-1/app.apk"}

@@ -22,4 +22,5 @@ PASS a failed check does not leave the agent stuck busy :: {"busy":false,"last":
 PASS label followed by a list in the next block is not «missing» :: معلومة ناقصة: «الميزانية:» يظهر بدون قيمة بعده. اعرض القيمة من البيانات أو بديلاً مثل «لا يوجد» لما تكون فاضية. | معلومة ناقصة: «الميزانية:» يظهر بدون قيمة بعده. اعرض القيمة من البيانات أو بديلاً مثل «لا يوجد» لما تكون فاضية.
 PASS label with nothing after it is still caught :: معلومة ناقصة: «الميزانية:» يظهر بدون قيمة بعده. اعرض القيمة من البيانات أو بديلاً مثل «لا يوجد» لما تكون فاضية. | معلومة ناقصة: «الميزانية:» يظهر بدون قيمة بعده. اعرض القيمة من البيانات أو بديلاً مثل «لا يوجد» لما تكون فاضية.
 PASS unclear target: asks first, changes nothing :: {"ran":false,"last":"ما في شاشة مفضلة في تطبيقك. تقصد المدن المحفوظة، ولا أضيف شاشة مفضلة جديدة؟","same":true,"busy":false}
+PASS light hero turns white text dark (readable) :: {"h":"rgb(14, 21, 37)","p":"rgb(14, 21, 37)","notes":[]}
 PASS no page errors

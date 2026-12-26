@@ -90,11 +90,12 @@ const HOME = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ic
   const ak = await p.evaluate(async () => {
     const app = stApp(); stTab('chat'); window.getKey = () => 'k'; let ran = false;
     window.interpretMsg = () => Promise.resolve({ problem: '', expected: '', screens: [], evidence: [], confidence: .3, ask: 'ما في شاشة مفضلة في تطبيقك. تقصد المدن المحفوظة، ولا أضيف شاشة مفضلة جديدة؟' });
-    window.chatAgent = () => { ran = true; return Promise.resolve({ touched: {}, reply: 'x' }); };
+    const realCA = window.chatAgent; window.chatAgent = () => { ran = true; return Promise.resolve({ touched: {}, reply: 'x' }); };
     window.baseline = () => Promise.resolve({});
     const v0 = verNo(app);
     document.getElementById('chat-in').value = 'المفضلة فيها مشكلة صلحها'; stSend();
     await new Promise(r => setTimeout(r, 1500));
+    window.chatAgent = realCA;
     return { ran, last: app.chat[app.chat.length - 1].text, same: verNo(app) === v0, busy: ST.busy };
   });
   ok('unclear target: asks first, changes nothing', !ak.ran && /تقصد/.test(ak.last) && ak.same && !ak.busy, JSON.stringify(ak));

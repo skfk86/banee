@@ -19,4 +19,7 @@ PASS send button stays usable while the agent works
 PASS message sent while busy is kept and shown as waiting :: {"sendDisabled":false,"queued":"كبّر خط الحرارة","chip":true,"t":"الوكيل لسه شغال. حفظت رسالتك وحأنفذها أول ما يخلص","sent":"كبّر خط الحرارة","left":false}
 PASS waiting message runs by itself when the agent finishes :: {"sendDisabled":false,"queued":"كبّر خط الحرارة","chip":true,"t":"الوكيل لسه شغال. حفظت رسالتك وحأنفذها أول ما يخلص","sent":"كبّر خط الحرارة","left":false}
 PASS a failed check does not leave the agent stuck busy :: {"busy":false,"last":"تعذّر إكمال الفحص: انقطع. تطبيقك ما اتغيّر، اضغط فحص مرة تانية."}
+PASS label followed by a list in the next block is not «missing» :: معلومة ناقصة: «الميزانية:» يظهر بدون قيمة بعده. اعرض القيمة من البيانات أو بديلاً مثل «لا يوجد» لما تكون فاضية. | معلومة ناقصة: «الميزانية:» يظهر بدون قيمة بعده. اعرض القيمة من البيانات أو بديلاً مثل «لا يوجد» لما تكون فاضية.
+PASS label with nothing after it is still caught :: معلومة ناقصة: «الميزانية:» يظهر بدون قيمة بعده. اعرض القيمة من البيانات أو بديلاً مثل «لا يوجد» لما تكون فاضية. | معلومة ناقصة: «الميزانية:» يظهر بدون قيمة بعده. اعرض القيمة من البيانات أو بديلاً مثل «لا يوجد» لما تكون فاضية.
+PASS unclear target: asks first, changes nothing :: {"ran":false,"last":"ما في شاشة مفضلة في تطبيقك. تقصد المدن المحفوظة، ولا أضيف شاشة مفضلة جديدة؟","same":true,"busy":false}
 PASS no page errors

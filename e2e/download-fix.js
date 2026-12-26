@@ -64,7 +64,7 @@ const SCR = "App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
     return { chunks: calls.filter(c => c[0] === 'write' || c[0] === 'append').length, same, copied: calls.some(c => c[0] === 'copy' && c[1] === 'DOCUMENTS'), autoShared, sharedOnTap: calls.some(c => c[0] === 'share'), txt, where: r.where };
   });
   ok('android: file written in chunks and byte-exact', r4.chunks >= 4 && r4.same, JSON.stringify(r4));
-  ok('android: copy kept in Documents/Banee and user told where', r4.copied && /المستندات\/بانِي/.test(r4.txt), r4.txt);
+  ok('android: copy kept in Documents/Banee and user told where', r4.copied && /المستندات\/Banee/.test(r4.txt), r4.txt);
   ok('android: no share sheet opens by itself; share only on tap', !r4.autoShared && r4.sharedOnTap, JSON.stringify(r4));
   await p.waitForTimeout(300); await p.screenshot({ path: path.join(OUT, 'saved-android.png') });
   // ٤) فشل الحفظ: رسالة واضحة والزر ما يعلّق

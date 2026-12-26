@@ -10494,7 +10494,7 @@ function stApply(app, r, msg, key, base){
 }
 
 // حفظ ملف: في المتصفح تحميل عادي. في تطبيق أندرويد: يتكتب على دفعات في ذاكرة التطبيق (الملف كله مرة واحدة كان بيعلّق الجوال)،
-// وبعدها نسخة في «المستندات/بانِي». ما نفتح المشاركة براها (كانت بتفتح تطبيق فك الضغط ويقفل)، بس زر «مشاركة» لو عايز
+// وبعدها نسخة في «المستندات/Banee». ما نفتح المشاركة براها (كانت بتفتح تطبيق فك الضغط ويقفل)، بس زر «مشاركة» لو عايز
 function saveFile(name, blob){
   var P = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.Plugins;
   if (!(P && P.Filesystem)) {
@@ -10513,8 +10513,8 @@ function saveFile(name, blob){
   };
   var docName = name.replace(/(\.[a-z0-9]+)?$/i, function(ext){ return '-' + new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '') + ext; });
   return write(0).then(function(){ return FS.getUri({ path: path, directory: 'CACHE' }); }).then(function(u){
-    return FS.copy({ from: path, directory: 'CACHE', to: 'بانِي/' + docName, toDirectory: 'DOCUMENTS' })
-      .then(function(){ return { name: docName, where: 'المستندات/بانِي', uri: u.uri }; }, function(){ return { name: name, where: '', uri: u.uri }; });
+    return FS.copy({ from: path, directory: 'CACHE', to: 'Banee/' + docName, toDirectory: 'DOCUMENTS' })
+      .then(function(){ return { name: docName, where: 'المستندات/Banee', uri: u.uri }; }, function(){ return { name: name, where: '', uri: u.uri }; });
   }).then(function(r){ fileSaved(r); return r; }, function(e){
     toast('تعذّر حفظ الملف على الجوال: ' + ((e && e.message) || 'خطأ غير معروف') + '. تأكد من وجود مساحة كافية وحاول مرة أخرى.', 'err');
     throw e;

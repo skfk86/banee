@@ -1,0 +1,26 @@
+name: arab-region
+# اختبار: العملة ووسيلة التحويل حسب بلد المستخدم، والمهارات بلا ربط بالسودان
+on:
+  push:
+    branches: [claude/arab-region]
+    paths: ['www/index.html', 'e2e/arab-region.js', '.github/workflows/arab-region.yml']
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-core fonts-noto-ui-core >/dev/null || true
+      - run: sed "s#^var PROXY_URL = '[^']*';#var PROXY_URL = '';#" www/index.html > www/sim.html
+      - run: node e2e/arab-region.js || true
+      - name: Save to branch
+        run: |
+          rm -f www/sim.html
+          git config user.name arab-region; git config user.email arab-region@users.noreply.github.com
+          git add preview/arab-region
+          git commit -qm "معاينة بانِي لكل العرب من ${GITHUB_SHA::7}" && git push -q origin HEAD:${GITHUB_REF_NAME} || echo "no change"

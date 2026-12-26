@@ -5875,7 +5875,7 @@ function assemble(app, opts){
     seed: mergedSeed(app),
     // سحابة بانِي للمعاينة داخل بانِي فقط؛ التطبيق المصدَّر يعمل بمشروع Firebase صاحبه أو محلياً
     cloud: opts.preview && app.cloudId ? { id: app.cloudId, owner: app.cloudOwner, config: FB_CONFIG }
-      : (opts.cloud && app.hosted && app.hostId && !app.fb ? { id: app.hostId, owner: app.hostOwner, config: FB_CONFIG } : null), preview: !!(opts.preview && app.cloudId),
+      : (opts.cloud && hostLegacy(app) ? { id: app.hostId, owner: app.hostOwner, config: FB_CONFIG } : null), preview: !!(opts.preview && app.cloudId),
     own: !!(opts.cloud && !opts.preview && app.ownApi),
     fb: opts.cloud && app.fb ? app.fb.config : null, fbAdmin: opts.cloud && app.fb ? app.fb.admin : '',
     roles: (plan.roles || []).length > 1 ? plan.roles.map(function(r, i){ return { id: String(r.id), name: r.name || r.id, icon: r.icon || 'user', does: r.does || '', approve: i > 0 && r.approve !== false }; }) : [],
@@ -8300,7 +8300,9 @@ function stAndroid(){
     '<div class="field"><label for="an-banner">معرّف إعلان الشريط (Banner)</label><div class="input-wrap"><svg class="i"><use href="#i-zap"/></svg><input id="an-banner" dir="ltr" placeholder="ca-app-pub-0000000000000000/0000000000" value="'+esc((app.ads && app.ads.banner) || '')+'"></div><small class="hint">اتركه فارغاً لإعلانات تجريبية</small></div></div>' +
     (app.fb ? '<div class="an-cloud"><span><b>قاعدة البيانات: مشروعك ' + esc(app.fb.config.projectId) + ' ✓</b><small>الحسابات والطلبات تُحفظ في مشروع Firebase الخاص بك. تأكد أنك نشرت قواعد الأمان. <button class="link-btn" onclick="showOwnRules(stApp())">عرض القواعد</button></small></span></div>'
       : app.ck.plan.local ? '<div class="an-cloud"><span><b>بيانات التطبيق محفوظة على الجهاز ✓</b><small>بدون سحابة ولا تسجيل دخول، حسب بنية تطبيقك. كل مستخدم بياناته عنده.</small></span></div>'
-      : (needsData(app.ck.plan) ? '<label class="an-cloud' + (app.hosted ? '' : ' warn') + '" style="cursor:pointer"><input type="checkbox" id="an-host"' + (app.hosted !== false ? ' checked' : '') + ' style="margin-inline-end:8px"><span><b>قاعدة بيانات جاهزة على سحابة بانِي (بلا إعداد)</b><small>حسابات المستخدمين والطلبات والمحتوى تعمل فوراً في التطبيق المنشور، وتديرها من <a href="' + SHARE_BASE.replace(/\/a\/#$/, '/d/') + '" target="_blank" rel="noopener">لوحة تطبيقاتي على الويب</a>. مدة الاستضافة سنة وتتجدد مع كل تحديث.</small></span></label>' + '<div class="an-cloud warn" id="an-nodb"' + (app.hosted !== false ? ' hidden' : '') + '><span><b>لم تربط قاعدة بيانات</b><small>سحابة بانِي للتجربة داخل بانِي فقط. بدون ربط مشروعك سيحفظ التطبيق المنشور البيانات على جهاز كل مستخدم فقط. <button class="link-btn" onclick="openFbLink()">اربط مشروع Firebase</button></small></span></div>' : '')) +
+      : (needsData(app.ck.plan) ? (hostLegacy(app)
+          ? '<div class="an-cloud warn"><span><b>تنتهي استضافة تطبيقك على سحابة بانِي في ' + esc(hostEndTxt(app)) + '</b><small>توقفت سحابة بانِي عن استضافة التطبيقات المنشورة. سيبقى تطبيقك يعمل حتى هذا التاريخ، فاربط قبله مشروع Firebase خاصاً بك لتبقى حسابات مستخدميك وبياناتهم تعمل. <button class="link-btn" onclick="openFbLink()">اربط مشروع Firebase</button></small></span></div>'
+          : '<div class="an-cloud warn" id="an-nodb"><span><b>البيانات على جهاز كل مستخدم</b><small>سحابة بانِي للتجربة داخل بانِي فقط. التطبيق المنشور يحفظ البيانات على جهاز كل مستخدم، وإن أردت حسابات وبيانات مشتركة بين المستخدمين فاربط مشروع Firebase خاصاً بك (مجاني). <button class="link-btn" onclick="openFbLink()">اربط مشروع Firebase</button></small></span></div>') : '')) +
     (function(){ var u = usesCloud(app); if (!u.ai && !u.net) return ''; var what = u.ai && u.net ? 'المساعد الذكي والبيانات الحية' : u.ai ? 'المساعد الذكي' : 'البيانات الحية';
       return app.ownApi ? '<div class="an-cloud"><span><b>خادم تطبيقك مربوط ✓</b><small>' + what + ' يعمل بمفتاحك من خادمك الخاص. <button class="link-btn" onclick="openOwnSrv()">تعديل</button></small></span></div>'
         : '<div class="an-cloud warn"><span><b>' + what + ' يحتاج خادم تطبيقك</b><small>اربطه في دقيقتين ليعمل في النسخة المنشورة بمفتاحك، وإلا ستظهر للمستخدم رسالة أن الميزة غير مفعّلة. <button class="link-btn" onclick="openOwnSrv()">ربط الآن</button></small></span></div>'; })() +
@@ -8355,9 +8357,10 @@ function stAndroidZip(cloud){
   })
   .then(function(ok){
     if (!useCloud) { app.cloudOff = true; } else delete app.cloudOff;
-    var hb = document.getElementById('an-host'); if (hb) app.hosted = hb.checked;
-    btn.textContent = app.hosted && !app.fb ? 'يجهّز قاعدة بيانات تطبيقك...' : 'يجهّز المشروع...';
-    return (app.hosted && !app.fb && needsData(app.ck.plan) ? hostSync(app) : Promise.resolve()).then(function(){
+    // سحابة بانِي ما بقت تستضيف تطبيقات منشورة جديدة: بس القديمة لحدي ما تنتهي مدتها
+    if (!hostLegacy(app)) app.hosted = false;
+    btn.textContent = hostLegacy(app) ? 'يجهّز قاعدة بيانات تطبيقك...' : 'يجهّز المشروع...';
+    return (hostLegacy(app) && needsData(app.ck.plan) ? hostSync(app).catch(function(){}) : Promise.resolve()).then(function(){
     btn.textContent = 'يجهّز المشروع...';
     files = androidFiles(app, cfg);
     if (!app.liveId) { app.liveId = liveNewId(); app.liveVer = 0; }
@@ -9092,12 +9095,18 @@ function seedDelta(base, seed, modes, done, seeded, fill){
   })).then(function(lists){ return [].concat.apply([], lists); });
 }
 function seedIdsOf(seed, cols){ var o = {}; cols.forEach(function(c){ o[c] = (seed[c] || []).map(function(x, i){ return String(x.id || 's' + (i + 1)); }); }); return o; }
+// استضافة قديمة: تطبيق اتنشر على سحابة بانِي قبل إيقافها، وما ربط Firebase خاص بيه، ومدته ما انتهت
+function hostEnd(app){ return app.hostUntil || ((app.hostAt || Date.now()) + 365 * 864e5); }
+function hostLegacy(app){ return !!(app && app.hosted && app.hostId && !app.fb && hostEnd(app) > Date.now()); }
+function hostEndTxt(app){ try { return new Date(hostEnd(app)).toLocaleDateString('ar', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
 function hostSync(app){
+  if (!app.hostId) return Promise.reject(new Error('توقفت سحابة بانِي عن استضافة التطبيقات المنشورة الجديدة'));
+  if (!app.hostUntil) { app.hostUntil = hostEnd(app); saveApps(); } // آخر مدة اتسجلت؛ من هنا ما بتتمدد
   if (!CLOUD || !FB || !FB.auth.currentUser) return Promise.reject(new Error('سجّل دخولك واتصل بالإنترنت لتجهيز قاعدة بيانات تطبيقك'));
   var u = FB.auth.currentUser, f = FB.f, plan = app.ck.plan, hid = app.hostId || (u.uid.slice(0, 10) + '_' + app.id + 'p');
   var modes = collModes(plan), seed = mergedSeed(app), done = app.hostCols || [];
   var roles = plan.roles || [], approve = roles.filter(function(r, i){ return i > 0 && r.approve !== false; }).map(function(r){ return String(r.id); });
-  var meta = { owner: u.uid, name: plan.name || app.name, modes: modes, updatedAt: Date.now(), hostUntil: Date.now() + 365 * 864e5, prod: true, first: firstStatuses(plan),
+  var meta = { owner: u.uid, name: plan.name || app.name, modes: modes, prod: true, first: firstStatuses(plan),
     roleApprove: approve, roleAccess: plan.roleAccess && typeof plan.roleAccess === 'object' ? plan.roleAccess : {} };
   if (!app.hostId) meta.createdAt = Date.now();
   return f.setDoc(fdoc('apps', hid), meta, { merge: true }).then(function(){
@@ -9259,7 +9268,9 @@ function shareApp(){
     .then(function(){ if (btn) btn.disabled = false; });
 }
 // ════ APK سحابي: يُرفع المشروع لـ Firestore، والخادم يشغّل GitHub Actions، ونتابع حتى يجهز رابط التحميل ════
-function apkSt(html, cls){ var el = document.getElementById('apk-st'); if (!el) return; el.hidden = false; el.className = 'apk-st ' + (cls || ''); el.innerHTML = html; }
+function apkSlots(){ var a = [].slice.call(document.querySelectorAll('[data-apk-slot]')), e = document.getElementById('apk-st'); if (e && a.indexOf(e) < 0) a.push(e); return a; }
+function apkSt(html, cls){ apkSlots().forEach(function(el){ el.hidden = false; el.className = 'apk-st ' + (cls || ''); el.innerHTML = html; }); }
+function apkHide(){ apkSlots().forEach(function(el){ el.hidden = true; }); }
 function cloudApk(app, blob, cfg){
   if (!proxyMode()) { toast('سجّل دخولك واتصل بالإنترنت للبناء السحابي', 'err'); return; }
   var store = cfg.mode === 'store', b = document.getElementById(store ? 'an-store' : 'an-apk'); if (b) b.disabled = true;
@@ -9436,7 +9447,7 @@ function livePublish(undo){
   var html; try { html = assemble(app, { cloud: true, liveVer: v }); } finally { app.ck = keep; }
   var notes = undo ? 'رجوع للنسخة السابقة' : ((app.chat || []).filter(function(m){ return m.role === 'me'; }).slice(-1).map(function(m){ return m.text.split('\n')[0].slice(0, 100); })[0] || 'تحسينات');
   if (st) st.innerHTML = '<span class="spin-s"></span>ينشر النسخة ' + toAr(v) + '…';
-  if (app.hosted && app.hostId) hostSync(app).catch(function(){}); // يجدد مدة الاستضافة ويضيف مجموعات المحتوى الجديدة
+  if (hostLegacy(app)) hostSync(app).catch(function(){}); // يضيف مجموعات المحتوى الجديدة للتطبيق المستضاف قديماً، بدون تمديد مدته
   var f = FB.f, uid = FB.auth.currentUser.uid, CH = 280000, n = Math.ceil(html.length / CH);
   var parts = []; for (var i = 0; i < n; i++) parts.push(f.setDoc(fdoc('live', app.liveId, 'parts', String(i)), { d: html.slice(i * CH, (i + 1) * CH) }));
   // الأجزاء أولاً ثم المستند الأب: الجهاز لا يرى رقم النسخة الجديد قبل اكتمال أجزائها
@@ -9473,7 +9484,7 @@ function apkPoll(app, id, n){
           toast('حزمة المتجر جاهزة', 'suc');
         });
       }
-      if (r && r.state === 'ready') {
+      else if (r && r.state === 'ready') {
         app.apkBuild = { id: id, url: r.url, at: Date.now() }; saveApps(); if (b) b.disabled = false; APK_POLL = '';
         apkReadyApk(r.url);
         toast('تطبيقك جاهز للتثبيت', 'suc');
@@ -9496,8 +9507,9 @@ function apkReadyApk(url){
 // البناء نفسه في السحابة بيكمّل لو التطبيق اتقفل أو النت قطع. لما تفتح نافذة أندرويد تاني نكمّل متابعة آخر بناء، ولو جاهز نوريك الرابط طوالي
 var APK_POLL = '';
 function apkResume(app){
-  var bs = app && app.apkBuild; if (!bs || !bs.id || bs.failed || !proxyMode()) return;
-  if (Date.now() - (bs.at || 0) > 7 * 864e5) return; // روابط البناء القديمة انتهت
+  var bs = app && app.apkBuild; if (!bs || !bs.id || !proxyMode()) return;
+  if (bs.failed) { apkSt('لم ينجح آخر بناء. ابدأ بناءً جديداً من «التحويل إلى أندرويد».', 'err'); return; }
+  if (Date.now() - (bs.at || 0) > 7 * 864e5) { apkSt('انتهت صلاحية رابط آخر بناء (يبقى متاحاً ٧ أيام فقط). ابنِ نسخة جديدة من «التحويل إلى أندرويد».'); return; }
   var btn = document.getElementById(bs.store ? 'an-store' : 'an-apk');
   if (!bs.url) { // لسه ما خلص لما قفلت: نكمّل المتابعة (ولحزمة المتجر نحفظ ملف التوقيع لما يجهز)
     if (btn) btn.disabled = true;
@@ -9508,10 +9520,11 @@ function apkResume(app){
   // جاهز من قبل: نجيب روابط تحميل جديدة (الروابط الموقّعة بتنتهي بعد يوم)
   apkSt('<span class="spin-s"></span>نجيب رابط آخر بناء…');
   proxyCall({ op: 'apkStatus', id: bs.id }).then(function(r){
-    if (!r || r.state !== 'ready') { var e = document.getElementById('apk-st'); if (e) e.hidden = true; return; }
+    if (r && (r.state === 'building' || r.state === 'queued')) { bs.url = ''; saveApps(); apkPoll(app, bs.id, 1); return; }
+    if (!r || r.state !== 'ready') { apkSt('لم نجد آخر بناء في السحابة. ابنِ نسخة جديدة من «التحويل إلى أندرويد».', 'err'); return; }
     bs.url = r.url; if (r.files) bs.files = r.files; saveApps();
     if (bs.store) apkReadyStore(app, bs.files || {}, (app.signing && app.signing.vc) || 1); else apkReadyApk(r.url);
-  }, function(){ var e = document.getElementById('apk-st'); if (e) e.hidden = true; });
+  }, function(){ apkSt('تعذّر جلب رابط آخر بناء، تأكد من اتصالك بالإنترنت. <button class="link-btn" onclick="apkResume(stApp())">أعد المحاولة</button>', 'err'); });
 }
 function stApp(){ return findApp(ST.id); }
 
@@ -9659,10 +9672,12 @@ function stApproveOpen(){
       ((!rt || issues) ? '<button class="btn btn-ghost btn-sm" style="align-self:flex-start" onclick="closeModal(\'approve-modal\');stTest()">'+ic('search','i-sm')+(issues ? 'افحص مرة أخرى' : 'افحص الآن')+'</button>' : '') +
       row(true, 'النسخة ' + toAr(verNo(app))) +
     '</div>' +
+    (app.approved && app.apkBuild && app.apkBuild.id ? '<div class="apk-st" data-apk-slot hidden></div>' : '') +
     (app.approved
       ? '<button class="btn btn-primary" onclick="stAndroid()">'+ic('phone')+'التحويل إلى أندرويد</button><button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'approve-modal\')">إغلاق</button>'
       : '<button class="btn btn-accent btn-lg" onclick="stApprove()">'+ic('check')+'أعتمد هذه النسخة</button><button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'approve-modal\')">ليس بعد، أريد تعديلات</button>');
   openModal('approve-modal');
+  if (app.approved && app.apkBuild && app.apkBuild.id) { try { apkResume(app); } catch (e) {} }
 }
 function stApprove(){
   var app = stApp(); if (!app) return;

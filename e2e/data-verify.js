@@ -65,7 +65,9 @@ const SRC = path.resolve('www/sim.html');
     ok('verdict stays when data landed', m2.verdict.code === 'verified', m2.verdict.label);
 
     // ٦) التطبيق المنشور: الجديد يتكتب، وتطبيق قديم بدون سجل ما نكتب فيه حاجة (صاحب التطبيق ممكن مسح عناصر بقصد)
-    const H = mk(); H.hosted = true; await hostSync(H);
+    const N = mk(); N.hosted = true; let refused = false; await hostSync(N).catch(() => { refused = true; });
+    ok('hosting: no new hosting for a new app', refused && !N.hostId);
+    const H = mk(); H.hosted = true; H.hostId = 'u1234567890_' + H.id + 'p'; H.hostAt = Date.now(); await hostSync(H);
     H.ck.plan.seed.adhkar.push({ id: 'n1', text: 'جديد', cat: 'sleep' });
     await hostSync(H);
     ok('hosted: new item added', !!store['apps/' + H.hostId + '/adhkar/n1']);

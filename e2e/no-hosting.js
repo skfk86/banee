@@ -45,9 +45,9 @@ const SCR = "App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
   ok('approved app shows the last build download link', a4.shown && /تحميل APK/.test(a4.txt) && /new\.example/.test(a4.href), JSON.stringify(a4));
   await p.screenshot({ path: path.join(OUT, 'approve-link.png') });
   const a5 = await p.evaluate(async () => { const a = stApp(); a.apkBuild.at = Date.now() - 9 * 864e5; stApproveOpen(); await new Promise(r => setTimeout(r, 300)); const slot = document.querySelector('#ap-content [data-apk-slot]'); return slot ? slot.textContent : ''; });
-  ok('old link (over 7 days) explains instead of vanishing', /انتهى/.test(a5), a5);
+  ok('old link (over 7 days) explains instead of vanishing', /انتهت صلاحية/.test(a5), a5);
   const a6 = await p.evaluate(async () => { const a = stApp(); a.apkBuild.at = Date.now(); window.proxyCall = () => Promise.reject(new Error('net')); stApproveOpen(); await new Promise(r => setTimeout(r, 400)); const slot = document.querySelector('#ap-content [data-apk-slot]'); return slot ? slot.textContent : ''; });
-  ok('no network: says so with a retry instead of vanishing', /تأكد من النت/.test(a6) && /جرّب تاني/.test(a6), a6);
+  ok('no network: says so with a retry instead of vanishing', /تأكد من اتصالك/.test(a6) && /أعد المحاولة/.test(a6), a6);
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n') + '\n');
   console.log(R.join('\n'));

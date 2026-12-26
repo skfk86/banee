@@ -18,9 +18,9 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - name: قواعد Firestore على المحاكي
         run: |
-          npm i --no-save firebase-tools @firebase/rules-unit-testing firebase >/dev/null 2>&1
+          npm i --no-save firebase-tools @firebase/rules-unit-testing firebase 2>&1 | tail -3
           jq '.emulators={firestore:{port:8787,host:"127.0.0.1"}}' firebase.json > f.tmp && mv f.tmp firebase.json
-          npx firebase emulators:exec --project demo-banee --only firestore "node tools/rules-test.mjs" 2>&1 | grep -E "✓|✗" | tee rules.txt || true
+          npx firebase emulators:exec --project demo-banee --only firestore "node tools/rules-test.mjs" > rules.log 2>&1 || true; tail -40 rules.log; grep -E "✓|✗" rules.log > rules.txt || true
           mkdir -p preview/no-hosting && cp rules.txt preview/no-hosting/rules.txt; git checkout -- firebase.json
       - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
       - run: sudo apt-get install -y fonts-noto-core fonts-noto-ui-core >/dev/null || true

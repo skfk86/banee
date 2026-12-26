@@ -8301,8 +8301,8 @@ function stAndroid(){
     (app.fb ? '<div class="an-cloud"><span><b>قاعدة البيانات: مشروعك ' + esc(app.fb.config.projectId) + ' ✓</b><small>الحسابات والطلبات تُحفظ في مشروع Firebase الخاص بك. تأكد أنك نشرت قواعد الأمان. <button class="link-btn" onclick="showOwnRules(stApp())">عرض القواعد</button></small></span></div>'
       : app.ck.plan.local ? '<div class="an-cloud"><span><b>بيانات التطبيق محفوظة على الجهاز ✓</b><small>بدون سحابة ولا تسجيل دخول، حسب بنية تطبيقك. كل مستخدم بياناته عنده.</small></span></div>'
       : (needsData(app.ck.plan) ? (hostLegacy(app)
-          ? '<div class="an-cloud warn"><span><b>استضافة تطبيقك على سحابة بانِي تنتهي ' + esc(hostEndTxt(app)) + '</b><small>سحابة بانِي ما بقت تستضيف التطبيقات المنشورة. تطبيقك يفضل شغال لحدي التاريخ ده، وقبله اربط مشروع Firebase خاص بيك عشان حسابات مستخدمينك وبياناتهم تفضل شغالة. <button class="link-btn" onclick="openFbLink()">اربط مشروع Firebase</button></small></span></div>'
-          : '<div class="an-cloud warn" id="an-nodb"><span><b>البيانات على جهاز كل مستخدم</b><small>سحابة بانِي للتجربة داخل بانِي بس. التطبيق المنشور بيحفظ البيانات على جهاز كل مستخدم، ولو عايز حسابات وبيانات مشتركة بين المستخدمين اربط مشروع Firebase خاص بيك (مجاني). <button class="link-btn" onclick="openFbLink()">اربط مشروع Firebase</button></small></span></div>') : '')) +
+          ? '<div class="an-cloud warn"><span><b>تنتهي استضافة تطبيقك على سحابة بانِي في ' + esc(hostEndTxt(app)) + '</b><small>توقفت سحابة بانِي عن استضافة التطبيقات المنشورة. سيبقى تطبيقك يعمل حتى هذا التاريخ، فاربط قبله مشروع Firebase خاصاً بك لتبقى حسابات مستخدميك وبياناتهم تعمل. <button class="link-btn" onclick="openFbLink()">اربط مشروع Firebase</button></small></span></div>'
+          : '<div class="an-cloud warn" id="an-nodb"><span><b>البيانات على جهاز كل مستخدم</b><small>سحابة بانِي للتجربة داخل بانِي فقط. التطبيق المنشور يحفظ البيانات على جهاز كل مستخدم، وإن أردت حسابات وبيانات مشتركة بين المستخدمين فاربط مشروع Firebase خاصاً بك (مجاني). <button class="link-btn" onclick="openFbLink()">اربط مشروع Firebase</button></small></span></div>') : '')) +
     (function(){ var u = usesCloud(app); if (!u.ai && !u.net) return ''; var what = u.ai && u.net ? 'المساعد الذكي والبيانات الحية' : u.ai ? 'المساعد الذكي' : 'البيانات الحية';
       return app.ownApi ? '<div class="an-cloud"><span><b>خادم تطبيقك مربوط ✓</b><small>' + what + ' يعمل بمفتاحك من خادمك الخاص. <button class="link-btn" onclick="openOwnSrv()">تعديل</button></small></span></div>'
         : '<div class="an-cloud warn"><span><b>' + what + ' يحتاج خادم تطبيقك</b><small>اربطه في دقيقتين ليعمل في النسخة المنشورة بمفتاحك، وإلا ستظهر للمستخدم رسالة أن الميزة غير مفعّلة. <button class="link-btn" onclick="openOwnSrv()">ربط الآن</button></small></span></div>'; })() +
@@ -9100,7 +9100,7 @@ function hostEnd(app){ return app.hostUntil || ((app.hostAt || Date.now()) + 365
 function hostLegacy(app){ return !!(app && app.hosted && app.hostId && !app.fb && hostEnd(app) > Date.now()); }
 function hostEndTxt(app){ try { return new Date(hostEnd(app)).toLocaleDateString('ar', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
 function hostSync(app){
-  if (!app.hostId) return Promise.reject(new Error('سحابة بانِي ما بقت تستضيف التطبيقات المنشورة الجديدة'));
+  if (!app.hostId) return Promise.reject(new Error('توقفت سحابة بانِي عن استضافة التطبيقات المنشورة الجديدة'));
   if (!app.hostUntil) { app.hostUntil = hostEnd(app); saveApps(); } // آخر مدة اتسجلت؛ من هنا ما بتتمدد
   if (!CLOUD || !FB || !FB.auth.currentUser) return Promise.reject(new Error('سجّل دخولك واتصل بالإنترنت لتجهيز قاعدة بيانات تطبيقك'));
   var u = FB.auth.currentUser, f = FB.f, plan = app.ck.plan, hid = app.hostId || (u.uid.slice(0, 10) + '_' + app.id + 'p');
@@ -9508,8 +9508,8 @@ function apkReadyApk(url){
 var APK_POLL = '';
 function apkResume(app){
   var bs = app && app.apkBuild; if (!bs || !bs.id || !proxyMode()) return;
-  if (bs.failed) { apkSt('آخر بناء ما نجح. اضغط زر البناء تاني من «التحويل إلى أندرويد».', 'err'); return; }
-  if (Date.now() - (bs.at || 0) > 7 * 864e5) { apkSt('رابط آخر بناء انتهى (بيفضل متاح ٧ أيام بس). ابنِ نسخة جديدة من «التحويل إلى أندرويد».'); return; }
+  if (bs.failed) { apkSt('لم ينجح آخر بناء. ابدأ بناءً جديداً من «التحويل إلى أندرويد».', 'err'); return; }
+  if (Date.now() - (bs.at || 0) > 7 * 864e5) { apkSt('انتهت صلاحية رابط آخر بناء (يبقى متاحاً ٧ أيام فقط). ابنِ نسخة جديدة من «التحويل إلى أندرويد».'); return; }
   var btn = document.getElementById(bs.store ? 'an-store' : 'an-apk');
   if (!bs.url) { // لسه ما خلص لما قفلت: نكمّل المتابعة (ولحزمة المتجر نحفظ ملف التوقيع لما يجهز)
     if (btn) btn.disabled = true;
@@ -9521,10 +9521,10 @@ function apkResume(app){
   apkSt('<span class="spin-s"></span>نجيب رابط آخر بناء…');
   proxyCall({ op: 'apkStatus', id: bs.id }).then(function(r){
     if (r && (r.state === 'building' || r.state === 'queued')) { bs.url = ''; saveApps(); apkPoll(app, bs.id, 1); return; }
-    if (!r || r.state !== 'ready') { apkSt('ما لقينا آخر بناء في السحابة. ابنِ نسخة جديدة من «التحويل إلى أندرويد».', 'err'); return; }
+    if (!r || r.state !== 'ready') { apkSt('لم نجد آخر بناء في السحابة. ابنِ نسخة جديدة من «التحويل إلى أندرويد».', 'err'); return; }
     bs.url = r.url; if (r.files) bs.files = r.files; saveApps();
     if (bs.store) apkReadyStore(app, bs.files || {}, (app.signing && app.signing.vc) || 1); else apkReadyApk(r.url);
-  }, function(){ apkSt('ما قدرنا نجيب رابط آخر بناء، تأكد من النت. <button class="link-btn" onclick="apkResume(stApp())">جرّب تاني</button>', 'err'); });
+  }, function(){ apkSt('تعذّر جلب رابط آخر بناء، تأكد من اتصالك بالإنترنت. <button class="link-btn" onclick="apkResume(stApp())">أعد المحاولة</button>', 'err'); });
 }
 function stApp(){ return findApp(ST.id); }
 

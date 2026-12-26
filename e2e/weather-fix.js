@@ -71,8 +71,9 @@ const HOME = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ic
     document.getElementById('chat-in').value = 'كبّر خط الحرارة'; stSend();
     const queued = ST.queued && ST.queued.msg, chip = !!document.getElementById('chat-queued');
     const t = (document.querySelector('.toast, #toast') || {}).textContent || '';
-    let sent = null; window.stSend = function(){ sent = document.getElementById('chat-in').value; };
+    let sent = null; const real = window.stSend; window.stSend = function(){ sent = document.getElementById('chat-in').value; };
     ST.busy = false; stChat(); await new Promise(r => setTimeout(r, 1700));
+    window.stSend = real;
     return { sendDisabled, queued, chip, t, sent, left: !!ST.queued };
   });
   ok('send button stays usable while the agent works', q.sendDisabled === false);

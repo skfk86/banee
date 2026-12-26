@@ -51,11 +51,12 @@ service cloud.firestore {
     //   shared  = مشترك بين المسجّلين (دردشة، تعليقات): يقرؤه المسجّلون، ويعدّل كلٌّ ما كتبه
     match /apps/{appId} {
       allow read: if true;
+      // سحابة بانِي ما بقت تستضيف تطبيقات منشورة جديدة (٢٦ ديسمبر ٢٠٢٦): ما في استضافة جديدة، والقديمة ما بتتمدد
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid
-        && request.resource.data.get('hostUntil', 0) <= request.time.toMillis() + 34560000000;
+        && request.resource.data.get('hostUntil', 0) == 0;
       allow update: if signedIn() && resource.data.owner == request.auth.uid
         && request.resource.data.owner == resource.data.owner
-        && request.resource.data.get('hostUntil', 0) <= request.time.toMillis() + 34560000000;
+        && request.resource.data.get('hostUntil', 0) <= resource.data.get('hostUntil', 0);
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
 
       function appDoc() { return get(/databases/$(database)/documents/apps/$(appId)).data; }

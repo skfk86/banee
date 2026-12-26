@@ -15,6 +15,7 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
  await setDoc(doc(d,'apps/OLD/bookings/b'),{userId:'cus',status:'new'});
  await setDoc(doc(d,'users/cus'),{plan:'free'});
  await setDoc(doc(d,'live/L'),{owner:'own',v:5});
+ await setDoc(doc(d,'apps/H'),{owner:'own',modes:{orders:'private'},hostUntil:now+100*864e5,prod:true});
 });
 const db=u=>(u?env.authenticatedContext(u):env.unauthenticatedContext()).firestore();
 const T=[];const ok=(n,p)=>T.push(assertSucceeds(p).then(()=>console.log('✓ مسموح:',n),e=>{console.log('✗ خطأ (كان يجب أن يُسمح):',n,e.code);process.exitCode=1}));
@@ -38,6 +39,10 @@ ok('مجموعة بلا حالات: إنشاء عادي',setDoc(doc(db('cus'),'a
 no('تطبيق تجريبي متوقف ٤٠ يوماً: قراءة',getDoc(doc(db('cus'),'apps/OLD/bookings/b')));
 no('غير المالك يغيّر مالك التطبيق',updateDoc(doc(db('cus'),'apps/A'),{owner:'cus'}));
 no('استضافة أكثر من ٤٠٠ يوم',updateDoc(doc(db('own'),'apps/A'),{hostUntil:now+500*864e5}));
+no('استضافة جديدة لتطبيق منشور',setDoc(doc(db('own'),'apps/NEWH'),{owner:'own',modes:{},hostUntil:now+365*864e5,prod:true}));
+ok('سحابة تجربة جديدة بلا استضافة',setDoc(doc(db('own'),'apps/NEWP'),{owner:'own',modes:{},updatedAt:now}));
+no('تمديد استضافة قديمة',updateDoc(doc(db('own'),'apps/H'),{hostUntil:now+300*864e5}));
+ok('تحديث تطبيق مستضاف قديم بدون تمديد',setDoc(doc(db('own'),'apps/H'),{name:'x',modes:{orders:'private'}},{merge:true}));
 no('مستخدم يرقّي خطته بنفسه',updateDoc(doc(db('cus'),'users/cus'),{plan:'business'}));
 no('قراءة حساب مستخدم آخر',getDoc(doc(db('other'),'users/cus')));
 no('غير المالك ينشر تحديثاً حياً',updateDoc(doc(db('cus'),'live/L'),{v:9}));

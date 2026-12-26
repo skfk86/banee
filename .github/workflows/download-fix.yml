@@ -3,7 +3,7 @@ name: download-fix
 on:
   push:
     branches: [claude/download-fix]
-    paths: ['www/index.html', 'e2e/download-fix.js', '.github/workflows/download-fix.yml']
+    paths: ['www/index.html', 'site/d/index.html', 'e2e/download-fix.js', '.github/workflows/download-fix.yml']
 permissions:
   contents: write
 jobs:

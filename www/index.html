@@ -2187,9 +2187,9 @@
             <span class="slbl">ادعُ أصدقاءك واكسب نقاط<small id="ref-sub">٢٬٠٠٠ نقطة لكل صديق يشترك</small></span>
             <svg class="i"><use href="#i-chev"/></svg>
           </button>
-          <button class="sitem" onclick="window.open(SHARE_BASE.replace(/\/a\/#$/, '/d/'), '_blank')">
+          <button class="sitem" id="web-dash" hidden onclick="window.open(SHARE_BASE.replace(/\/a\/#$/, '/d/'), '_blank')">
             <span class="sico b"><svg class="i"><use href="#i-database"/></svg></span>
-            <span class="slbl">لوحة تطبيقاتي على الويب<small>بيانات تطبيقاتك المنشورة ومستخدموها وإشعاراتها</small></span>
+            <span class="slbl">لوحة تطبيقاتي على الويب<small id="web-dash-sub">بيانات تطبيقاتك المستضافة على سحابة بانِي حتى انتهاء استضافتها</small></span>
             <svg class="i"><use href="#i-chev"/></svg>
           </button>
           <button class="sitem" onclick="openPlayLink()">
@@ -5087,7 +5087,7 @@ var ROLES = {
 ' "shared":[{"key":"cart","shape":"{ storeId, storeName, items:[{ id, title, price, qty }] }","writes":["store"],"reads":["checkout"]}],   ← كل حالة تنتقل بين الشاشات عبر Store (سلة، اختيارات حجز...) بشكلها الدقيق\n' +
 ' "screens":[{"id":"home","route":"/","title":"الرئيسية","icon":"home","nav":true,"roles":["user"],"purpose":"..."}]}\n' +
 ' "payments":{"methods":["bankak","cod"],"currency":"ج.س"},   ← فقط إذا كان في التطبيق بيع أو حجز مدفوع\n' +
-' "adminEntry":"tap|button|account|web",   ← كيف يدخل صاحب التطبيق لوحة الإدارة، من كلام المستخدم: web إذا قال يديره من الكمبيوتر أو موقع أو متصفح، account إذا قال بحسابه أو بدون رمز أو تلقائياً، button إذا قال زر ظاهر أو سهل، وإلا tap (مخفية بـ٥ ضغطات على العنوان)\n' +
+' "adminEntry":"tap|button|account",   ← كيف يدخل صاحب التطبيق لوحة الإدارة، من كلام المستخدم: account إذا قال بحسابه أو بدون رمز أو تلقائياً، button إذا قال زر ظاهر أو سهل، وإلا tap (مخفية بـ٥ ضغطات على العنوان)\n' +
 'القدرات المتاحة في الهيكل (خطط لها عند الحاجة): بيانات حية من الإنترنت (طقس، عملات، مواقيت صلاة، قرآن)، ذكاء اصطناعي داخل التطبيق (مساعد، مصحح، ملخص)، إشعارات من صاحب التطبيق لكل المستخدمين (لوحة الإدارة جاهزة، وأضف شاشة «الإشعارات» إن كانت مفيدة)، الكاميرا والمعرض لرفع الصور، الموقع الحالي والمسافات، خرائط تفاعلية بعلامات، دردشة وتحديث حي فوري بين المستخدمين، دفع ببنكك أو عند الاستلام مع طلبات في مجموعة orders، إشعارات مجدولة، مشاركة، نطق صوتي للنصوص، اتصال وواتساب.\n' +
 'بهذا يمكن بناء: متاجر وتوصيل بتتبع، حجوزات مدفوعة، سوق إعلانات بالصور، دليل أماكن على الخريطة، دردشة ومجتمعات، حضور بالموقع، تذكيرات وعادات، تعليم بالنطق.\n' +
 'القواعد:\n' +
@@ -5883,7 +5883,7 @@ function assemble(app, opts){
     roles: (plan.roles || []).length > 1 ? plan.roles.map(function(r, i){ return { id: String(r.id), name: r.name || r.id, icon: r.icon || 'user', does: r.does || '', approve: i > 0 && r.approve !== false }; }) : [],
     access: (plan.roles || []).length > 1 ? plan.screens.reduce(function(o, s){ if (s.roles && s.roles.length && s.roles.length < plan.roles.length) o[s.route] = s.roles; return o; }, {}) : {},
     api: opts.cloud ? (app.ownApi || '') : (EDGE_URL || PROXY_URL || ''), push: false,
-    admin: plan.noAdmin ? null : { key: adminKey(app), entry: app.adminEntry || ADMIN_OK(plan.adminEntry) || 'tap', collections: (plan.collections || []).filter(function(c){ return c && c.name; }).map(function(c){ return { name: c.name, fields: c.fields || {} }; }) } };
+    admin: plan.noAdmin ? null : { key: adminKey(app), entry: adminEntryOf(app), collections: (plan.collections || []).filter(function(c){ return c && c.name; }).map(function(c){ return { name: c.name, fields: c.fields || {} }; }) } };
   var body = plan.screens.map(function(s){
     var js = app.ck.screens[s.id];
     return js ? '    // ── شاشة: ' + s.title + ' ──\n' + js.split('\n').map(function(l){ return '    ' + l; }).join('\n') + '\n' : '';
@@ -9118,6 +9118,13 @@ function seedIdsOf(seed, cols){ var o = {}; cols.forEach(function(c){ o[c] = (se
 // استضافة قديمة: تطبيق اتنشر على سحابة بانِي قبل إيقافها، وما ربط Firebase خاص بيه، ومدته ما انتهت
 function hostEnd(app){ return app.hostUntil || ((app.hostAt || Date.now()) + 365 * 864e5); }
 function hostLegacy(app){ return !!(app && app.hosted && app.hostId && !app.fb && hostEnd(app) > Date.now()); }
+// صف «لوحة تطبيقاتي على الويب» يظهر بس لصاحب تطبيق مستضاف قديماً ومدته ما انتهت (اللوحة ما بتخدم غيره)
+function webDashRow(){
+  var r = document.getElementById('web-dash'); if (!r) return;
+  var hs = (S.apps || []).filter(hostLegacy); r.hidden = !hs.length;
+  var sub = document.getElementById('web-dash-sub');
+  if (sub && hs.length) { var end = hs.map(hostEnd).sort(function(a, b){ return a - b; })[0]; sub.textContent = 'تطبيقاتك المستضافة على سحابة بانِي حتى ' + hostEndTxt({ hostUntil: end }) + '، اربط Firebase خاصاً بك قبلها'; }
+}
 function hostEndTxt(app){ try { return new Date(hostEnd(app)).toLocaleDateString('ar', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } }
 function hostSync(app){
   if (!app.hostId) return Promise.reject(new Error('توقفت سحابة بانِي عن استضافة التطبيقات المنشورة الجديدة'));
@@ -9875,10 +9882,14 @@ function stTheme(){
 }
 var ADMIN_ENTRY = [['tap', 'مخفية', 'اضغط عنوان التطبيق ٥ مرات ثم أدخل الرمز'], ['button', 'زر ظاهر', 'زر ترس في أعلى التطبيق ثم الرمز'], ['account', 'بحسابي', 'يظهر الزر لك وحدك عند دخولك بحسابك، بلا رمز'], ['web', 'من الموقع', 'تدير التطبيق من لوحة الويب، ولا يظهر شيء داخله']];
 function ADMIN_OK(v){ return ['tap', 'button', 'account', 'web'].indexOf(v) > -1 ? v : ''; }
+// «من الموقع» محتاجة لوحة الويب، واللوحة بس للتطبيقات المستضافة قديماً؛ غيرها يرجع للطريقة المخفية
+function adminEntryOf(app){ var e = app.adminEntry || ADMIN_OK(app.ck && app.ck.plan && app.ck.plan.adminEntry) || 'tap'; return e === 'web' && !hostLegacy(app) ? 'tap' : e; }
 function adminEntryBox(app){
   if (app.ck && app.ck.plan && app.ck.plan.noAdmin) return '<div class="admin-note"><b>بدون لوحة إدارة</b> حسب بنية تطبيقك: كل مستخدم يدير بياناته بنفسه. لو احتجتها لاحقاً اطلب من المساعد «أضف لوحة إدارة».</div>';
-  var e = app.adminEntry || ADMIN_OK(app.ck && app.ck.plan && app.ck.plan.adminEntry) || 'tap', cur = ADMIN_ENTRY.filter(function(x){ return x[0] === e; })[0] || ADMIN_ENTRY[0];
-  var seg = ADMIN_ENTRY.map(function(x){ return '<button class="' + (x[0] === e ? 'on' : '') + '" onclick="stAdminEntry(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
+  var list = ADMIN_ENTRY.filter(function(x){ return x[0] !== 'web' || hostLegacy(app); });
+  var e = adminEntryOf(app);
+  var cur = list.filter(function(x){ return x[0] === e; })[0] || list[0];
+  var seg = list.map(function(x){ return '<button class="' + (x[0] === e ? 'on' : '') + '" onclick="stAdminEntry(\'' + x[0] + '\')">' + x[1] + '</button>'; }).join('');
   var how = e === 'web' ? 'افتح <a href="#" onclick="window.open(SHARE_BASE.replace(/\\/a\\/#$/, \'/d/\'), \'_blank\');return false">لوحة تطبيقاتي على الويب</a> وسجّل بحساب بانِي.' : e === 'account' ? 'سجّل دخولك في التطبيق بحساب بانِي نفسه (أو بريد المدير في مشروعك الخاص). الرمز الاحتياطي: <b class="ltr">' + esc(app.adminPin || '----') + '</b>' : 'الرمز: <b class="ltr">' + esc(app.adminPin || '----') + '</b>';
   return '<div class="admin-note"><b>دخولك للوحة الإدارة</b><div class="seg-mini" style="margin:8px 0">' + seg + '</div>' + esc(cur[2]) + '. ' + how + ' والرابط المباشر ‎#/admin‎ يعمل دائماً.</div>';
 }
@@ -10560,6 +10571,7 @@ function pickIcon(a){
   return APP_ICONS[5];
 }
 function renderApps() {
+  webDashRow();
   var el = document.getElementById('apps-list');
   if (!S.apps.length) {
     try { hhRender(); } catch (e) {}

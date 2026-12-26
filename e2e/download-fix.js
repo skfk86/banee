@@ -103,6 +103,21 @@ const SCR = "App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
     const slot = document.querySelector('#ap-content [data-apk-slot]'); return { txt: slot ? slot.textContent : '', url: a.apkBuild.url || '' };
   });
   ok('finished while away: link shows at once on return', /تحميل APK/.test(r8.txt) && /apk-2/.test(r8.url), JSON.stringify(r8));
+  // ٨) صف «لوحة تطبيقاتي على الويب» وطريقة الدخول «من الموقع»: بس لصاحب تطبيق مستضاف قديماً ومدته باقية
+  const r9 = await p.evaluate(() => {
+    document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on'));
+    const a = findApp('dl1'); delete a.hosted; delete a.hostId; renderApps();
+    const hidden1 = document.getElementById('web-dash').hidden;
+    const box1 = adminEntryBox(a), entry1 = (a.adminEntry = 'web', adminEntryOf(a));
+    a.hosted = true; a.hostId = 'shot_dl1p'; a.hostUntil = Date.now() + 100 * 864e5; renderApps();
+    const hidden2 = document.getElementById('web-dash').hidden, sub = document.getElementById('web-dash-sub').textContent, box2 = adminEntryBox(a), entry2 = adminEntryOf(a);
+    a.hostUntil = Date.now() - 1000; renderApps(); const hidden3 = document.getElementById('web-dash').hidden;
+    delete a.hosted; delete a.hostId; delete a.hostUntil; delete a.adminEntry; renderApps();
+    return { hidden1, web1: /من الموقع/.test(box1), entry1, hidden2, sub, web2: /من الموقع/.test(box2), entry2, hidden3 };
+  });
+  ok('web dashboard row hidden without a hosted app', r9.hidden1 && r9.hidden3, JSON.stringify(r9));
+  ok('web dashboard row shown with end date for an old hosted app', !r9.hidden2 && /اربط Firebase/.test(r9.sub), JSON.stringify(r9));
+  ok('admin entry «from the site» only for an old hosted app', !r9.web1 && r9.entry1 === 'tap' && r9.web2 && r9.entry2 === 'web', JSON.stringify(r9));
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n') + '\n');
   console.log(R.join('\n'));

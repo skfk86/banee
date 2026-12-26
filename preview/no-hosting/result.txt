@@ -1,0 +1,9 @@
+PASS new app: no Banee-cloud hosting checkbox :: {"box":false,"local":true,"link":true,"cloud":true,"legacy":false}
+PASS new app: told data stays on each device, can link own Firebase :: {"box":false,"local":true,"link":true,"cloud":true,"legacy":false}
+PASS new app: exported app has no Banee cloud :: {"box":false,"local":true,"link":true,"cloud":true,"legacy":false}
+PASS old hosted app keeps working and shows end date :: {"ends":true,"legacy":true,"cloud":true}
+PASS after the end date: no Banee cloud in the exported app :: {"legacy":false,"cloud":false}
+PASS approved app shows the last build download link :: {"shown":true,"txt":"تطبيقك جاهز! تحميل APKافتح الملف على جوالك واسمح بالتثبيت من هذا المصدر.","href":"https://new.example/app.apk"}
+PASS old link (over 7 days) explains instead of vanishing :: رابط آخر بناء انتهى (بيفضل متاح ٧ أيام بس). ابنِ نسخة جديدة من «التحويل إلى أندرويد».
+PASS no network: says so with a retry instead of vanishing :: ما قدرنا نجيب رابط آخر بناء، تأكد من النت. جرّب تاني
+PASS no page errors

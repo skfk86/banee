@@ -9540,7 +9540,15 @@ function apkResume(app){
     if (btn) btn.disabled = true;
     if (APK_POLL === bs.id) { apkSt('<span class="spin-s"></span>يبني تطبيقك في السحابة…'); return; }
     apkSt('<span class="spin-s"></span>نتابع آخر بناء بدأته في السحابة…');
-    apkPoll(app, bs.id, 1); return;
+    // نسأل فوراً (لو البناء خلص وانت برّه، الرابط يظهر طوالي بدل ما تستنى ١٥ ثانية تحت «يبني…»)
+    APK_POLL = bs.id;
+    proxyCall({ op: 'apkStatus', id: bs.id }).then(function(r){
+      if (r && r.state === 'ready') { APK_POLL = ''; bs.url = r.url; if (r.files) bs.files = r.files; saveApps(); if (btn) btn.disabled = false;
+        if (bs.store) apkReadyStore(app, bs.files || {}, (app.signing && app.signing.vc) || 1); else apkReadyApk(r.url); return; }
+      if (r && r.state === 'failed') { APK_POLL = ''; bs.failed = true; saveApps(); if (btn) btn.disabled = false; apkSt('لم ينجح آخر بناء. ابدأ بناءً جديداً من «التحويل إلى أندرويد».', 'err'); return; }
+      apkPoll(app, bs.id, 1);
+    }, function(){ apkPoll(app, bs.id, 1); });
+    return;
   }
   // جاهز من قبل: نجيب روابط تحميل جديدة (الروابط الموقّعة بتنتهي بعد يوم)
   apkSt('<span class="spin-s"></span>نجيب رابط آخر بناء…');

@@ -85,7 +85,7 @@ const SCR = "App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
   // ٦) رابط APK: زر نسخ الرابط لو التحميل وقف
   const r7 = await p.evaluate(async () => {
     document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on'));
-    const a = findApp('dl1'); a.apkBuild = { id: 'abcdefghij0123456789', at: Date.now() };
+    const a = findApp('dl1'); a.apkBuild = { id: 'abcdefghij0123456789', at: Date.now(), url: 'https://old.example/app.apk' };
     window.proxyMode = () => true; window.proxyCall = () => Promise.resolve({ ok: true, state: 'ready', url: 'https://github.com/x/y/releases/download/apk-1/app.apk' });
     stApproveOpen(); await new Promise(z => setTimeout(z, 500));
     const slot = document.querySelector('#ap-content [data-apk-slot]'), cb = slot && slot.querySelector('button[data-u]');
@@ -93,6 +93,15 @@ const SCR = "App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
   });
   ok('APK link has a copy-link fallback', r7.copyBtn && /app\.apk/.test(r7.u), JSON.stringify(r7));
   await p.screenshot({ path: path.join(OUT, 'apk-link.png') });
+  // ٧) البناء خلص وانت برّه التطبيق: الرابط يظهر طوالي لما ترجع (بدل ١٥ ثانية تحت «يبني…»)
+  const r8 = await p.evaluate(async () => {
+    document.querySelectorAll('.modal-bg.on').forEach(m => m.classList.remove('on'));
+    const a = findApp('dl1'); a.apkBuild = { id: 'zzzzzzzzzz0123456789', at: Date.now() }; APK_POLL = '';
+    window.proxyCall = () => Promise.resolve({ ok: true, state: 'ready', url: 'https://github.com/x/y/releases/download/apk-2/app.apk' });
+    stApproveOpen(); await new Promise(z => setTimeout(z, 600));
+    const slot = document.querySelector('#ap-content [data-apk-slot]'); return { txt: slot ? slot.textContent : '', url: a.apkBuild.url || '' };
+  });
+  ok('finished while away: link shows at once on return', /تحميل APK/.test(r8.txt) && /apk-2/.test(r8.url), JSON.stringify(r8));
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n') + '\n');
   console.log(R.join('\n'));

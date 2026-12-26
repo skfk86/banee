@@ -2,7 +2,7 @@ name: arab-region
 # اختبار: العملة ووسيلة التحويل حسب بلد المستخدم، والمهارات بلا ربط بالسودان
 on:
   push:
-    branches: [claude/arab-region]
+    branches: [claude/arab-skills]
     paths: ['www/index.html', 'e2e/arab-region.js', '.github/workflows/arab-region.yml']
 permissions:
   contents: write

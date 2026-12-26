@@ -92,6 +92,7 @@ const SCR = "App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
     return { copyBtn: !!cb, u: cb ? cb.getAttribute('data-u') : '' };
   });
   ok('APK link has a copy-link fallback', r7.copyBtn && /app\.apk/.test(r7.u), JSON.stringify(r7));
+  await p.evaluate(() => document.querySelectorAll('.toast').forEach(t => t.remove()));
   await p.screenshot({ path: path.join(OUT, 'apk-link.png') });
   // ٧) البناء خلص وانت برّه التطبيق: الرابط يظهر طوالي لما ترجع (بدل ١٥ ثانية تحت «يبني…»)
   const r8 = await p.evaluate(async () => {

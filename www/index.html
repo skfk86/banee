@@ -7500,6 +7500,7 @@ function runFlows(app, w, d, note, setCur){
 function seedShown(app, s, el){
   if (/:\w/.test(s.route || '')) return [];
   var sd = mergedSeed(app), code = app.ck.screens[s.id] || '', vis = (el.innerText || '').replace(/\s+/g, ' '), out = [];
+  if (/UI\.chart|<canvas|new Chart\(/.test(code) && !el.querySelector('.item, .x-card, .list > *')) return out; // شاشة رسوم: الأسماء جوه الرسم مش نص ظاهر
   Object.keys(sd).forEach(function(c){
     if (out.length >= 2) return;
     var items = (sd[c] || []).filter(function(x){ return x && typeof x === 'object'; }); if (items.length < 2) return;

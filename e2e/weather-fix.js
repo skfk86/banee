@@ -81,6 +81,22 @@ const HOME = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ic
   // الفحص لو رمى خطأ: الوكيل ما يعلق «شغال» للأبد
   const tf = await p.evaluate(async () => { window.runtimeTest = () => Promise.reject(new Error('انقطع')); stTest(); await new Promise(r => setTimeout(r, 400)); const a = stApp(); return { busy: ST.busy, last: a.chat[a.chat.length - 1].text }; });
   ok('a failed check does not leave the agent stuck busy', tf.busy === false && /تعذّر إكمال الفحص/.test(tf.last), JSON.stringify(tf));
+  // «معدات الوقاية:» وبعدها قائمة في الفقرة التالية = ما ناقصة؛ «الميزانية:» لوحدها = ناقصة
+  const dg = await p.evaluate(() => { const box = document.createElement('div'); box.innerHTML = '<div class="card"><p><b>معدات الوقاية الشخصية الملائمة للعمل:</b></p><ul><li>خوذة</li><li>نظارات</li></ul></div><div class="card"><div><span>الميزانية:</span></div></div>'; document.body.appendChild(box); const out = dataGaps(window, box); box.remove(); return out; });
+  ok('label followed by a list in the next block is not «missing»', !dg.some(n => /معدات الوقاية/.test(n)), dg.join(' | '));
+  ok('label with nothing after it is still caught', dg.some(n => /الميزانية/.test(n)), dg.join(' | '));
+  // طلب عن شي مش موجود: يسأل قبل أي تعديل
+  const ak = await p.evaluate(async () => {
+    const app = stApp(); stTab('chat'); window.getKey = () => 'k'; let ran = false;
+    window.interpretMsg = () => Promise.resolve({ problem: '', expected: '', screens: [], evidence: [], confidence: .3, ask: 'ما في شاشة مفضلة في تطبيقك. تقصد المدن المحفوظة، ولا أضيف شاشة مفضلة جديدة؟' });
+    window.chatAgent = () => { ran = true; return Promise.resolve({ touched: {}, reply: 'x' }); };
+    window.baseline = () => Promise.resolve({});
+    const v0 = verNo(app);
+    document.getElementById('chat-in').value = 'المفضلة فيها مشكلة صلحها'; stSend();
+    await new Promise(r => setTimeout(r, 1500));
+    return { ran, last: app.chat[app.chat.length - 1].text, same: verNo(app) === v0, busy: ST.busy };
+  });
+  ok('unclear target: asks first, changes nothing', !ak.ran && /تقصد/.test(ak.last) && ak.same && !ak.busy, JSON.stringify(ak));
   ok('no page errors', !errors.length, errors.slice(0, 3).join(' | '));
   fs.writeFileSync(path.join(OUT, 'result.txt'), R.join('\n') + '\n');
   console.log(R.join('\n'));

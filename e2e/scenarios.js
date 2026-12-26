@@ -71,11 +71,17 @@ const R = [];
   R.push(Object.assign(r, { ok: !r.stuck && r.changed })); await shot('01-vague-look');
   // ٢) مهمة صعبة
   r = await say('مهمة صعبة', 'عايز شاشة إحصائيات فيها رسم بياني لدرجات الحرارة والأمطار خلال الأسبوع، ومقارنة بين المدن المحفوظة');
-  const hasStats = await p.evaluate(() => stApp().ck.plan.screens.some(s => /إحصا|stat/i.test(s.title + s.id)));
-  R.push(Object.assign(r, { ok: !r.stuck && r.changed && hasStats, detail: 'شاشة إحصائيات: ' + hasStats })); await shot('02-hard-task');
+  const hasStats = await p.evaluate(() => { const a = stApp(); return a.ck.plan.screens.some(s => /إحصا|stat|تحليل|analytic/i.test(s.title + s.id) && /chart/i.test(a.ck.screens[s.id] || '') && /مطر|أمطار|rain/i.test(a.ck.screens[s.id] || '')); });
+  R.push(Object.assign(r, { ok: !r.stuck && r.changed && hasStats, detail: 'شاشة إحصائيات فيها رسم وأمطار: ' + hasStats })); await shot('02-hard-task');
   // ٣) إصلاح مبهم
   r = await say('إصلاح مبهم', 'المفضلة فيها مشكلة صلحها');
-  R.push(Object.assign(r, { ok: !r.stuck && (r.changed || /فهمت|المشكلة|لم أجد|سليم/.test(r.reply)) })); await shot('03-vague-fix');
+  R.push(Object.assign(r, { ok: !r.stuck && (r.changed || /تقصد|فهمت|لم أجد|سليم/.test(r.reply)) })); await shot('03-vague-fix');
+  // لو سأل عن المقصود: نوضّح زي ما المستخدم بيوضّح، ونشوف هل ينفّذ صاح
+  if (/تقصد|\?|؟/.test(r.reply) && !r.changed) {
+    r = await say('توضيح بعد السؤال', 'أضف شاشة مفضلة جديدة للمدن اللي بحفظها');
+    const fav = await p.evaluate(() => stApp().ck.plan.screens.some(s => /مفضل|fav/i.test(s.title + s.id)));
+    R.push(Object.assign(r, { ok: !r.stuck && r.changed && fav, detail: 'شاشة مفضلة: ' + fav }));
+  }
   // ٤) الشبكة تنقطع ٢٥ ثانية في منتصف الطلب
   r = await say('شبكة مقطوعة في النص', 'كبّر رقم درجة الحرارة في الرئيسية وخليه أوضح', { during: async () => { await p.waitForTimeout(4000); await net({ offline: true }); log('قطعت الشبكة'); await p.waitForTimeout(25000); await net(); log('رجعت الشبكة'); } });
   R.push(Object.assign(r, { ok: !r.stuck && (r.changed || /الشبكة/.test(r.reply)) }));

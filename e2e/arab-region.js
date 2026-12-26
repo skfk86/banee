@@ -16,7 +16,7 @@ async function region(tz, name) {
     const plan = { name: 'حلويات علوش', icon: 'store', summary: '', screens: [{ id: 'home', route: '/', title: 'الرئيسية', icon: 'home', nav: true }], payments: { methods: ['bankak', 'cod'], currency: REGION.cur, bankakAccount: '0912345678', bankakName: 'علوش' } };
     const app = { id: 'rg1', name: 'حلويات علوش', color: 'pink', status: 'ready', ver: 1, date: Date.now(), chat: [], ck: { screens: { home: code }, plan } };
     S.apps = S.apps.filter(a => a.id !== app.id); S.apps.unshift(app); saveApps();
-    const html = assemble(app, { cloud: true }), skill = BUILTIN_SKILLS.find(s => s.id === 'bankak-payments'), pack = (typeof PACKS !== 'undefined' ? PACKS : []).find(x => x.id === 'sudan-ready');
+    const html = assemble(app, { cloud: true }), skill = BUILTIN_SKILLS.find(s => s.id === 'bankak-payments');
     const tpl = APP_TEMPLATE;
     return { region: REGION, label: payLabel(plan.payments), html, tplClean: !/ج\.س|بنكك/.test(tpl), skillTitle: skill.title, skillBody: skill.body,
       preset: (typeof IDEAS !== 'undefined' ? '' : ''), plannerHasCur: ROLES.planner ? ROLES.planner.indexOf('"currency":"' + REGION.cur + '"') > -1 : null };

@@ -1,0 +1,26 @@
+name: agent-polish
+# اختبار: أخطاء التطبيق المالي (عملة، زر حفظ، عنوان، تبويب)
+on:
+  push:
+    branches: [claude/agent-polish]
+    paths: ['www/index.html', 'e2e/agent-polish.js', '.github/workflows/agent-polish.yml']
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y fonts-noto-core fonts-noto-ui-core >/dev/null || true
+      - run: sed "s#^var PROXY_URL = '[^']*';#var PROXY_URL = '';#" www/index.html > www/sim.html
+      - run: node e2e/agent-polish.js || true
+      - name: Save to branch
+        run: |
+          rm -f www/sim.html
+          git config user.name agent-polish; git config user.email agent-polish@users.noreply.github.com
+          git add preview/agent-polish
+          git commit -qm "معاينة تحسينات الوكيل من ${GITHUB_SHA::7}" && git push -q origin HEAD:${GITHUB_REF_NAME} || echo "no change"

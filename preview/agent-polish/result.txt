@@ -1,0 +1,5 @@
+PASS one currency in the whole app (no ر.س in a ج.س app) :: {"rs":false,"js":2,"saveW":163,"saveCut":false,"pBelow":true,"navs":[{"t":"إضافة معاملة","cut":false},{"t":"التصنيفات","cut":false},{"t":"التقارير","cut":false}]}
+PASS save button not clipped next to a wide cancel button :: width 163
+PASS title and description no longer crammed side by side :: {"rs":false,"js":2,"saveW":163,"saveCut":false,"pBelow":true,"navs":[{"t":"إضافة معاملة","cut":false},{"t":"التصنيفات","cut":false},{"t":"التقارير","cut":false}]}
+PASS bottom tab labels short and not cut :: [{"t":"إضافة معاملة","cut":false},{"t":"التصنيفات","cut":false},{"t":"التقارير","cut":false}]
+PASS no page errors

@@ -24,7 +24,10 @@ const FAIL = "App.screen({ id: 'bad', route: '/bad', title: 'بيانات', icon
     return assemble(app, {});
   }, [HOME, FAIL]);
   const ap = await ctx.newPage(); ap.on('pageerror', e => errors.push('app: ' + e.message));
-  await ap.setContent(html, { waitUntil: 'domcontentloaded' }); await ap.waitForTimeout(2500);
+  // من ملف (مش setContent): صفحة about:blank ما فيها localStorage، فالحفظ كان بيضيع بصمت
+  const AF = path.resolve(OUT, 'app.html'); fs.writeFileSync(AF, html);
+  await ap.goto('file://' + AF, { waitUntil: 'domcontentloaded' }); await ap.waitForTimeout(2500);
+  try { fs.unlinkSync(AF); } catch (e) {}
 
   // ١) التواريخ
   const d = await ap.evaluate(() => { const U = T.UI; return { none: U.date(undefined), bad: U.date('abc'), time: U.time(null), ts: U.date({ seconds: 1700000000 }), two: U.ago(Date.now() - 2 * 86400000 - 5000), one: U.ago(Date.now() - 3600 * 1000 - 5000), old: U.ago(Date.now() - 90 * 86400000), fut: U.ago(Date.now() + 5 * 86400000), agoBad: U.ago('') }; });

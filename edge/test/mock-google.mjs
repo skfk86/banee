@@ -18,6 +18,7 @@ export function startMock(port) {
       const ps = /\/purchases\/subscriptionsv2\/tokens\/([^/?]+)/.exec(req.url);
       if (req.url.startsWith('/androidpublisher/') && ps) {
         state.playCalls++;
+        if (state.playDown) return send(503, { error: { message: 'backend error' } });
         const sub = state.subs[decodeURIComponent(ps[1])];
         return sub ? send(200, sub) : send(404, { error: { message: 'not found' } });
       }

@@ -7,21 +7,36 @@ import { paidState, dsAsk } from './paid.js';
 
 const err = (code, message, extra) => ({ ok: false, error: { code, message }, ...(extra || {}) });
 
-export async function ask(env, cfg, user, req, rawLen, t0) {
-  const s = await loadState(env, cfg, user);
+// النقاط المشتراة بس (لا نقاط الإعلانات ولا الهدايا) بتعدّي حواجز المجاني: الحساب المجهول، تأكيد البريد، وميزانية المجاني
+export const boughtBonus = s => !!s.bought && s.bonus > 0;
+// حواجز كل طلب ذكاء من رصيد المستخدم (البناء، والمعاينة داخل التطبيق، والبناء في السحابة): null = مسموح
+export async function gate(env, cfg, user, s) {
+  // إيقاف بسبب كثرة الطلبات في الدقيقة أو الساعة بيرفع براهو بعد ساعة (إيقاف الاستهلاك الشهري أو اليدوي بيفضل)
+  if (s.blocked && /^min=\d+ hour=\d+ used=(\d+)/.test(s.block_reason || '') && +RegExp.$1 <= cfg.ABUSE.monthPoints
+      && Date.now() - Date.parse(s.blocked_at || 0) > 3600e3 && (s.used || 0) <= cfg.ABUSE.monthPoints) {
+    await env.DB.prepare("UPDATE users SET blocked = 0, block_reason = 'auto_unblock', mc = 0, hc = 0 WHERE uid = ? AND blocked = 1").bind(user.uid).run();
+    s.blocked = 0;
+  }
   if (s.blocked) return err('blocked', MSG.blocked);
-  if (user.anon && s.plan === 'free' && !(s.bonus > 0)) return err('anon', MSG.anon, { credits: creditsView(cfg, s) });
-  if (s.needVerify && !(s.bonus > 0)) return err('verify_email', MSG.verifyEmail, { credits: creditsView(cfg, s) });
+  if (user.anon && s.plan === 'free' && !boughtBonus(s)) return err('anon', MSG.anon, { credits: creditsView(cfg, s) });
+  if (s.needVerify && !boughtBonus(s)) return err('verify_email', MSG.verifyEmail, { credits: creditsView(cfg, s) });
   const day = utcDay();
   if (await counter(env, 'day:' + day) >= cfg.DAILY_CAP_USD) return err('daily_cap', MSG.busyFree);
+  if (s.plan === 'free' && !boughtBonus(s)) {
+    if (await counter(env, 'free:total') >= cfg.FREE_BUDGET_USD) return err('free_ended', MSG.freeEnded, { credits: creditsView(cfg, s) });
+    if (await counter(env, 'freeday:' + day) >= cfg.FREE_DAILY_USD) return { ok: false, error: { code: 'free_day', message: MSG.busyFree, retryAt: Date.parse(day + 'T00:00:00Z') + 864e5 }, credits: creditsView(cfg, s) };
+  }
+  return null;
+}
+
+export async function ask(env, cfg, user, req, rawLen, t0) {
+  const s = await loadState(env, cfg, user);
+  const g = await gate(env, cfg, user, s);
+  if (g) return g;
   // المشتركين مع DeepSeek: مسار خاص، وما بيقيف حتى لو نقاطهم خلصت (بيكمّلوا بالمجاني)
   if (cfg.PAID_ON && s.plan !== 'free' && s.plan !== 'key') return paidRoute(env, cfg, user, s, req, rawLen, t0);
-  const v = creditsView(cfg, s);
+  const v = creditsView(cfg, s), day = utcDay();
   if (v.remaining <= 0) return err('no_credits', MSG.noCredits, { credits: v });
-  if (s.plan === 'free' && !(s.bonus > 0)) {
-    if (await counter(env, 'free:total') >= cfg.FREE_BUDGET_USD) return err('free_ended', MSG.freeEnded, { credits: v });
-    if (await counter(env, 'freeday:' + day) >= cfg.FREE_DAILY_USD) return { ok: false, error: { code: 'free_day', message: MSG.busyFree, retryAt: Date.parse(day + 'T00:00:00Z') + 864e5 }, credits: v };
-  }
   if (!(await tickAbuse(env, cfg, user, s))) return err('blocked', MSG.blocked);
 
   // حجم الطلب من طول النص الخام (بدون إعادة تحويل JSON: توفير معالجة)
@@ -39,7 +54,8 @@ export async function ask(env, cfg, user, req, rawLen, t0) {
 
   // الموديلات التي انتهت حصتها اليومية تُتخطى حتى الغد
   const dayKey = day.replace(/-/g, '');
-  const deadRows = await env.DB.prepare("SELECT key FROM counters WHERE key LIKE ?").bind('dead:' + dayKey + ':%').all();
+  // نطاق بدل LIKE: LIKE ما بيستعمل فهرس المفتاح فبيمسح الجدول كله
+  const deadRows = await env.DB.prepare("SELECT key FROM counters WHERE key >= ? AND key < ?").bind('dead:' + dayKey + ':', 'dead:' + dayKey + ';').all();
   const dead = new Set((deadRows.results || []).map(r => r.key.split(':').slice(2).join(':')));
   const chain = [model].concat((FALLBACK[model] || []).filter(m => PRICES[m])).filter(m => !dead.has(m));
   if (!chain.length) return err('free_day', MSG.busyFree);
@@ -69,7 +85,9 @@ export async function ask(env, cfg, user, req, rawLen, t0) {
   if (code !== 200) {
     if (code === 429 && chain.every(m => dead.has(m))) return err('free_day', MSG.busyFree);
     const busy = code === 429 || code === 503 || code === 500 || code === 404;
-    return { ok: false, error: { code: busy ? 'busy' : 'gemini', status: code, message: (data.error && data.error.message) || 'خطأ من Gemini' }, model };
+    // رسالة Gemini الخام ممكن فيها رقم المشروع وتفاصيل الحصة، فما بتوصل للمستخدم
+    if (!busy) console.error('gemini', code, String((data.error && data.error.message) || '').slice(0, 300));
+    return { ok: false, error: { code: busy ? 'busy' : 'gemini', status: code, message: busy ? MSG.busyNow : 'خطأ مؤقت من محرك الذكاء، أعد المحاولة' }, model };
   }
   const u = data.usageMetadata || {}, p = PRICES[model];
   const inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
@@ -86,7 +104,9 @@ async function freeRoute(env, cfg, user, s, req, rawLen, t0, noCharge, extra) {
     if (r.code === 'too_big') return err('too_big', MSG.tooBig);
     if (r.code === 'timeout') return err('timeout', MSG.timeout);
     if (r.code === 'server') return err('server', MSG.server);
-    return { ok: false, error: { code: 'busy', status: r.status || 503, message: MSG.busyNow } };
+    // «مشغول» السريع ما بيتحسب في حد الغش: غير كده إعادة المحاولة وقت الزحمة كانت بتوقف حساب سليم
+    await env.DB.prepare('UPDATE users SET mc = max(0, mc - 1), hc = max(0, hc - 1) WHERE uid = ?').bind(user.uid).run().catch(() => {});
+    return { ok: false, error: { code: 'busy', status: r.status || 503, message: MSG.busyNow, retryAfter: 20 } };
   }
   const u = r.data.usageMetadata || {}, p = PRICES[r.model] || PRICES[cfg.FREE_MODEL];
   const inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);

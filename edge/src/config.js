@@ -24,6 +24,9 @@ export const CFG = {
   APP_AI_MODEL: 'gemini-3.5-flash-lite',
   APP_AI_PER_HOUR: 20,
   APP_AI_PER_APP_HOUR: 200,
+  APP_AI_PER_OWNER_DAY: 600,  // أسئلة الذكاء في كل التطبيقات المنشورة لصاحب واحد في اليوم
+  CLOUD_BUILD_OFF: true,      // البناء في السحابة مقفول لحدي ما يتوصّل في التطبيق (يتفتح بـ {"CLOUD_BUILD_OFF": false} في KV)
+  CLOUD_BUILDS_PER_DAY: 6,
   PUSH_PER_DAY: 10,
   APK_PER_DAY: 3,
   BUILD_REPO: 'skfk86/banee',

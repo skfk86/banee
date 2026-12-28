@@ -15,6 +15,8 @@ export function nextRefill(cfg) {
   const x = new Date(Date.now() + 3 * 3600000), h = (Math.floor(x.getUTCHours() / cfg.FREE_REFILL_HOURS) + 1) * cfg.FREE_REFILL_HOURS;
   x.setUTCHours(h, 0, 0, 0); return x.getTime() - 3 * 3600000;
 }
+// مدفوع = باقات Starter و Pro و Business (المجاني و«مفتاحك» بيتجددوا كل ٤ ساعات)
+export const isPaid = name => !!name && name !== 'free' && name !== 'key';
 export function planPoints(cfg, s) {
   // المجاني: الرصيد مشترك بين كل الحسابات على نفس الجوال (devOthers = اللي صرفته الحسابات التانية في نفس الفترة)
   if (s.plan === 'free') return Math.max(0, cfg.FREE_DAY_POINTS - Math.round(s.devOthers || 0));
@@ -41,6 +43,8 @@ export async function loadState(env, cfg, user) {
   else if (!plan.period) plan.period = 'p:' + plan.name + ':' + new Date().toISOString().slice(0, 7);
   // السنوي يتجدد رصيده كل شهر (لا مرة في السنة)
   else if (plan.yearly) plan.period = 'y:' + plan.period + ':' + new Date().toISOString().slice(0, 7);
+  // فترة السماح (Google ما ردّت): نفس الخطة والفترة المؤكدتين المحفوظتين، لا الخطة اللي الجهاز بيدّعيها، ولا تصفير للاستهلاك
+  if (plan.why === 'grace') plan = s && isPaid(s.plan) ? { ...plan, name: s.plan, period: s.period } : { name: 'free', period: freeWindow(cfg), why: 'grace_none' };
   let fresh = false;
   if (!s) {
     fresh = true;
@@ -52,10 +56,15 @@ export async function loadState(env, cfg, user) {
   }
   const changed = s.period !== plan.period || s.plan !== plan.name;
   if (changed) {
-    // تجديد الفترة = رصيد جديد (الشرط على الفترة القديمة يمنع تصفير مزدوج من طلبين متزامنين)
-    const r = await env.DB.prepare('UPDATE users SET used = CASE WHEN period = ? THEN used ELSE 0 END, period = ?, plan = ? WHERE uid = ? RETURNING *')
-      .bind(plan.period, plan.period, plan.name, user.uid).first();
-    if (r) s = r;
+    // تجديد الفترة = رصيد جديد (الشرط على الفترة القديمة يمنع تصفير مزدوج من طلبين متزامنين).
+    // التبديل بين المجاني والمدفوع (طلب بلا رمز اشتراك مثلاً) ما بيصفّر: استهلاك النوع التاني محفوظ في alt ويرجع لو رجعت فترته
+    const swap = isPaid(s.plan) !== isPaid(plan.name);
+    const r = swap
+      ? await env.DB.prepare(`UPDATE users SET used = CASE WHEN alt_period = ?1 THEN alt_used ELSE 0 END, alt_period = period, alt_used = used,
+          period = ?1, plan = ?2 WHERE uid = ?3 AND period = ?4 RETURNING *`).bind(plan.period, plan.name, user.uid, s.period).first()
+      : await env.DB.prepare('UPDATE users SET used = CASE WHEN period = ? THEN used ELSE 0 END, period = ?, plan = ? WHERE uid = ? RETURNING *')
+        .bind(plan.period, plan.period, plan.name, user.uid).first();
+    s = r || await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(user.uid).first();
   }
   // اشتراك مدفوع مؤكَّد من Google Play (عند بدء الاشتراك أو تجديد الفترة): يؤهّل دعوة المستخدم إن وُجدت، وهدية السنوي مرة واحدة
   if ((changed || fresh) && plan.why === 'ok' && plan.name !== 'free') {
@@ -72,6 +81,13 @@ export async function loadState(env, cfg, user) {
   }
   s.plan = plan.name; s.planWhy = plan.why || ''; s.planUntil = plan.until || 0; s.planRenew = plan.renew !== false;
   s.devOthers = 0; s.needVerify = plan.name === 'free' && !!user.unverified;
+  if (plan.name === 'free') {
+    // رصيد المجاني على أول جوال اتسجّل للحساب: تغيير بصمة الجوال (أو حذفها) ما بيفتح رصيد جديد.
+    // طلب بلا بصمة (نسخ قديمة) بيتجمّع حسب عنوان الشبكة بدل ما يفلت من الحد
+    const dev = user.device || user.ipDev || '';
+    if (dev && !s.device) { await env.DB.prepare("UPDATE users SET device = ? WHERE uid = ? AND device = ''").bind(dev, user.uid).run(); s.device = dev; }
+    user.device = s.device || dev;
+  }
   if (plan.name === 'free' && user.device) {
     const dv = await counter(env, 'fd:' + user.device + ':' + s.period);
     s.devOthers = Math.max(0, dv - (s.used || 0));
@@ -137,8 +153,10 @@ export async function charge(env, cfg, user, s, model, role, inT, outT, usd, pai
     stmts.push(env.DB.prepare(up).bind('paid:total', paidUsd, iso), env.DB.prepare(up).bind('paidday:' + day, paidUsd, iso));
   }
   const fromPlan = Math.min(pts, Math.max(0, allow - s.used));
-  if (s.plan === 'free' && fromPlan > 0) {
-    const freeUsd = usd * fromPlan / pts;
+  // نقاط الإعلانات والهدايا عند المجاني تكلفة على بانِي زي نقاطه المجانية، فتُحسب في ميزانية المجاني (المشتراة لا)
+  const freePts = fromPlan + (s.bought ? 0 : pts - fromPlan);
+  if (s.plan === 'free' && freePts > 0 && pts > 0) {
+    const freeUsd = usd * freePts / pts;
     const up = 'INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated';
     stmts.push(env.DB.prepare(up).bind('free:total', freeUsd, iso), env.DB.prepare(up).bind('freeday:' + day, freeUsd, iso));
     if (user.device) stmts.push(env.DB.prepare(up).bind('fd:' + user.device + ':' + s.period, fromPlan, iso));

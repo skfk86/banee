@@ -45,11 +45,13 @@ service cloud.firestore {
     match /apps/{appId} {
       allow read: if true;
       // سحابة بانِي ما بقت تستضيف تطبيقات منشورة جديدة (٢٦ ديسمبر ٢٠٢٦): ما في استضافة جديدة، والقديمة ما بتتمدد
+      // updatedAt ما يتقدّم أكتر من يوم على الوقت الحقيقي، عشان ما يفضل التطبيق «حي» للأبد بتاريخ في المستقبل
+      function saneUpdated() { return request.resource.data.get('updatedAt', 0) is number && request.resource.data.get('updatedAt', 0) <= request.time.toMillis() + 86400000; }
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid
-        && request.resource.data.get('hostUntil', 0) == 0;
+        && request.resource.data.get('hostUntil', 0) == 0 && saneUpdated();
       allow update: if signedIn() && resource.data.owner == request.auth.uid
         && request.resource.data.owner == resource.data.owner
-        && request.resource.data.get('hostUntil', 0) <= resource.data.get('hostUntil', 0);
+        && request.resource.data.get('hostUntil', 0) <= resource.data.get('hostUntil', 0) && saneUpdated();
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
 
       function appDoc() { return get(/databases/$(database)/documents/apps/$(appId)).data; }
@@ -163,12 +165,13 @@ service cloud.firestore {
     }
 
     // ملفات البناء السحابي (APK): معرّف عشوائي طويل، يقرؤها سير عمل GitHub، ويكتبها صاحبها فقط
+    // get فقط (بالمعرّف): ما في عرض قائمة بكل ملفات بناء الناس
     match /apk/{id} {
-      allow read: if true;
+      allow get: if true;
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid && id.size() == 20;
       allow update, delete: if signedIn() && resource.data.owner == request.auth.uid;
       match /parts/{part} {
-        allow read: if true;
+        allow get: if true;
         allow write: if signedIn() && get(/databases/$(database)/documents/apk/$(id)).data.owner == request.auth.uid
           && (request.method == 'delete' || request.resource.data.d.size() <= 900000);
       }

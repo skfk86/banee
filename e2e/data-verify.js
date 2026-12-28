@@ -56,7 +56,7 @@ const SRC = path.resolve('www/sim.html');
     const m = { role: 'ai', text: 'تمت إضافة الأذكار', verdict: { code: 'verified', label: 'مُتحقَّق ✓', cls: 'ok' } };
     await dataVerdict(V, m, before);
     ok('verdict drops when data missing', m.verdict.code === 'unverified', m.verdict.label);
-    ok('message says data missing', /ما وصلت/.test(m.text));
+    ok('message says data missing', /(ما وصلت|لم تصل)/.test(m.text));
     failIds = [];
     const m2 = { role: 'ai', text: 'تمت', verdict: { code: 'verified', label: 'مُتحقَّق ✓', cls: 'ok' } };
     before = JSON.parse(JSON.stringify(V.ck.plan.seed));

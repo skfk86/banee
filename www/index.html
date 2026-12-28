@@ -1257,6 +1257,9 @@
     @media (prefers-reduced-motion: reduce) { .eng-card, .eng-orb::before, .eng-dot { animation: none !important; opacity: 1; transform: none; } }
     .modal-bg { display: none; position: fixed; inset: 0; background: rgba(6,10,20,.55); backdrop-filter: blur(4px); z-index: 300; align-items: flex-end; justify-content: center; }
     .modal-bg.on { display: flex; }
+    /* أهداف لمس ٤٤ بكسل على الجوال (كانت ٢٨-٣٨) */
+    @media (pointer: coarse) { .icon-btn { width: 44px; height: 44px; } .btn-sm { min-height: 40px; } .link-btn { min-height: 36px; padding-block: 6px; } .chip, .choice-chip { min-height: 40px; } }
+    .sgrp { font-size: 12px; font-weight: 700; color: var(--text3); margin: 12px 4px 4px; } .sgrp:first-child { margin-top: 0; } .sgrp-danger { margin: 14px 0 4px; border-top: 1px solid var(--border); }
     #busy-modal .busy-hero { text-align: center; padding: 6px 4px 14px; }
     #busy-modal .busy-orb { width: 64px; height: 64px; margin: 4px auto 12px; border-radius: 20px; display: grid; place-items: center; background: var(--warning-soft); color: var(--warning); animation: busyPulse 2.4s ease-in-out infinite; }
     #busy-modal .busy-orb .i { width: 30px; height: 30px; }
@@ -1839,6 +1842,7 @@
   <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M9.94 14.06 8 20l-1.94-5.94L0 12l6.06-1.94L8 4l1.94 6.06L16 12z" transform="translate(2 -1) scale(.9)"/><path d="M20 3v4M22 5h-4M19 17v3M20.5 18.5h-3"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
   <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
   <symbol id="i-wand" viewBox="0 0 24 24"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"/><path d="m14 7 3 3M5 6v4M19 14v4M10 2v2M7 8H3M21 16h-4M11 3H9"/></symbol>
   <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
@@ -2057,7 +2061,7 @@
         <div class="local-note" id="local-note" hidden><svg class="i i-sm"><use href="#i-info"/></svg><span>وضع تجريبي: الحساب والمشاريع محفوظة على هذا الجهاز فقط لأن Firebase غير متاح هنا.</span></div>
         <div class="page-head home-hero">
           <div class="hh-aurora" aria-hidden="true"></div>
-          <div class="hh-top"><span class="hh-greet" id="hh-greet"></span><span class="hh-team"><svg class="i i-sm"><use href="#i-sparkles"/></svg>فريق من ٤ وكلاء</span></div>
+          <div class="hh-top"><span class="hh-greet" id="hh-greet"></span><span class="hh-team"><svg class="i i-sm"><use href="#i-sparkles"/></svg>فريق من وكلاء الذكاء الاصطناعي</span></div>
           <h1>ماذا تريد أن تبني اليوم؟</h1>
           <p>صف فكرتك بكلماتك، وسيخطط الفريق ويبني ويراجع تطبيقك كاملاً.</p>
           <div class="hh-chips">
@@ -2345,17 +2349,22 @@
   <div class="modal-sheet">
     <div class="mhandle"></div>
     <div class="slist" style="margin:0">
+      <!-- مجمّعة: مراجعة / نشر / متقدم، والحذف آخر حاجة لوحده (كان في نص ١١ عنصر فضغطة غلط بتفتحه) -->
+      <div class="sgrp">مراجعة</div>
       <button class="sitem" onclick="closeModal('more-modal');stUndo()"><span class="sico b"><svg class="i"><use href="#i-undo"/></svg></span><span class="slbl">تراجع عن آخر تعديل<small>يعيد النسخة السابقة من التطبيق</small></span></button>
-      <button class="sitem" onclick="closeModal('more-modal');shareApp()"><span class="sico g"><svg class="i"><use href="#i-share"/></svg></span><span class="slbl">رابط مشاركة<small>يفتحه أي شخص من المتصفح بدون تثبيت</small></span></button>
       <button class="sitem" onclick="closeModal('more-modal');stTest()"><span class="sico b"><svg class="i"><use href="#i-search"/></svg></span><span class="slbl">فحص التطبيق<small>تشغيل كل شاشة وتجربة كل زر</small></span></button>
       <button class="sitem" onclick="closeModal('more-modal');stApproveOpen()"><span class="sico g"><svg class="i"><use href="#i-check-circle"/></svg></span><span class="slbl">الاعتماد والتحويل إلى أندرويد<small>بعد المراجعة</small></span></button>
+      <div class="sgrp">نشر ومشاركة</div>
+      <button class="sitem" onclick="closeModal('more-modal');shareApp()"><span class="sico g"><svg class="i"><use href="#i-share"/></svg></span><span class="slbl">رابط مشاركة<small>يفتحه أي شخص من المتصفح بدون تثبيت</small></span></button>
       <button class="sitem" onclick="closeModal('more-modal');stStoreOpen()"><span class="sico b"><svg class="i"><use href="#i-bag"/></svg></span><span class="slbl">حزمة Google Play<small>وصف المتجر، الصور، سياسة الخصوصية</small></span></button>
-      <button class="sitem" onclick="closeModal('more-modal');stCopy()"><span class="sico b"><svg class="i"><use href="#i-copy"/></svg></span><span class="slbl">نسخ الكود</span></button>
-      <button class="sitem" onclick="closeModal('more-modal');stDeleteAsk()"><span class="sico r"><svg class="i"><use href="#i-x-circle"/></svg></span><span class="slbl" style="color:var(--error)">حذف التطبيق</span></button>
+      <div class="sgrp">متقدم</div>
       <button class="sitem" onclick="closeModal('more-modal');openOwnSrv()"><span class="sico b"><svg class="i"><use href="#i-zap"/></svg></span><span class="slbl">خادم تطبيقك<small>المساعد الذكي والبيانات الحية في النسخة المنشورة</small></span></button>
       <button class="sitem" onclick="closeModal('more-modal');openFbLink()"><span class="sico b"><svg class="i"><use href="#i-shield"/></svg></span><span class="slbl">ربط مشروع Firebase<small>قاعدة بيانات التطبيق المنشور</small></span></button>
       <button class="sitem" id="st-rules-item" onclick="closeModal('more-modal');showOwnRules(stApp())"><span class="sico g"><svg class="i"><use href="#i-database"/></svg></span><span class="slbl">قواعد أمان Firebase<small>لمشروعك الخاص</small></span></button>
+      <button class="sitem" onclick="closeModal('more-modal');stCopy()"><span class="sico b"><svg class="i"><use href="#i-copy"/></svg></span><span class="slbl">نسخ الكود</span></button>
       <button class="sitem" onclick="closeModal('more-modal');stDownload()"><span class="sico b"><svg class="i"><use href="#i-download"/></svg></span><span class="slbl">تحميل index.html</span></button>
+      <div class="sgrp sgrp-danger"></div>
+      <button class="sitem" onclick="closeModal('more-modal');stDeleteAsk()"><span class="sico r"><svg class="i"><use href="#i-x-circle"/></svg></span><span class="slbl" style="color:var(--error)">حذف التطبيق</span></button>
     </div>
     <button class="btn btn-ghost" style="margin-top:12px" onclick="closeModal('more-modal')">إغلاق</button>
   </div>
@@ -2668,7 +2677,7 @@
     </div>
     <div class="eng-live" id="eng-live"></div>
     <div id="eng-list"></div>
-    <div class="eng-foot"><svg class="i"><use href="#i-shield"/></svg><span id="eng-foot-t">لو المحرك اللي اخترته خلصت حصته أو ازدحم، بانِي بيكمل تلقائياً بأقرب محرك متاح، ومشروعك ما بيقيف. النقاط نفسها في كل المحركات.</span></div>
+    <div class="eng-foot"><svg class="i"><use href="#i-shield"/></svg><span id="eng-foot-t">إن نفدت حصة المحرك الذي اخترته أو ازدحم، يكمل بانِي تلقائياً بأقرب محرك متاح، ولا يتوقف مشروعك. النقاط واحدة في كل المحركات.</span></div>
   </div>
 </div>
 
@@ -4039,6 +4048,11 @@ function onbNext(){
   t.scrollTo({ left: dir * (i + 1) * t.clientWidth, behavior: 'smooth' });
   setTimeout(onbSync, 380);
 }
+function onbPrev(){
+  var t = document.getElementById('onb-track'), i = onbIdx(); if (i <= 0) return false;
+  var dir = getComputedStyle(t).direction === 'rtl' ? -1 : 1;
+  t.scrollTo({ left: dir * (i - 1) * t.clientWidth, behavior: 'smooth' }); setTimeout(onbSync, 380); return true;
+}
 function onbDone(){ try { localStorage.setItem('bonb', '1'); } catch(e){} document.getElementById('onb').hidden = true; }
 function openHelp(){
   var c = document.getElementById('help-contact');
@@ -4049,7 +4063,8 @@ function openHelp(){
 // ════ INIT ════
 (function init() {
   applyTheme(S.theme);
-  if (!onbSeen()) onbShow();
+  // أول مرة على الجهاز: بطاقة إنشاء الحساب بدل «أهلاً بعودتك»
+  if (!onbSeen()) { onbShow(); try { showCard('r'); } catch(e){} }
   document.getElementById('boot').hidden = false;
   fbLoad().then(function(){
     ghInit(); mcpBadge(); skillsBadge();
@@ -4412,7 +4427,7 @@ function updatePlan() {
     else if (S.creditsErr) pa.textContent = 'رصيدك ما وصل من الخادم';
     else pa.textContent = 'جارٍ تحميل رصيدك…';
     document.getElementById('plan-bar').style.width = '0%';
-    document.getElementById('plan-cnt').innerHTML = S.creditsErr && !S.OFFLINE ? srvErrHtml('ممكن الشبكة ضعيفة أو في حظر على الاتصال بخادم بانِي. جرّب شبكة تانية لو اتكرر.', 'S.creditsErr=false;updatePlan();refreshCredits(true)') : '';
+    document.getElementById('plan-cnt').innerHTML = S.creditsErr && !S.OFFLINE ? srvErrHtml('قد تكون الشبكة ضعيفة أو الاتصال بخادم بانِي محجوباً. جرّب شبكة أخرى إن تكرر ذلك.', 'S.creditsErr=false;updatePlan();refreshCredits(true)') : '';
     return;
   }
   var plan = curPlan(), P = PLANS[plan], used = buildsUsed();
@@ -4540,7 +4555,7 @@ var Billing = {
       var owned = ['key', 'starter', 'pro', 'business'].some(function(k){ return self.store.owned(PLANS[k].product); });
       if (owned) { toast('تمت المزامنة مع Google Play', 'suc'); setTimeout(function(){ refreshCredits(true); }, 1200); }
       else { toast('ما لقينا اشتراك فعّال لحسابك في Google Play. لو كان اشتراك اختبار فهو بينتهي بعد دقايق، اشترك من جديد.', 'err'); refreshCredits(true); }
-    }, function(){ toast('تعذّر الاتصال بـ Google Play، حاول مرة تانية', 'err'); });
+    }, function(){ toast('تعذّر الاتصال بـ Google Play، حاول مرة أخرى', 'err'); });
   },
   manage: function(){
     window.open('https://play.google.com/store/account/subscriptions', '_blank');
@@ -4553,9 +4568,9 @@ function verifyNotice(force){
   if (!force && VERIFY.shown) return; VERIFY.shown = true;
   var em = (FB && FB.auth && FB.auth.currentUser && FB.auth.currentUser.email) || (S.user && S.user.email) || '';
   document.getElementById('verify-content').innerHTML =
-    '<div class="vf-hero"><div class="vf-orb">' + ic('mail') + '</div><h3>أكّد بريدك عشان تبدأ</h3>' +
+    '<div class="vf-hero"><div class="vf-orb">' + ic('mail') + '</div><h3>أكّد بريدك لتبدأ</h3>' +
     '<p>رسلنا رابط تأكيد إلى <bdi dir="ltr"><b>' + esc(em) + '</b></bdi>. افتح الرابط، وبعدها ارجع واضغط «أكّدت بريدي». بتلقى نقاطك المجانية طوالي.</p></div>' +
-    '<div class="vf-tip">' + ic('info') + '<span>ما لقيت الرسالة؟ شوف مجلد <b>Spam</b> أو «الرسائل غير المرغوب فيها». أو ادخل بحساب Google وما بتحتاج تأكيد.</span></div>' +
+    '<div class="vf-tip">' + ic('info') + '<span>لم تجد الرسالة؟ افحص مجلد <b>Spam</b> أو «الرسائل غير المرغوب فيها»، أو ادخل بحساب Google ولن تحتاج إلى تأكيد.</span></div>' +
     '<button class="btn btn-primary btn-lg" id="vf-check" onclick="verifyCheck()">' + ic('check') + 'أكّدت بريدي</button>' +
     '<button class="btn btn-ghost" id="vf-resend" style="margin-top:8px" onclick="verifyResend()">' + ic('send') + 'إعادة إرسال الرابط</button>' +
     '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'verify-modal\')">لاحقاً</button>';
@@ -4566,7 +4581,7 @@ function subEndedNotice(){
   try { var k = 'subEndSeen', last = +localStorage.getItem(k) || 0; if (Date.now() - last < 864e5) return; localStorage.setItem(k, String(Date.now())); } catch(_){}
   document.getElementById('verify-content').innerHTML =
     '<div class="vf-hero"><div class="vf-orb">' + ic('crown') + '</div><h3>اشتراكك انتهى</h3>' +
-    '<p>Google Play بتقول اشتراكك ما فعّال هسع، فرجعت للخطة المجانية. تطبيقاتك ومشاريعك كلها محفوظة. اشتراكات الاختبار بتنتهي براها بعد دقايق.</p></div>' +
+    '<p>يفيد Google Play بأن اشتراكك غير فعّال الآن، فعدتَ إلى الخطة المجانية. تطبيقاتك ومشاريعك كلها محفوظة. اشتراكات الاختبار تنتهي تلقائياً بعد دقائق.</p></div>' +
     '<button class="btn btn-primary btn-lg" onclick="closeModal(\'verify-modal\');openUpgrade()">' + ic('crown') + 'اشترك من جديد</button>' +
     '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeModal(\'verify-modal\')">لاحقاً</button>';
   openModal('verify-modal');
@@ -4577,15 +4592,15 @@ function verifyResend(){
   if (!FB || !FB.auth.currentUser) return;
   b.disabled = true;
   FB.a.sendEmailVerification(FB.auth.currentUser).then(function(){ VERIFY.sentAt = Date.now(); toast('رسلنا الرابط من جديد، شوف بريدك', 'suc'); },
-    function(e){ toast(/too-many/.test(String(e && e.code)) ? 'طلبات كتير، جرّب بعد شوية' : 'تعذّر إرسال الرابط، حاول مرة تانية', 'err'); }).then(function(){ b.disabled = false; });
+    function(e){ toast(/too-many/.test(String(e && e.code)) ? 'طلبات كثيرة، حاول بعد قليل' : 'تعذّر إرسال الرابط، حاول مرة أخرى', 'err'); }).then(function(){ b.disabled = false; });
 }
 function verifyCheck(){
   var b = document.getElementById('vf-check'); if (!FB || !FB.auth.currentUser) return;
   b.disabled = true; b.innerHTML = '<span class="spin-s"></span>يتحقق…';
   FB.auth.currentUser.reload().then(function(){
-    if (!FB.auth.currentUser.emailVerified) { toast('لسه ما اتأكد. افتح الرابط في بريدك أولاً', 'err'); return; }
+    if (!FB.auth.currentUser.emailVerified) { toast('لم يتأكد بعد. افتح الرابط في بريدك أولاً', 'err'); return; }
     return FB.auth.currentUser.getIdToken(true).then(function(){ closeModal('verify-modal'); toast('تم تأكيد بريدك، نقاطك المجانية جاهزة 🎉', 'suc'); return refreshCredits(true); });
-  }).catch(function(){ toast('تعذّر التحقق، حاول مرة تانية', 'err'); }).then(function(){ b.disabled = false; b.innerHTML = ic('check') + 'أكّدت بريدي'; });
+  }).catch(function(){ toast('تعذّر التحقق، حاول مرة أخرى', 'err'); }).then(function(){ b.disabled = false; b.innerHTML = ic('check') + 'أكّدت بريدي'; });
 }
 
 // ════ الدعوات بالنقاط ════
@@ -4607,7 +4622,7 @@ function openRef(){
 }
 // بطاقة خطأ موحّدة لأي شاشة بتنتظر الخادم: سبب واضح وزر إعادة بدل تحميل مستمر
 function srvErrHtml(msg, retry){
-  return '<div class="srv-err" role="alert"><span class="se-ic">' + ic('alert') + '</span><div><b>ما قدرنا نجيب البيانات</b><small>' + esc(msg) + '</small></div>' +
+  return '<div class="srv-err" role="alert"><span class="se-ic">' + ic('alert') + '</span><div><b>تعذّر جلب البيانات</b><small>' + esc(msg) + '</small></div>' +
     '<button class="btn btn-sm btn-primary" onclick="this.closest(\'.srv-err\').remove();' + retry + '">' + ic('rotate', 'i-sm') + 'إعادة المحاولة</button></div>';
 }
 function refTag(x, rules){
@@ -4622,7 +4637,7 @@ function renderRef(d){
   var st = (d && d.stats) || { joined: 0, subscribed: 0, points: 0, month: 0 }, code = (d && d.code) || '••••••';
   var h = '<div class="rf-hero"><div class="rf-orb"><svg class="i"><use href="#i-gift"/></svg><b></b><b></b><b></b></div>' +
     '<h3>ادعُ أصدقاءك واكسبوا نقاط سوا</h3>' +
-    '<p>لكل صديق يشترك في بانِي: <b>' + fmtN(R.points) + ' نقطة</b> لك، و<b>' + fmtN(R.yearlyPoints) + '</b> لو اشترك سنوياً. وصديقك ياخد <b>' + fmtN(R.inviteePoints) + ' نقطة</b> هدية.</p></div>' +
+    '<p>لكل صديق يشترك في بانِي: <b>' + fmtN(R.points) + ' نقطة</b> لك، و<b>' + fmtN(R.yearlyPoints) + '</b> إن اشترك سنوياً، ويحصل صديقك على <b>' + fmtN(R.inviteePoints) + ' نقطة</b> هدية.</p></div>' +
     '<div class="rf-code"><span class="rf-lbl">كود دعوتك</span><div class="rf-chars' + (d ? '' : ' sk') + '">' + code.split('').map(function(c){ return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
     '<div class="rf-acts"><button class="btn btn-primary" onclick="refShare()"' + (d ? '' : ' disabled') + '><svg class="i i-sm"><use href="#i-share"/></svg>شارك الدعوة</button>' +
     '<button class="btn btn-ghost" onclick="refCopy()"' + (d ? '' : ' disabled') + '><svg class="i i-sm"><use href="#i-copy"/></svg>نسخ الكود</button></div></div>' +
@@ -4637,7 +4652,7 @@ function renderRef(d){
   var list = (d && d.list) || [];
   h += '<div class="rf-h">أصدقاؤك' + (list.length ? ' <small>آخر ' + toAr(list.length) + '</small>' : '') + '</div>';
   h += list.length ? '<div class="rf-list">' + list.map(function(x, i){ return '<div class="rf-row" style="animation-delay:' + (i * 0.04) + 's"><span class="rf-av">' + esc((x.who || '?').charAt(0)) + '</span><span class="rf-who">' + esc(x.who) + '</span>' + refTag(x, R) + '</div>'; }).join('') + '</div>'
-    : '<div class="rf-empty"><svg class="i"><use href="#i-users"/></svg><div>' + (d ? 'لسه ما في أحد دخل بكودك. أول صديق يشترك ينزّل لك ' + fmtN(R.points) + ' نقطة.' : 'جارٍ التحميل…') + '</div></div>';
+    : '<div class="rf-empty"><svg class="i"><use href="#i-users"/></svg><div>' + (d ? 'لم يستخدم أحد رمزك بعد. أول صديق يشترك يضيف لك ' + fmtN(R.points) + ' نقطة.' : 'جارٍ التحميل…') + '</div></div>';
   var c = (d && d.claim) || { state: 'closed' };
   if (c.state === 'open') h += '<div class="rf-claim"><p><b>عندك كود من صديق؟</b> أدخله الآن، ولما تشترك تاخد ' + fmtN(R.inviteePoints) + ' نقطة هدية.</p><div class="rf-in"><input id="ref-in" maxlength="9" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key===\'Enter\')refClaim()"><button class="btn btn-primary" id="ref-go" onclick="refClaim()">تفعيل</button></div></div>';
   else if (c.state === 'joined') h += '<div class="rf-claim"><div class="rf-done"><svg class="i"><use href="#i-gift"/></svg><span>دخلت بدعوة صديق. <b>اشترك وتاخد ' + fmtN(R.inviteePoints) + ' نقطة هدية.</b></span></div><button class="btn btn-primary btn-sm" style="width:100%;margin-top:10px" onclick="closeModal(\'ref-modal\');openUpgrade()">اعرض الخطط</button></div>';
@@ -4756,7 +4771,7 @@ function renderPlans(keepCyc){
       btnFor(k, 'اشترك الآن') + (on && !localKey() ? '<button class="btn ' + (subCyc && subCyc !== cyc ? 'btn-ghost' : 'btn-primary') + ' btn-sm po-btn" style="margin-top:8px" onclick="closeModal(\'upg-modal\');openKeyModal()">أضف مفتاحك لتفعيل البناء بلا نقاط</button>' : '') + '</div></div>';
     // الباقات الأكبر «قريباً»: ما بتتشترى لحد ما يتضاف DeepSeek (قراره)، و«مفتاحك الخاص» هي الخطة الوحيدة المعروضة
     if (px && k !== 'key') return (k === 'starter' ? '<div class="tier-h"><svg class="i"><use href="#i-layers"/></svg>باقات أكبر · قريباً</div>' +
-        '<div class="tier-note"><svg class="i"><use href="#i-info"/></svg><span>محرك <b>DeepSeek</b> لسه ما اتضاف. الباقات دي بتفتح لما يتضاف، والمزايا الجديدة بتظهر <b>أول لمشتركي Pro والاشتراك السنوي</b>.</span></div>' : '') +
+        '<div class="tier-note"><svg class="i"><use href="#i-info"/></svg><span>محرك <b>DeepSeek</b> لم يُضف بعد. تُفتح هذه الباقات عند إضافته، وتظهر المزايا الجديدة <b>أولاً لمشتركي Pro والاشتراك السنوي</b>.</span></div>' : '') +
       '<div class="plan-opt tier soon' + (k === 'pro' ? ' pop' : '') + '" aria-disabled="true">' + (k === 'pro' ? '<div class="pop-tag"><svg class="i"><use href="#i-sparkles"/></svg>المزايا الجديدة أولاً</div>' : '') +
       '<div class="po-row"><div class="po-name">' + P.name + '</div><span class="eng-soon-tag">قريباً</span></div>' +
       '<ul class="po-feats">' + feats[k].map(function(f){ return '<li>' + C + '<span>' + f + '</span></li>'; }).join('') + '</ul></div>';
@@ -4777,7 +4792,7 @@ function renderPlans(keepCyc){
     var L = '<svg class="i"><use href="#i-lock"/></svg>', Y = '<svg class="i"><use href="#i-check-circle"/></svg>';
     box.insertAdjacentHTML('beforeend', '<div class="cmp2" role="table" aria-label="مقارنة المجاني والمشترك"><div class="c2-h" role="row"><span></span><span class="c2-free">مجاني</span><span class="c2-sub"><svg class="i"><use href="#i-crown"/></svg>مشترك</span></div>' +
       [['layers', 'التطبيقات', 'واحد يومياً', 'بلا حد يومي'], ['zap', 'النقاط', '٢٥٠ كل ٤ ساعات', 'بلا نقاط بمفتاحك'], ['palette', 'تحسين التصميم', '٣ شاشات', '٦ شاشات بمعيار أعلى'], ['wand', 'وكيل الإصلاح', '٢٠ خطوة', '٣٢ خطوة'],
-       ['clock', 'وقت الضغط على الخادم', 'قد يتوقف', 'ما بيتأثر بمفتاحك'], ['x-circle', 'الإعلانات', 'موجودة', 'بلا إعلانات'], ['database', 'مزامنة بين أجهزتك', false, true]]
+       ['clock', 'وقت الضغط على الخادم', 'قد يتوقف', 'لا يتأثر بمفتاحك'], ['x-circle', 'الإعلانات', 'موجودة', 'بلا إعلانات'], ['database', 'مزامنة بين أجهزتك', false, true]]
       .map(function(r, i){ return '<div class="c2-r" role="row" style="--i:' + i + '"><span class="c2-l"><svg class="i"><use href="#i-' + r[0] + '"/></svg>' + r[1] + '</span>' +
         '<span class="c2-free">' + (r[2] === false ? '<em class="c2-no">' + L + '</em>' : r[2]) + '</span>' +
         '<span class="c2-sub">' + (r[3] === true ? '<em class="c2-yes">' + Y + '</em>' : '<b>' + r[3] + '</b>') + '</span></div>'; }).join('') +
@@ -4814,19 +4829,26 @@ function goTo(tab) {
 }
 
 // ════ THEME ════
+// الوضع الفعلي بيتكتب دايماً في data-theme (dark أو light): حوالي ٢٢ مجموعة أنماط ليلية مكتوبة على [data-theme="dark"] بس،
+// فكانت بتفوت المستخدم اللي على «حسب النظام» (الافتراضي) وشارات الحالة والأخطاء تطلع فاتحة ونصها فاتح
+var THEME_MQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
 function applyTheme(t) {
+  if (!THEME_MQ && window.matchMedia) THEME_MQ = matchMedia('(prefers-color-scheme: dark)'); // init بيناديها قبل ما السطر فوق يتنفّذ
   var btn = document.getElementById('theme-btn');
-  if (t === 'dark') document.documentElement.setAttribute('data-theme','dark');
-  else if (t === 'light') document.documentElement.setAttribute('data-theme','light');
-  else document.documentElement.removeAttribute('data-theme');
-  var dark = t === 'dark' || (t !== 'light' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
-  if (btn) btn.innerHTML = ic(dark ? 'sun' : 'moon');
+  var dark = t === 'dark' || (t !== 'light' && !!(THEME_MQ && THEME_MQ.matches));
+  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  if (btn) { btn.innerHTML = ic(t === 'system' ? 'monitor' : dark ? 'sun' : 'moon'); btn.setAttribute('aria-label', t === 'system' ? 'الوضع: حسب النظام' : dark ? 'الوضع: ليلي' : 'الوضع: نهاري'); btn.title = btn.getAttribute('aria-label'); }
 }
+if (THEME_MQ) { var _thc = function(){ if (S.theme === 'system') applyTheme('system'); }; if (THEME_MQ.addEventListener) THEME_MQ.addEventListener('change', _thc); else if (THEME_MQ.addListener) THEME_MQ.addListener(_thc); }
+// الزر بيدور: حسب النظام ← عكس الحالي ← الثاني ← حسب النظام (كان ما بيرجع لحسب النظام أبداً)
 function toggleTheme() {
-  var isDark = document.documentElement.getAttribute('data-theme')==='dark' || (S.theme==='system' && matchMedia('(prefers-color-scheme: dark)').matches);
-  S.theme = isDark ? 'light' : 'dark';
+  var sysDark = !!(THEME_MQ && THEME_MQ.matches);
+  if (S.theme === 'system') S.theme = sysDark ? 'light' : 'dark';
+  else if ((S.theme === 'light') === sysDark) S.theme = sysDark ? 'dark' : 'light';
+  else S.theme = 'system';
   try { localStorage.setItem('btheme', S.theme); } catch(e){}
   applyTheme(S.theme);
+  toast(S.theme === 'system' ? 'الوضع حسب إعدادات جهازك' : S.theme === 'dark' ? 'الوضع الليلي' : 'الوضع النهاري', 'suc');
 }
 
 // ════ API KEY ════
@@ -5815,7 +5837,7 @@ function askProxy(role, input, json, level){
       if (err.net && !navigator.onLine && off < 3) { off++; return waitOnline(120000).then(once); }
       if (attempt >= (err.swap && err.code !== 404 ? 14 : 5) && err.swap && !err.net && err.code !== 404) { try { busyNotice('now', Date.now() + 3 * 60000); } catch(e){} }
       if (attempt >= (err.swap && err.code !== 404 ? 14 : 5) && err.slow) throw new Error('الخادم تأخر في الرد أكثر من مرة. مشروعك محفوظ، اضغط متابعة بعد قليل');
-      if (attempt >= (err.swap && err.code !== 404 ? 14 : 5)) throw err.net ? new Error('الشبكة ضعيفة، اضغط متابعة لإكمال البناء من حيث توقف') : waitErr(arErr(err.code, err.msg || ''), err.swap ? Date.now() + 3 * 60000 : 0, 'كل المحركات المجانية مزدحمة هسع');
+      if (attempt >= (err.swap && err.code !== 404 ? 14 : 5)) throw err.net ? new Error('الشبكة ضعيفة، اضغط متابعة لإكمال البناء من حيث توقف') : waitErr(arErr(err.code, err.msg || ''), err.swap ? Date.now() + 3 * 60000 : 0, 'كل المحركات المجانية مزدحمة الآن');
       attempt++;
       if (err.swap) mi = nextModel(mi, err.code);
       // كل الموديلات مزدحمة؟ ننتظر أطول بعد كل دورة كاملة (حتى ٤٥ ثانية) بدل الاستسلام
@@ -6959,12 +6981,12 @@ function engRender(){
   var ok = list.filter(function(p){ return p.state === 'ok' || p.state === 'busy'; }), known = list.some(function(p){ return p.state && p.state !== 'unknown'; });
   var now = engById(ENG.auto) || ok[0];
   if (live) live.innerHTML = '<i class="eng-dot' + (known ? (ok.length ? '' : ' out') : ' unknown') + '"></i>' +
-    (known ? '<span><b>' + toAr(ok.length) + '</b> من ' + toAr(list.length) + ' محركات متاحة الآن</span>' : ENG.err ? '<span>ما قدرنا نوصل للخادم. اضغط التحديث، أو جرّب شبكة تانية.</span>' : '<span>يتحقق من حالة المحركات…</span>') +
+    (known ? '<span><b>' + toAr(ok.length) + '</b> من ' + toAr(list.length) + ' محركات متاحة الآن</span>' : ENG.err ? '<span>تعذّر الوصول إلى الخادم. اضغط التحديث، أو جرّب شبكة أخرى.</span>' : '<span>يتحقق من حالة المحركات…</span>') +
     '<span class="spacer"></span><button class="eng-refresh" id="eng-ref" onclick="engRefresh()" aria-label="تحديث"><svg class="i"><use href="#i-rotate"/></svg></button>';
   var stack = list.slice(0, 5).map(function(p){ return '<span class="' + (ENG_LOGOS[p.id] ? 'brand' : '') + '" style="--pc:' + esc(p.color) + '">' + engLogo(p.id, p) + '</span>'; }).join('');
   var sub = subEngine(), hp = document.getElementById('eng-hero-p');
   var ft = document.getElementById('eng-foot-t');
-  if (ft) ft.textContent = sub ? 'محرك المشتركين بيخصم من نقاط اشتراكك بتكلفته الحقيقية. لو وقف أو نقاطك خلصت، بانِي بيكمّل بالمحركات المجانية بدون نقاط، ومشروعك ما بيقيف.' : 'لو المحرك اللي اخترته خلصت حصته أو ازدحم، بانِي بيكمل تلقائياً بأقرب محرك متاح، ومشروعك ما بيقيف. النقاط نفسها في كل المحركات.';
+  if (ft) ft.textContent = sub ? 'يخصم محرك المشتركين من نقاط اشتراكك بتكلفته الحقيقية. إن توقف أو نفدت نقاطك، يكمل بانِي بالمحركات المجانية بلا نقاط، ولا يتوقف مشروعك.' : 'إن نفدت حصة المحرك الذي اخترته أو ازدحم، يكمل بانِي تلقائياً بأقرب محرك متاح، ولا يتوقف مشروعك. النقاط واحدة في كل المحركات.';
   if (hp) hp.textContent = sub ? 'اشتراكك بيبني بـ DeepSeek على خادم بانِي، ولو وقف بنكمل بالمحركات المجانية.' : 'كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.';
   box.innerHTML = (sub ? engPaidHtml() + engSoonHtml(false) + '<div class="eng-sec">لو وقف أو نقاطك خلصت، نكمّل بلا نقاط بـ</div>' : engSoonHtml(true) + '<div class="eng-sec">المحركات المجانية</div>') +
     '<button class="eng-card eng-auto' + (ENG.pick === 'auto' ? ' on' : '') + '" style="--i:0" onclick="engPick(\'auto\')" role="radio" aria-checked="' + (ENG.pick === 'auto') + '">' +
@@ -6994,7 +7016,7 @@ function engPaidState(){
   if (S.credits && S.credits.remaining <= 0) return '<span class="eng-state out"><i class="eng-dot out"></i>نقاطك خلصت</span>';
   if (st === 'ok') return '<span class="eng-state"><i class="eng-dot"></i>متاح الآن</span>';
   if (st === 'cap') return '<span class="eng-state busy"><i class="eng-dot busy"></i>يرجع بكرة</span>';
-  return '<span class="eng-state out"><i class="eng-dot out"></i>متوقف شوية</span>';
+  return '<span class="eng-state out"><i class="eng-dot out"></i>متوقف مؤقتاً</span>';
 }
 function engPaidHtml(){
   var t = [
@@ -7056,7 +7078,7 @@ function engNote(r){
   // المشترك رجع للمجاني: نخبره مرة في الجلسة لكل سبب
   if (r.paidFallback && !ENG.warned['paid:' + r.paidFallback]) {
     ENG.warned['paid:' + r.paidFallback] = 1;
-    toast(r.paidFallback === 'points' ? 'نقاط اشتراكك خلصت هذا الشهر، كمّلنا بالمحركات المجانية بدون توقف' : r.paidFallback === 'cap' ? 'محرك المشتركين وصل حده اليوم، كمّلنا بالمحركات المجانية ويرجع بكرة' : 'محرك المشتركين متوقف شوية، كمّلنا بالمحركات المجانية بدون توقف', 'suc');
+    toast(r.paidFallback === 'points' ? 'نفدت نقاط اشتراكك هذا الشهر، فأكملنا بالمحركات المجانية دون توقف' : r.paidFallback === 'cap' ? 'بلغ محرك المشتركين حده اليوم، فأكملنا بالمحركات المجانية ويعود غداً' : 'محرك المشتركين متوقف مؤقتاً، فأكملنا بالمحركات المجانية دون توقف', 'suc');
     engLoad(true);
   }
   if (r.provider === 'deepseek') return;
@@ -7132,8 +7154,8 @@ var PLAN_WHY = {
   'state:SUBSCRIPTION_STATE_PENDING': 'الدفع ما زال قيد المعالجة في Google Play. سيُفعَّل تلقائياً عند اكتماله.',
   account_mismatch: 'هذا الاشتراك مرتبط بحساب بانِي آخر. سجّل الدخول بالحساب الذي اشتركت به.',
   token_other_user: 'هذا الاشتراك مسجّل لحساب بانِي آخر. سجّل الدخول بالحساب الذي اشتركت به.',
-  'state:SUBSCRIPTION_STATE_EXPIRED': 'اشتراكك في Google Play انتهى. اشتراكات الاختبار بتنتهي براها بعد دقايق. اشترك من جديد من «الخطط والأسعار».',
-  'state:SUBSCRIPTION_STATE_ON_HOLD': 'اشتراكك موقوف في Google Play لأن الدفع ما تم. صلّح طريقة الدفع من اشتراكات Google Play ويرجع براهو.',
+  'state:SUBSCRIPTION_STATE_EXPIRED': 'اشتراكك في Google Play انتهى. اشتراكات الاختبار تنتهي تلقائياً بعد دقائق. اشترك من جديد من «الخطط والأسعار».',
+  'state:SUBSCRIPTION_STATE_ON_HOLD': 'اشتراكك معلّق في Google Play لأن الدفع لم يتم. أصلح طريقة الدفع من اشتراكات Google Play وسيعود تلقائياً.',
   'state:SUBSCRIPTION_STATE_PAUSED': 'اشتراكك موقوف مؤقتاً في Google Play. استأنفه من اشتراكات Google Play.'
 };
 var planMismatchTries = 0;
@@ -7146,7 +7168,7 @@ function planMismatch(c){
     try { updatePlan(); } catch(e){} subEndedNotice(); return;
   }
   if (planMismatchTries++ < 1) { setTimeout(function(){ refreshCredits(true); }, 4000); return; }
-  var msg = PLAN_WHY[w] || PLAN_WHY[w.split(':')[0]] || 'اشتراكك ظاهر في Google Play، لكن الخادم ما أكّده لسه. اضغط «استعادة المشتريات»، ولو اتكرر راسلنا.';
+  var msg = PLAN_WHY[w] || PLAN_WHY[w.split(':')[0]] || 'اشتراكك ظاهر في Google Play، لكن الخادم لم يؤكده بعد. اضغط «استعادة المشتريات»، وإن تكرر ذلك راسلنا.';
   toast(msg, 'err');
   reportErr('planMismatch', new Error('local=' + local + ' server=free why=' + w));
 }
@@ -7217,12 +7239,12 @@ function busyNotice(kind, at){
     '<div class="busy-hero"><div class="busy-orb">' + ic('zap') + '</div>' +
       '<h3>' + (day ? 'الخوادم المجانية وصلت حدها لليوم' : 'الخوادم المجانية عليها ضغط كبير الآن') + '</h3>' +
       '<p>' + (day ? 'كل مفاتيح الذكاء المجانية استُهلكت اليوم بسبب كثرة الاستخدام.' : 'كل المحركات المجانية مشغولة بسبب كثرة الطلبات في نفس اللحظة.') + ' مشروعك محفوظ وما ضاع منه شيء.</p>' +
-      (at ? '<span class="busy-when">' + ic('clock') + 'بيكمل براهو ' + inTxt(at) + '</span>' : '') + '</div>' +
+      (at ? '<span class="busy-when">' + ic('clock') + 'يكمل تلقائياً ' + inTxt(at) + '</span>' : '') + '</div>' +
     '<div class="busy-opts">' +
       (paid ? '' : opt('crown', 'اشترك وابنِ بلا انتظار', 'رصيد أكبر، وتقدر تضيف مفتاحك الخاص فتبني فوراً بدون حدود', 'sub', true)) +
-      opt('key', 'أضف مفتاحك الخاص', paid ? 'مفتاح Gemini مجاني من Google في دقيقتين، وتبني فوراً بدون انتظار' : 'مفتاح Gemini مجاني من Google، يشتغل مع الاشتراك وما بيتأثر بالضغط', 'key', paid) +
+      opt('key', 'أضف مفتاحك الخاص', paid ? 'مفتاح Gemini مجاني من Google في دقيقتين، وتبني فوراً بدون انتظار' : 'مفتاح Gemini مجاني من Google، يعمل مع الاشتراك ولا يتأثر بالضغط', 'key', paid) +
     '</div>' +
-    '<button class="btn btn-ghost" onclick="closeModal(\'busy-modal\')">' + (at ? 'أنتظر، يكمّل براهو' : 'حسناً') + '</button>';
+    '<button class="btn btn-ghost" onclick="closeModal(\'busy-modal\')">' + (at ? 'سأنتظر، يكمل تلقائياً' : 'حسناً') + '</button>';
   openModal('busy-modal');
 }
 function busyGo(what){ closeModal('busy-modal'); if (what === 'sub') openUpgrade(); else openKeyModal(); }
@@ -7237,17 +7259,17 @@ function queueApp(app, at, why){
   app.status = 'waiting'; app.resumeAt = at; app.error = why || '';
   (app.steps || []).forEach(function(s){ if (s.state === 'cur') s.state = ''; });
   refreshJob(app);
-  toast('البناء دخل الطابور، وبيكمل براهو ' + inTxt(at), 'suc');
+  toast('البناء دخل الطابور، ويكمل تلقائياً ' + inTxt(at), 'suc');
   return true;
 }
 function waitingHTML(app, steps){
   return '<div class="bld-top"><div class="bld-orb still wait">' + ic('clock') + '</div>' +
-      '<div style="min-width:0"><h3>' + esc(app.name) + '</h3><p>في الطابور: ' + esc(app.error || 'المحركات مشغولة') + '. مشروعك محفوظ، والبناء بيكمل براهو ' + inTxt(app.resumeAt) + ' من حيث وقف.</p></div>' +
+      '<div style="min-width:0"><h3>' + esc(app.name) + '</h3><p>في الطابور: ' + esc(app.error || 'المحركات مشغولة') + '. مشروعك محفوظ، والبناء يكمل تلقائياً ' + inTxt(app.resumeAt) + ' من حيث وقف.</p></div>' +
       '<span class="pct">' + toAr(app.progress || 0) + '٪</span></div>' +
     '<div class="bar-wrap" style="margin:0 0 14px"><div class="bar-fill" style="width:' + (app.progress || 0) + '%"></div></div>' +
     '<div class="bld-steps">' + steps + '</div>' +
-    '<div class="wait-note">' + ic('info') + 'خلّي التطبيق مفتوح أو ارجع ليهو بعد الوقت دا. لو داير تبني هسع، أضف مفتاحك أو اشترك.</div>' +
-    '<div class="row-btns"><button class="btn btn-primary" onclick="retryApp(\'' + app.id + '\')">' + ic('play') + 'جرّب هسع</button>' +
+    '<div class="wait-note">' + ic('info') + 'أبقِ التطبيق مفتوحاً أو عد إليه بعد هذا الوقت. إن أردت البناء الآن، أضف مفتاحك أو اشترك.</div>' +
+    '<div class="row-btns"><button class="btn btn-primary" onclick="retryApp(\'' + app.id + '\')">' + ic('play') + 'جرّب الآن</button>' +
     '<button class="btn btn-ghost" onclick="openUpgrade()">' + ic('crown') + 'ابنِ بلا انتظار</button></div>' +
     '<button class="btn btn-ghost" style="margin-top:8px" onclick="closeJob()">إغلاق</button>';
 }
@@ -8507,7 +8529,7 @@ function stAndroidZip(cloud){
   err.classList.remove('on');
   app.android = cfg; saveApps();
   // التقدّم يظهر على الزر اللي ضغطه المستخدم (كان يظهر على زر التحميل بس فزر «ابنِ APK» يبدو كأنه ما اشتغل)، والأزرار الثلاثة تتقفل لحد ما يخلص
-  if (ST.zipBusy) { toast('بانِي لسه بيجهّز التطبيق، استنى شوية', 'err'); return; }
+  if (ST.zipBusy) { toast('ما زال بانِي يجهّز التطبيق، انتظر قليلاً', 'err'); return; }
   var btn = document.getElementById(cloud === 'store' ? 'an-store' : cloud ? 'an-apk' : 'an-go') || document.getElementById('an-go');
   var allB = ['an-apk', 'an-store', 'an-go'].map(function(id){ return document.getElementById(id); }).filter(Boolean), orig = btn.innerHTML;
   ST.zipBusy = true; allB.forEach(function(b){ b.disabled = true; });
@@ -9243,6 +9265,10 @@ function chatAgent(app, key, msg, onStep, opts){
   return loop().then(function(){ return { reply: reply, asked: asked, touched: touched, steps: n, log: hist, plan: planItems, checked: checked, todos: todos, verdict: computeVerdict(ev), usedSkills: loadedSkills, delegated: delegated }; });
 }
 var ST = { id: null, file: null, tab: 'editor', dirty: false, busy: false };
+// المساعد واحد: لما يبدأ شغل بيتسجّل التطبيق اللي شغال عليه، فحالة «مشغول» تظهر في تطبيقها بس (كانت بتظهر في أي تطبيق تفتحه)
+(function(){ var b = false; Object.defineProperty(ST, 'busy', { configurable: true, enumerable: true, get: function(){ return b; }, set: function(v){ var nb = !!v; if (nb && !b) ST.busyId = ST.id; if (!nb) ST.busyId = null; b = nb; } }); })();
+function stBusyHere(){ return !!ST.busy && ST.busyId === ST.id; }
+function busyAppName(){ var a = ST.busyId && findApp(ST.busyId); return a ? a.name : ''; }
 
 // ════ سحابة بانِي: قاعدة بيانات حقيقية لكل تطبيق تلقائياً ════
 // كل تطبيق في مساحة منفصلة apps/{cloudId}، صاحبه هو حساب بانِي الذي بناه، وقواعد الأمان تحدد من يقرأ ويكتب كل مجموعة.
@@ -9350,15 +9376,15 @@ function cloudSync(app, opts){
 // المساعد أضاف بيانات: نكتبها في قاعدة المعاينة ونتأكد إنها وصلت، ولو ما وصلت نشيل «مُتحقَّق» ونقول بصراحة
 function dataVerdict(app, m, before){
   if (!m) return Promise.resolve();
-  var soft = { code: 'partly', label: 'البيانات لسه ما اتأكدت في المعاينة ◐', cls: 'part' };
+  var soft = { code: 'partly', label: 'لم تتأكد البيانات في المعاينة بعد ◐', cls: 'part' };
   var orig = m.verdict; if (orig && orig.code === 'verified') m.verdict = soft;
   var done = function(v, note){ m.verdict = v; if (note) m.text += note; saveApps(); if (ST.id === app.id) { try { stChat(); } catch(e){} } };
   if (!CLOUD || !FB || !FB.auth || !FB.auth.currentUser || app.pvOff) { done({ code: 'partly', label: 'البيانات محفوظة في التطبيق، والمعاينة محلية ◐', cls: 'part' }); return Promise.resolve(); }
   return cloudSync(app).then(function(){ return seedLanded(app, before || {}); }).then(function(miss){
-    if (miss && miss.length) done({ code: 'unverified', label: 'البيانات ما وصلت للمعاينة ✗', cls: 'fail' }, '\n\n⚠ ' + toAr(miss.length) + ' من العناصر الجديدة ما وصلت لقاعدة المعاينة. اضغط تحديث المعاينة أو جرّب تاني.');
+    if (miss && miss.length) done({ code: 'unverified', label: 'لم تصل البيانات إلى المعاينة ✗', cls: 'fail' }, '\n\n⚠ ' + toAr(miss.length) + ' من العناصر الجديدة لم تصل إلى قاعدة المعاينة. اضغط تحديث المعاينة أو حاول مرة أخرى.');
     else done(orig || soft);
     try { var fr = document.getElementById('st-frame'); if (fr && stApp() === app && app.cloudId) fr.srcdoc = assemble(app, { preview: true }); } catch(e){}
-  }, function(){ done({ code: 'unverified', label: 'ما قدرنا نوصل البيانات للمعاينة ✗', cls: 'fail' }); });
+  }, function(){ done({ code: 'unverified', label: 'تعذّر إيصال البيانات إلى المعاينة ✗', cls: 'fail' }); });
 }
 // بعد تعديل بيانات بالمساعد: نتأكد إن كل عناصر البيانات الأولية وصلت فعلاً لقاعدة المعاينة قبل ما نقول «مُتحقَّق»
 // before = البيانات الأولية قبل التعديل: نفحص العناصر الجديدة بس (عنصر قديم مسحه المستخدم من المعاينة مش خطأ)
@@ -9426,6 +9452,8 @@ function firstWinOffer(){
 function closeStudio(){
   if (ST.dirty && !window._stLeave) { window._stLeave = true; toast('لديك تعديلات غير محفوظة، اضغط رجوع مرة أخرى للخروج','err'); setTimeout(function(){ window._stLeave = false; }, 3000); return; }
   window._stLeave = false;
+  // المساعد شغال: بيكمّل في الخلفية، والنتيجة بتتحفظ في محادثة التطبيق (كان القفل بلا تنبيه والنتيجة بتعمل خطأ)
+  if (ST.busy && ST.busyId === ST.id) toast('المساعد يكمل عمله على «' + busyAppName() + '» في الخلفية، وستجد النتيجة في المحادثة حين تعود', 'suc');
   document.getElementById('studio').hidden = true; document.body.classList.remove('in-studio');
   ST.id = null; renderApps(); firstWinOffer();
 }
@@ -9509,7 +9537,7 @@ function opensslDecrypt(b64, hexKey){
 function keyWarnHtml(app){
   if (!app || !app.signing || app.signing.backedUp) return '';
   return '<div class="key-warn" id="key-warn" role="alert"><b>' + ic('shield','i-sm') + ' خطوة مهمة قبل النشر: نزّل نسخة من مفتاح التوقيع</b>' +
-    '<p>كل تحديثات تطبيقك في Google Play لازم تتوقّع بنفس المفتاح. المفتاح محفوظ في هذا الجهاز بس؛ لو مسحت بانِي أو غيّرت جوالك بدون نسخة، ما بتقدر تحدّث تطبيقك إلا بطلب لـ Google ياخد أيام.</p>' +
+    '<p>كل تحديثات تطبيقك في Google Play يجب أن تُوقَّع بالمفتاح نفسه. المفتاح محفوظ في هذا الجهاز فقط؛ إن حذفت بانِي أو غيّرت جوالك دون نسخة، فلن تستطيع تحديث تطبيقك إلا بطلب إلى Google يستغرق أياماً.</p>' +
     '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btn-primary btn-sm" onclick="keyBackup()">' + ic('download','i-sm') + 'نزّل نسخة المفتاح</button>' +
     '<button class="btn btn-ghost btn-sm" onclick="keySkip()">عندي نسخة</button></div></div>';
 }
@@ -9554,12 +9582,12 @@ function renderPlayLink(){
       '<p>افتح الرابط بنفس حساب Google اللي عندك بيه حساب المطوّر، واختر مشروع (أو أنشئ مشروع باسم ' + K('banee-publish') + ')، وبعدين اضغط ' + K('Enable') + '.</p>' +
       A('https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com', 'فتح صفحة التفعيل') + '</div>' +
     '<div class="pls-card" style="--i:1"><div class="pls-h"><span class="pls-n">٢</span><b>أنشئ «حساب خدمة» وحمّل مفتاحه</b></div>' +
-      '<ol><li>افتح الرابط، واكتب اسم زي ' + K('banee') + '، واضغط ' + K('Create and continue') + ' ثم ' + K('Done') + '. ما محتاج تختار أدوار.</li>' +
+      '<ol><li>افتح الرابط، واكتب اسماً مثل ' + K('banee') + '، واضغط ' + K('Create and continue') + ' ثم ' + K('Done') + '. لا تحتاج إلى اختيار أدوار.</li>' +
       '<li>افتح حساب الخدمة الجديد، ومن تبويب ' + K('Keys') + ' اضغط ' + K('Add key') + ' ثم ' + K('Create new key') + ' واختار ' + K('JSON') + '.</li>' +
       '<li>بيتحمّل ملف ينتهي بـ ' + K('.json') + ' في جوالك. احتفظ بيه.</li></ol>' +
       A('https://console.cloud.google.com/iam-admin/serviceaccounts/create', 'إنشاء حساب الخدمة') +
       '<details class="pls-help"><summary>' + ic('info') + 'طلعت ليك رسالة إن إنشاء المفاتيح ممنوع؟</summary>' +
-        '<p>ده إعداد أمان بيكون شغّال افتراضياً في حسابات Google Cloud الجديدة التابعة لشركة أو منظمة. الحسابات الشخصية (Gmail) غالباً ما بيظهر فيها.</p>' +
+        '<p>هذا إعداد أمان يكون مفعّلاً افتراضياً في حسابات Google Cloud الجديدة التابعة لشركة أو منظمة، ونادراً ما يظهر في الحسابات الشخصية (Gmail).</p>' +
         '<ol><li>افتح ' + K('IAM & Admin') + ' ثم ' + K('Organization Policies') + ' من الرابط تحت.</li>' +
         '<li>ابحث عن ' + K('Disable service account key creation') + ' واضغط ' + K('Manage policy') + '.</li>' +
         '<li>اختار ' + K('Override parent\'s policy') + ' ثم ' + K('Not enforced') + ' واضغط ' + K('Set policy') + '.</li>' +
@@ -9572,7 +9600,7 @@ function renderPlayLink(){
       '<li>في <b>أذونات الحساب</b> فعّل: إصدار التطبيقات في مسارات الاختبار، والإصدار للإنتاج، وإدارة الإصدارات، ثم اضغط <b>دعوة مستخدم</b>.</li></ol>' +
       A('https://play.google.com/console/users-and-permissions', 'فتح المستخدمين والأذونات') + '</div>' +
     '<div class="pls-card pls-last" style="--i:3"><div class="pls-h"><span class="pls-n">٤</span><b>ارفع ملف المفتاح هنا</b></div>' +
-      '<p>بيتحفظ عند بانِي مربوط بحسابك بس، وما بيُستعمل إلا لرفع تطبيقاتك لما تطلب. تقدر تلغي الربط في أي وقت.</p>' +
+      '<p>يُحفظ في بانِي مرتبطاً بحسابك فقط، ولا يُستعمل إلا لرفع تطبيقاتك حين تطلب. يمكنك إلغاء الربط في أي وقت.</p>' +
       '<label class="pls-drop" id="pl-drop"><input type="file" id="pl-file" accept=".json,application/json" onchange="plFilePicked(this)">' +
         '<span class="pls-dic">' + ic('download') + '</span><span class="pls-dt"><b id="pl-fname">اختار ملف المفتاح (JSON)</b><small id="pl-fsub">اللي حمّلته في الخطوة ٢</small></span></label>' +
       '<button class="btn btn-primary" id="pl-go" onclick="playLinkSave()" disabled>' + ic('check') + 'تحقق واربط</button></div>' +
@@ -9757,12 +9785,12 @@ function stRender(){
   var ab = document.getElementById('st-approve');
   ab.className = 'btn btn-sm st-approve' + (app.approved ? ' ok' : '');
   ab.innerHTML = app.approved ? ic('check-circle','i-sm') + 'معتمد' : ic('check','i-sm') + 'اعتماد';
-  if (ST.busy) stBusyUi();
+  if (stBusyHere()) stBusyUi();
   stFiles(); stOpenFile(ST.file, true); stChat();
 }
 
 function stFiles(){
-  var app = stApp(), plan = app.ck.plan;
+  var app = stApp(); if (!app || !app.ck) return; var plan = app.ck.plan;
   var nLines = plan.screens.reduce(function(n, s){ return n + String(app.ck.screens[s.id] || '').split('\n').length; }, 0);
   var nWarn = plan.screens.reduce(function(n, s){ return n + checkScreen(app.ck.screens[s.id]||'', s, plan).length; }, 0);
   var html = '<div class="fl-search">'+ic('search')+'<input id="fl-q" placeholder="ابحث في الملفات" oninput="flFilter(this.value)" autocomplete="off"></div>' +
@@ -9864,13 +9892,16 @@ function unapprove(app){
   app.approved = false;
   app.chat.push({ role: 'sys', text: 'أُلغي الاعتماد بسبب تعديل جديد، راجع واعتمد مرة أخرى' });
 }
-function stBusyNote(what){ toast('الوكيل لسه شغال على طلبك. ' + what + ' بعد ما يخلص', 'err'); stTab('chat'); }
+function stBusyNote(what){
+  if (ST.busyId && ST.busyId !== ST.id) { toast('المساعد يعمل الآن على تطبيق «' + busyAppName() + '». ' + what + ' بعد أن ينتهي', 'err'); return; }
+  toast('المساعد ما زال يعمل على طلبك. ' + what + ' بعد أن ينتهي', 'err'); stTab('chat');
+}
 // حالة أزرار الشريط العلوي: أثناء شغل الوكيل تظهر «الوكيل شغال…» بدل ما الضغط يمرّ بدون أي رد
 function stBusyUi(){
   var app = stApp(), ab = document.getElementById('st-approve'), tb = document.getElementById('st-test'); if (!app || !ab) return;
   var busy = !!ST.busy;
   ab.classList.toggle('is-busy', busy); ab.setAttribute('aria-disabled', busy ? 'true' : 'false');
-  ab.innerHTML = busy ? '<span class="btn-spin"></span>الوكيل شغال' : app.approved ? ic('check-circle','i-sm') + 'معتمد' : ic('check','i-sm') + 'اعتماد';
+  ab.innerHTML = busy ? '<span class="btn-spin"></span>المساعد يعمل' : app.approved ? ic('check-circle','i-sm') + 'معتمد' : ic('check','i-sm') + 'اعتماد';
   ab.className = 'btn btn-sm st-approve' + (app.approved && !busy ? ' ok' : '') + (busy ? ' is-busy' : '');
   if (tb) { tb.classList.toggle('is-busy', busy); tb.setAttribute('aria-disabled', busy ? 'true' : 'false'); }
 }
@@ -9969,14 +10000,16 @@ function stTest(){
     out += sec('🔴 أعطال في الشاشات', groups.crash) + sec('🟠 رحلات لا تكتمل', groups.flow) + sec('🟡 البيانات', groups.data) + sec('ملاحظات أخرى', groups.other) + sec('🎨 التصميم', groups.design);
     out += total ? '\n\nاكتب **أصلح** وسأصلحها بنفسي، ثم أجرّب التطبيق من جديد ولا أبقي إلا ما يحسّنه.' : (groups.design.length ? '\n\nلا أعطال وظيفية. ملاحظات التصميم اختيارية، اكتب **أصلح** إن أردت تحسينها.' : '\n\nكل شيء يعمل 👌');
     app.chat.push({ role: 'ai', text: out, fixable: !!(total || groups.design.length) });
-  }).catch(function(e){ app.chat.push({ role: 'ai', text: 'تعذّر إكمال الفحص: ' + ((e && e.message) || 'خطأ غير معروف') + '. تطبيقك ما اتغيّر، اضغط فحص مرة تانية.' }); })
+  }).catch(function(e){ app.chat.push({ role: 'ai', text: 'تعذّر إكمال الفحص: ' + ((e && e.message) || 'خطأ غير معروف') + '. لم يتغير تطبيقك، اضغط «فحص» مرة أخرى.' }); })
   .then(function(){ ST.busy = false; saveApps(); stChat(); stFiles(); });
 }
 // زر الرجوع في أندرويد: يغلق ما هو مفتوح خطوة بخطوة بدل الخروج من بانِي
 (function(){
   function onBack(){
+    // شرائح التعريف: الرجوع للشريحة السابقة (كان بيقفل التطبيق)، ومن أول شريحة ما بيعمل حاجة
+    var onb = document.getElementById('onb'); if (onb && !onb.hidden) { onbPrev(); return; }
     var ph = document.getElementById('pv-phone'); if (ph && ph.classList.contains('full')) { pvFull(false); return; }
-    var mods = [].slice.call(document.querySelectorAll('.modal-bg.on')); if (mods.length) { mods[mods.length - 1].classList.remove('on'); if (mods[mods.length - 1].id === 'job-modal') openJob = null; return; }
+    var top = topModal(); if (top) { if (top.id === 'job-modal') closeJob(); else closeModal(top.id); return; }
     var st = document.getElementById('studio'); if (st && !st.hidden) { closeStudio(); return; }
     var onBuild = document.getElementById('s-build') && document.getElementById('s-build').classList.contains('on');
     if (!onBuild) { goTo('build'); return; }
@@ -10090,7 +10123,7 @@ function stCopy(){ var app = stApp(); window._code = appCode(app); cpCode(); }
 
 function stTab(t){
   ST.tab = t;
-  document.querySelectorAll('.st-tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.t === t); });
+  document.querySelectorAll('.st-tabs button').forEach(function(b){ b.classList.toggle('on', b.dataset.t === t); b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', b.dataset.t === t ? 'true' : 'false'); });
   document.getElementById('studio').dataset.tab = t;
   if (t === 'editor') setTimeout(edSync, 0);
   if (t === 'preview') requestAnimationFrame(pvFit);
@@ -10281,7 +10314,7 @@ function baHTML(app, mi){
 }
 function stChat(){
   try { stBusyUi(); } catch (e) {}
-  var app = stApp(), log = document.getElementById('chat-log');
+  var app = stApp(), log = document.getElementById('chat-log'); if (!app || !log) return; // الاستوديو اتقفل والمساعد كمّل في الخلفية
   log.innerHTML = app.chat.map(function(m, mi){
     if (m.role === 'sys') return '<div class="msg sys">'+ic('rotate','i-sm')+esc(m.text)+'</div>';
     var acts = (m.planOf && !m.planDone ? '<button class="msg-act pri" onclick="stRunPlan(' + mi + ')">' + ic('check','i-sm') + 'نفّذ هذه الخطة</button>' : '') + (m.diff ? '<button class="msg-act" onclick="stDiff(' + mi + ')">' + ic('code','i-sm') + 'عرض التغييرات</button>' : '');
@@ -10292,10 +10325,10 @@ function stChat(){
     var metaRow = (vBadge || skChips || agChips) ? '<div class="msg-meta-row">' + vBadge + skChips + agChips + '</div>' : '';
     return '<div class="msg '+m.role+'">'+(m.role==='ai'?'<span class="msg-av">'+ic('sparkles','i-sm')+'</span>':'')+
       '<div class="msg-b">'+(m.role==='ai' ? '<div class="md">'+md(m.text)+'</div>' : '<p>'+esc(m.text).replace(/\n/g,'<br>')+'</p>')+(files?'<div class="fchips">'+files+'</div>':'')+metaRow+(acts?'<div class="msg-acts">'+acts+'</div>':'')+baHTML(app, mi)+(m.role==='ai' ? '<button class="msg-rep" onclick="reportAi('+mi+')"'+(m.reported?' disabled':'')+'>'+(m.reported?'أُبلغ عنه':'إبلاغ')+'</button>' : '')+'</div></div>';
-  }).join('') + (ST.busy ? '<div class="msg ai"><span class="msg-av">'+ic('sparkles','i-sm')+'</span><div class="msg-b think"><div class="th-head"><span class="btn-spin"></span><b id="chat-stage">'+esc(ST.stage||'يقرأ ملفات التطبيق')+'</b><span class="th-time" id="chat-time">'+thTime()+'</span><button class="st-stop" onclick="stStop()"' + (ST.stopReq ? ' disabled' : '') + '>' + ic('x-circle','i-sm') + (ST.stopReq ? 'يتوقف…' : 'إيقاف') + '</button></div><div class="th-steps" id="chat-trail">' + trailHtml() + '</div></div></div>' + apprCard() : '');
+  }).join('') + (stBusyHere() ? '<div class="msg ai"><span class="msg-av">'+ic('sparkles','i-sm')+'</span><div class="msg-b think"><div class="th-head"><span class="btn-spin"></span><b id="chat-stage">'+esc(ST.stage||'يقرأ ملفات التطبيق')+'</b><span class="th-time" id="chat-time">'+thTime()+'</span><button class="st-stop" onclick="stStop()"' + (ST.stopReq ? ' disabled' : '') + '>' + ic('x-circle','i-sm') + (ST.stopReq ? 'يتوقف…' : 'إيقاف') + '</button></div><div class="th-steps" id="chat-trail">' + trailHtml() + '</div></div></div>' + apprCard() : '');
   log.scrollTop = log.scrollHeight;
   // زر الإرسال يفضل شغال أثناء عمل الوكيل: الرسالة تتحفظ وتتنفذ بعده بدل زر ميت ما بيرد
-  var sb = document.getElementById('chat-send'); sb.disabled = false; sb.classList.toggle('is-busy', !!ST.busy); sb.title = ST.busy ? 'الوكيل شغال: رسالتك حتتنفذ بعد ما يخلص' : '';
+  var sb = document.getElementById('chat-send'); sb.disabled = false; sb.classList.toggle('is-busy', stBusyHere()); sb.title = stBusyHere() ? 'المساعد يعمل: ستُنفَّذ رسالتك حين ينتهي' : '';
   stQueueChip();
 }
 // ════ جسر نواة الوكيل (www/core): بحث الويب، إضافات الأدوات، الموافقات — يُحمَّل عند أول حاجة ════
@@ -10498,6 +10531,7 @@ function stSend(queuedText){
   var fromQ = typeof queuedText === 'string', app = stApp(), inp = document.getElementById('chat-in'), msg = (fromQ ? queuedText : inp.value).trim();
   if (!msg) return;
   // الوكيل شغال: الرسالة ما تضيع ولا الضغط يمرّ بدون رد، بتتحفظ وتتنفذ أول ما يخلص
+  if (ST.busy && ST.busyId !== (app && app.id)) { toast('المساعد يعمل الآن على تطبيق «' + busyAppName() + '». رسالتك باقية في الخانة، أرسلها بعد أن ينتهي', 'err'); return; }
   if (ST.busy) { var qq = stQueue(); if (qq.length >= 5) { toast('في ٥ رسائل منتظرة. انتظر حتى ينتهي المساعد أو ألغِ واحدة منها', 'err'); return; } qq.push({ msg: msg, app: app && app.id }); if (!fromQ) { if (!fromQ) inp.value = ''; stCmdHint(inp); } toast('المساعد ما زال يعمل. حفظت رسالتك وسأنفذها حين ينتهي', 'suc'); stQueueChip(); return; }
   ST.stopReq = false;
   if (msg.charAt(0) === '/') { if (stCmd(app, msg)) { if (!fromQ) inp.value = ''; stCmdHint(inp); return; } if (!fromQ) msg = inp.value.trim(); }
@@ -10554,7 +10588,7 @@ function stSend(queuedText){
   Promise.all([base, beforeShot, interp]).then(function(xs){ b0 = xs[0]; ST.before = xs[1];
     var j = xs[2];
     if (j && j.ask && j.confidence < .5) return { touched: {}, asked: j.ask, reply: '' }; // ما نعدّل شي ونحن ما فاهمين المقصود
-    if (j) { agentMsg = withInterp(agentMsg, j); app.chat.push({ role: 'ai', text: '**فهمت المشكلة كده:** ' + j.problem + '\n**بعد الإصلاح:** ' + j.expected, understood: true }); saveApps(); stChat(); stage('يقرأ الشاشات المعنية ويصلح'); }
+    if (j) { agentMsg = withInterp(agentMsg, j); app.chat.push({ role: 'ai', text: '**فهمت المشكلة هكذا:** ' + j.problem + '\n**بعد الإصلاح:** ' + j.expected, understood: true }); saveApps(); stChat(); stage('يقرأ الشاشات المعنية ويصلح'); }
     return chatAgent(app, key, agentMsg, function(k, a){ if (a.tool === 'todo') { var td = a.todos || [], dn = td.filter(function(t){ return t.status === 'completed'; }).length, cu = td.filter(function(t){ return t.status === 'in_progress'; })[0]; return stage('المهام ' + toAr(dn) + ' من ' + toAr(td.length) + (cu ? ': ' + cu.content : '')); } stage((LBL[a.tool] || 'يعمل') + (a.agent || a.name || a.screen || a.id || (a.text ? '«' + String(a.text).slice(0, 24) + '»' : '') || '') ); }, { plan: planNow, focus: focus, skills: pinSkills, base: b0 }); })
   .then(function(r){
     var ids = Object.keys(r.touched).filter(function(k){ return k.indexOf('__') !== 0; }), changed = ids.length || r.touched.__data || r.touched.__meta;
@@ -10722,7 +10756,7 @@ function hhRender(){
   var el = document.getElementById('hh-last'), a = apps.slice().sort(function(x, y){ return (y.status === 'building') - (x.status === 'building') || (+new Date(y.date || 0)) - (+new Date(x.date || 0)); })[0];
   if (!a) { el.hidden = true; return; }
   var p = pickIcon(a), st = a.status || 'ready', i = apps.indexOf(a);
-  var sub = st === 'building' ? esc(a.now || 'جارٍ البناء') + ' · ' + toAr(Math.round(a.progress || 0)) + '٪' : st === 'review' ? 'المخطط جاهز لمراجعتك' : st === 'failed' ? 'توقف البناء، تقدر تكمل من حيث توقف' : st === 'waiting' ? 'في الطابور، بيكمل براهو ' + inTxt(a.resumeAt) : (a.approved ? 'معتمد وجاهز' : 'بانتظار اعتمادك');
+  var sub = st === 'building' ? esc(a.now || 'جارٍ البناء') + ' · ' + toAr(Math.round(a.progress || 0)) + '٪' : st === 'review' ? 'المخطط جاهز لمراجعتك' : st === 'failed' ? 'توقف البناء، ويمكنك المتابعة من حيث توقف' : st === 'waiting' ? 'في الطابور، يكمل تلقائياً ' + inTxt(a.resumeAt) : (a.approved ? 'معتمد وجاهز' : 'بانتظار اعتمادك');
   el.hidden = false;
   el.setAttribute('onclick', "reopenApp('" + i + "')");
   el.innerHTML = '<span class="hl-ico" style="background:linear-gradient(140deg,' + p[1] + ',' + p[2] + ')">' + ic(p[0]) + '</span>' +
@@ -10741,8 +10775,25 @@ function reopenApp(i) {
 
 
 // ════ MODALS ════
-function openModal(id) { document.getElementById(id).classList.add('on'); }
-function closeModal(id) { document.getElementById(id).classList.remove('on'); }
+// مكدّس نوافذ واحد: كل نافذة جديدة فوق اللي قبلها وفوق الاستوديو (كانت نوافذ كتيرة طبقتها ٣٠٠ تحت الاستوديو ٤٠٠ فبتفتح وراه)،
+// وزر الرجوع بيقفل اللي فوق فعلاً (كان بيقفل آخر واحدة في ترتيب الصفحة)
+var MODALS = [];
+function openModal(id) {
+  var el = document.getElementById(id); if (!el) return;
+  MODALS = MODALS.filter(function(x){ return x !== id && document.getElementById(x) && document.getElementById(x).classList.contains('on'); }); MODALS.push(id);
+  if (el.dataset.z == null) el.dataset.z = el.style.zIndex || '';
+  el.style.zIndex = String(480 + MODALS.length * 5);
+  el.classList.add('on');
+}
+function closeModal(id) {
+  var el = document.getElementById(id); if (!el) return;
+  el.classList.remove('on'); MODALS = MODALS.filter(function(x){ return x !== id; });
+  if (el.dataset.z != null) el.style.zIndex = el.dataset.z;
+}
+function topModal(){
+  for (var i = MODALS.length - 1; i >= 0; i--) { var e = document.getElementById(MODALS[i]); if (e && e.classList.contains('on')) return e; }
+  var mods = [].slice.call(document.querySelectorAll('.modal-bg.on')); return mods[mods.length - 1] || null;
+}
 document.querySelectorAll('.modal-bg').forEach(function(m){
   m.addEventListener('click', function(e){ if(e.target===m){ m.classList.remove('on'); if(m.id==='job-modal') openJob=null; } });
 });
@@ -10754,18 +10805,28 @@ function fmtDate(d){ try{ return new Date(d).toLocaleDateString('ar-EG',{month:'
 function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
 var _toast;
+// مدة الإشعار حسب طوله ونوعه (رسالة خطأ طويلة كانت بتختفي بعد ٣ ثواني قبل ما تتقري)، والخطأ ما بيمسحه إشعار نجاح جاه بعده،
+// وقارئ الشاشة بيقرأه (role=status، والخطأ alert)
+var _toastQ = [], _toastErrUntil = 0;
 function toast(msg, type) {
+  msg = String(msg == null ? '' : msg);
+  if (type !== 'err' && Date.now() < _toastErrUntil) { _toastQ.push([msg, type]); return; }
   var old = document.querySelector('.toast');
   if (old) old.remove();
   var t = document.createElement('div');
   t.className = 'toast' + (type ? ' '+type : '') + (document.querySelector('.modal-bg.on') || document.body.classList.contains('in-studio') ? ' top' : '');
+  t.setAttribute('role', type === 'err' ? 'alert' : 'status'); t.setAttribute('aria-live', type === 'err' ? 'assertive' : 'polite');
   t.innerHTML = ic(type==='err' ? 'x-circle' : type==='suc' ? 'check-circle' : 'info') + '<span></span>';
   t.lastChild.textContent = msg;
+  t.addEventListener('click', function(){ clearTimeout(_toast); _toastErrUntil = 0; t.classList.remove('on'); setTimeout(function(){ t.remove(); toastNext(); }, 200); });
   document.body.appendChild(t);
   setTimeout(function(){ t.classList.add('on'); }, 10);
   clearTimeout(_toast);
-  _toast = setTimeout(function(){ t.classList.remove('on'); setTimeout(function(){ t.remove(); }, 300); }, 3000);
+  var ms = Math.min(9000, Math.max(2500, 1800 + msg.length * 55) * (type === 'err' ? 1.4 : 1));
+  if (type === 'err') _toastErrUntil = Date.now() + ms;
+  _toast = setTimeout(function(){ t.classList.remove('on'); setTimeout(function(){ t.remove(); toastNext(); }, 300); }, ms);
 }
+function toastNext(){ _toastErrUntil = 0; var n = _toastQ.shift(); if (n) toast(n[0], n[1]); _toastQ = _toastQ.slice(-2); }
 </script>
 <script>
 // اتصال الإنترنت: تنبيه فوري عند الانقطاع والعودة

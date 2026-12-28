@@ -36,7 +36,7 @@ const SCR = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ico
     return { busyCls: ab.classList.contains('is-busy'), label: ab.textContent.trim(), modal: document.getElementById('approve-modal').classList.contains('on'), toast: t ? t.textContent : '', steps: document.querySelectorAll('#chat-trail .th-step').length, time: (document.getElementById('chat-time') || {}).textContent };
   });
   ok('approve shows «الوكيل شغال» while busy', r2.busyCls && /الوكيل شغال/.test(r2.label), r2.label);
-  ok('pressing approve while busy explains (no silent)', !r2.modal && /الوكيل لسه شغال/.test(r2.toast), r2.toast);
+  ok('pressing approve while busy explains (no silent)', !r2.modal && /(الوكيل لسه شغال|المساعد ما زال يعمل)/.test(r2.toast), r2.toast);
   ok('thinking trail shows finished steps', r2.steps === 2, String(r2.steps));
   await p.waitForTimeout(2200);
   const t2 = await p.evaluate(() => document.getElementById('chat-time').textContent);

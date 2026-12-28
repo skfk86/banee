@@ -142,3 +142,29 @@ test('cloud APK is ready only when app.apk is uploaded (the signing file goes fi
   const other = await post({ op: 'apkStatus', idToken: tok('mallory'), id: 'aaaaaaaaaaaaaaaaaaac' });
   assert.equal(other.ok, false, 'someone else cannot get the download links');
 });
+
+test('a failed cloud build gives the daily build back, and a GitHub hiccup is retried', async () => {
+  const ids = ['bfbfbfbfbfbfbfbfbfb1', 'bfbfbfbfbfbfbfbfbfb2', 'bfbfbfbfbfbfbfbfbfb3', 'bfbfbfbfbfbfbfbfbfb4'];
+  mock.state.ghFail = 1; // أول طلب لـ GitHub بيفشل مؤقتاً: الخادم يعيده
+  const r1 = await post({ op: 'apkBuild', idToken: tok('alice'), id: ids[0] });
+  assert.equal(r1.ok, true, 'a temporary GitHub error is retried once');
+  assert.equal((await post({ op: 'apkBuild', idToken: tok('alice'), id: ids[1] })).ok, true);
+  assert.equal((await post({ op: 'apkBuild', idToken: tok('alice'), id: ids[2] })).ok, true);
+  const full = await post({ op: 'apkBuild', idToken: tok('alice'), id: ids[3] });
+  assert.equal(full.ok, false); assert.equal(full.error.code, 'apk_day');
+  mock.state.runs = [{ display_title: 'apk ' + ids[1], status: 'completed', conclusion: 'failure' }];
+  const st = await post({ op: 'apkStatus', idToken: tok('alice'), id: ids[1] });
+  assert.equal(st.state, 'failed'); assert.match(st.message, /لم تُحتسب/);
+  await post({ op: 'apkStatus', idToken: tok('alice'), id: ids[1] }); // متابعة تانية لنفس البناء ما تردّ محاولة تانية
+  assert.equal((await post({ op: 'apkBuild', idToken: tok('alice'), id: ids[3] })).ok, true, 'the failed build no longer counts');
+  const again = await post({ op: 'apkBuild', idToken: tok('alice'), id: 'bfbfbfbfbfbfbfbfbfb5' });
+  assert.equal(again.ok, false, 'only one build was given back');
+  mock.state.runs = [];
+});
+
+test('a build that never started does not count either', async () => {
+  mock.state.ghFail = 2; // الطلب ومحاولته التانية فشلوا
+  const r = await post({ op: 'apkBuild', idToken: tok('dispfail'), id: 'bgbgbgbgbgbgbgbgbgb1' });
+  assert.equal(r.ok, false);
+  for (const i of [2, 3, 4]) assert.equal((await post({ op: 'apkBuild', idToken: tok('dispfail'), id: 'bgbgbgbgbgbgbgbgbgb' + i })).ok, true, 'all 3 daily builds are still there');
+});

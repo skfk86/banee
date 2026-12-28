@@ -38,15 +38,15 @@ export function startMock(port) {
       const fsm = /\/documents\/(apk|apps)\/([\w-]+)/.exec(req.url);
       if (req.url.startsWith('/v1/projects/') && fsm) {
         state.fs.push(req.url);
-        return fsm[2].startsWith('x') ? send(404, {}) : send(200, { fields: { owner: { stringValue: 'alice' }, name: { stringValue: 'تطبيق' } } });
+        return fsm[2].startsWith('x') ? send(404, {}) : send(200, { fields: { owner: { stringValue: fsm[2].startsWith('bgbg') ? 'dispfail' : 'alice' }, name: { stringValue: 'تطبيق' } } });
       }
-      if (req.url.startsWith('/repos/skfk86/banee/dispatches')) { state.gh.push(JSON.parse(body)); res.writeHead(204); return res.end(); }
+      if (req.url.startsWith('/repos/skfk86/banee/dispatches')) { if (state.ghFail) { state.ghFail--; return send(502, { message: 'bad gateway' }); } state.gh.push(JSON.parse(body)); res.writeHead(204); return res.end(); }
       if (req.url.startsWith('/repos/skfk86/banee/releases/tags/')) {
         const rid = req.url.split('/releases/tags/apk-')[1];
         const assets = state.releases && state.releases[rid];
         return assets ? send(200, { assets: assets.map(n => ({ name: n, state: 'uploaded', browser_download_url: 'https://dl.test/' + rid + '/' + n })) }) : send(404, { message: 'Not Found' });
       }
-      if (req.url.startsWith('/repos/skfk86/banee/actions/runs')) return send(200, { workflow_runs: [{ display_title: 'apk aaaaaaaaaaaaaaaaaaab', status: 'in_progress' }] });
+      if (req.url.startsWith('/repos/skfk86/banee/actions/runs')) return send(200, { workflow_runs: [{ display_title: 'apk aaaaaaaaaaaaaaaaaaab', status: 'in_progress' }].concat(state.runs || []) });
       // مزوّد متوافق مع OpenAI (Groq في الاختبار)
       if (req.url === '/oai/models') return send(200, { data: [{ id: 'llama-3.1-8b' }, { id: 'openai/gpt-oss-120b' }, { id: 'qwen/qwen3.8-27b' }] });
       if (req.url === '/oai/chat/completions') {

@@ -6,7 +6,7 @@ import { loadState, creditsView, planPoints, addBonus, counter } from './credits
 import { legacyCall } from './legacy.js';
 import { googleToken, serverSA, parseSA, SCOPE } from './google.js';
 import { playGet } from './play.js';
-import { r2Files, r2Bytes } from './builds.js';
+import { r2Files, r2Bytes, r2Status } from './builds.js';
 import { sha256hex, md5hex, utcDay, nowIso, memGet, memPut, sealSecret, openSecret, isSealed } from './util.js';
 
 const E = (code, message, extra) => ({ ok: false, error: { code, message }, ...(extra || {}) });
@@ -225,30 +225,57 @@ export async function apkBuild(env, cfg, user, req) {
   const id = String(req.id || '');
   if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
   if (!(await ownsApk(env, user, id))) return E('bad_request', 'لم نجد ملفات التطبيق، أعد المحاولة');
-  if (!(await hit(env, 'apk:' + user.uid + ':' + dayKey(), cfg.APK_PER_DAY))) return E('apk_day', 'وصلت حد البناء السحابي اليوم (' + cfg.APK_PER_DAY + ')، جرّب غداً');
+  // المحاولة المرفوضة كمان بتزيد العدّاد في hit، فنرجّعها: وإلا البناء الفاشل اللي بيتردّ بعدين ما بيفتح محاولة فعلاً
+  if (!(await hit(env, 'apk:' + user.uid + ':' + dayKey(), cfg.APK_PER_DAY))) return (await apkRefund(env, user.uid, dayKey()), E('apk_day', 'وصلت حد البناء السحابي اليوم (' + cfg.APK_PER_DAY + ')، جرّب غداً'));
   const mode = req.mode === 'store' ? 'store' : 'apk', k = /^[0-9a-f]{64}$/.test(String(req.k || '')) ? String(req.k) : '';
   if (mode === 'store' && !k) return E('bad_request', 'طلب غير صالح');
-  const r = await gh(env, cfg, '/dispatches', 'POST', { event_type: 'apk', client_payload: { id, mode, k } });
-  if (r.code !== 204) { console.warn('dispatch', r.code, JSON.stringify(r.json)); return E('server', 'تعذّر بدء البناء، حاول بعد قليل'); }
+  // k لحزمة المتجر إلزامي، ولـ APK التجربة اختياري: مفتاح التطبيق الثابت فالنسخة الجديدة تتثبت فوق القديمة
+  const body = { event_type: 'apk', client_payload: k ? { id, mode, k } : { id, mode } };
+  let r = await gh(env, cfg, '/dispatches', 'POST', body);
+  if (r.code !== 204 && (r.code === 0 || r.code >= 500)) { await new Promise(x => setTimeout(x, 1500)); r = await gh(env, cfg, '/dispatches', 'POST', body); } // خطأ مؤقت من GitHub: محاولة تانية
+  if (r.code !== 204) {
+    console.warn('dispatch', r.code, JSON.stringify(r.json));
+    await apkRefund(env, user.uid, dayKey()); // البناء ما بدأ: المحاولة ما تتحسب من حد اليوم
+    return E('server', 'تعذّر بدء البناء، حاول بعد قليل');
+  }
   await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'APK', id).run();
   return { ok: true };
 }
+// ردّ محاولة من حد البناء اليومي (البناء فشل أو ما بدأ)
+async function apkRefund(env, uid, day) {
+  await env.DB.prepare("UPDATE counters SET value = value - 1 WHERE key = ? AND value > 0").bind('h:apk:' + uid + ':' + day).run();
+}
+const FAIL_WHY = { build: 'تعذّر بناء تطبيقك هذه المرة (خطأ أثناء التجميع).', publish: 'اكتمل البناء لكن تعذّر حفظ الملفات.', cancelled: 'أُلغي البناء قبل اكتماله.', lost: 'لم يكتمل البناء في الوقت المتوقع.' };
+async function apkFailed(env, user, id, why) {
+  // فشل البناء ما ياكل من حد اليوم (مرة وحدة لكل بناء)
+  const row = await env.DB.prepare("SELECT at FROM usage_log WHERE model = 'APK' AND role = ? AND uid = ? ORDER BY at DESC LIMIT 1").bind(id, user.uid).first();
+  if (row && (await hit(env, 'apkref:' + id, 1))) await apkRefund(env, user.uid, String(row.at).slice(0, 10).replace(/-/g, ''));
+  return { ok: true, state: 'failed', why: why || 'build', message: (FAIL_WHY[why] || FAIL_WHY.build) + ' لم تُحتسب هذه المحاولة من حدك اليومي.' };
+}
 export async function apkStatus(env, cfg, user, req) {
   const id = String(req.id || ''); if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
-  // R2 الخاص أولاً: روابط موقّعة لصاحب البناء بس
+  // الملكية أولاً في كل المسارات (حتى «يبني» و«فشل» ما تتكشف لغير صاحب البناء)
+  if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح');
+  // R2 الخاص أولاً: روابط موقّعة لصاحب البناء بس، وملف الحالة اللي بيكتبه سير البناء
+  const st = await r2Status(env, id);
+  if (st && st.state === 'failed') return apkFailed(env, user, id, st.why);
   const r2 = await r2Files(env, id);
-  if (r2) { if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح'); return { ok: true, state: 'ready', url: r2['app.apk'] || r2['app.aab'], files: r2 }; }
+  if (r2) return { ok: true, state: 'ready', url: r2['app.apk'] || r2['app.aab'], files: r2, warn: (st && Array.isArray(st.warn) ? st.warn : []).filter(w => /^[a-z_]{1,20}$/.test(w)) };
   const rel = await gh(env, cfg, '/releases/tags/apk-' + id);
   // جاهز لما ملف APK يكمل رفعه (بيترفع آخر حاجة بعد ملف التوقيع وAAB)، ولصاحب البناء بس
   const done = rel.code === 200 && rel.json && (rel.json.assets || []).some(a => a.name === 'app.apk' && (!a.state || a.state === 'uploaded'));
   if (done) {
-    if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح');
     const files = {}; rel.json.assets.forEach(a => { if (!a.state || a.state === 'uploaded') files[a.name] = a.browser_download_url; });
     return { ok: true, state: 'ready', url: files['app.apk'], files };
   }
   const runs = await gh(env, cfg, '/actions/runs?event=repository_dispatch&per_page=30');
   const run = ((runs.json && runs.json.workflow_runs) || []).filter(x => x.display_title === 'apk ' + id)[0];
-  if (run && run.status === 'completed' && run.conclusion !== 'success') return { ok: true, state: 'failed' };
+  if (run && run.status === 'completed' && run.conclusion !== 'success') return apkFailed(env, user, id, run.conclusion === 'cancelled' ? 'cancelled' : 'build');
+  if (!run) {
+    // التشغيل طلع من القائمة (أو ما بدأ) ومر وقت طويل: نعلن الفشل بدل «في الطابور» للأبد
+    const row = await env.DB.prepare("SELECT at FROM usage_log WHERE model = 'APK' AND role = ? AND uid = ? ORDER BY at DESC LIMIT 1").bind(id, user.uid).first();
+    if (row && Date.now() - Date.parse(row.at) > 45 * 60000) return apkFailed(env, user, id, 'lost');
+  }
   return { ok: true, state: run ? 'building' : 'queued' };
 }
 export async function apkKeybox(env, cfg, user, req) {
@@ -316,16 +343,18 @@ export async function playPublish(env, cfg, user, req, link) {
   };
   const ed = await playApi(env, tok, 'POST', pkg + '/edits', {});
   if (ed.code !== 200 || !ed.json.id) return E('play', why(ed));
+  // فشل بعد فتح التعديل: نحذفه، وإلا يفضل تعديل مفتوح في Play Console يعطّل الرفع الجاي
+  const fail = async (r) => { await playApi(env, tok, 'DELETE', pkg + '/edits/' + ed.json.id); return E('play', why(r)); };
   const bytes = aabBytes;
   const up = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + '/bundles?uploadType=media', bytes, bytes);
-  if (up.code !== 200 || !up.json.versionCode) return E('play', why(up));
+  if (up.code !== 200 || !up.json.versionCode) return fail(up);
   const rel1 = (status) => ({ track, releases: [{ versionCodes: [String(up.json.versionCode)], status, ...(status === 'completed' ? { releaseNotes: [{ language: 'ar', text: String(req.notes || 'تحسينات وإصلاحات').slice(0, 480) }] } : {}) }] });
   let tr = await playApi(env, tok, 'PUT', pkg + '/edits/' + ed.json.id + '/tracks/' + track, rel1('completed'));
   let draft = false;
   if (tr.code !== 200 && /draft/i.test((tr.json.error && tr.json.error.message) || '')) { draft = true; tr = await playApi(env, tok, 'PUT', pkg + '/edits/' + ed.json.id + '/tracks/' + track, rel1('draft')); }
-  if (tr.code !== 200) return E('play', why(tr));
+  if (tr.code !== 200) return fail(tr);
   const cm = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + ':commit', {});
-  if (cm.code !== 200) return E('play', why(cm));
+  if (cm.code !== 200) return fail(cm);
   await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'PLAY', pkg + ' v' + up.json.versionCode + ' ' + track).run();
   return { ok: true, versionCode: up.json.versionCode, track, draft };
 }

@@ -36,14 +36,17 @@ jobs:
           echo "$ID" | grep -Eq '^[a-zA-Z0-9]{20}$' || { echo "bad id"; exit 1; }
           # مفتاح تشفير ملف التوقيع: يُقرأ من ملف الحدث مباشرة (لا يمر بمتغيرات env ولا بنص الأوامر، فلا يُطبع في السجل العام)
           # ويُحفظ في ملف مؤقت بصلاحية صاحبه فقط تقرؤه خطوة التوقيع ثم يُحذف
-          if [ "$MODE" = "store" ]; then
-            set +x
-            K=$(jq -r '.client_payload.k // ""' "$GITHUB_EVENT_PATH")
+          # مفتاح التطبيق الثابت: لحزمة المتجر إلزامي، ولـ APK التجربة لو بانِي أرسله (فالنسخة الجديدة تتثبت فوق القديمة بدل «لم يتم تثبيت التطبيق»)
+          set +x
+          K=$(jq -r '.client_payload.k // ""' "$GITHUB_EVENT_PATH")
+          if [ -n "$K" ]; then
             echo "::add-mask::$K"
             echo "$K" | grep -Eq '^[0-9a-f]{64}$' || { echo "bad key"; exit 1; }
-            umask 077; printf '%s' "$K" > "$RUNNER_TEMP/kfile"; unset K
-            echo "STORE=1" >> "$GITHUB_ENV"
-          fi
+            umask 077; printf '%s' "$K" > "$RUNNER_TEMP/kfile"
+            echo "SIGN=1" >> "$GITHUB_ENV"
+          elif [ "$MODE" = "store" ]; then echo "bad key"; exit 1; fi
+          unset K
+          if [ "$MODE" = "store" ]; then echo "STORE=1" >> "$GITHUB_ENV"; fi
           mkdir -p in && cd in
           BASE="https://firestore.googleapis.com/v1/projects/bani-b28a0/databases/(default)/documents/apk/$ID"
           curl -sf "$BASE" -o meta.json
@@ -82,7 +85,9 @@ jobs:
               open('p/www/lucide.min.js', 'wb').write(js)
               h = open('p/www/index.html', encoding='utf-8').read().replace('https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js', 'lucide.min.js')
               open('p/www/index.html', 'w', encoding='utf-8').write(h)
-          except Exception as e: print('lucide offline copy skipped:', e)
+          except Exception as e:
+              print('::warning::lucide offline copy skipped:', e)
+              open(os.path.join(os.environ['GITHUB_WORKSPACE'], 'warn.txt'), 'a').write('icons_online\n')
           for f in ['icon-only.png', 'icon-foreground.png', 'icon-background.png', 'splash.png', 'splash-dark.png']:
               take('assets/' + f, 'p/assets/' + f)
           cap = json.loads(z.read('capacitor.config.json')) if 'capacitor.config.json' in names else {}
@@ -97,17 +102,28 @@ jobs:
           if not re.fullmatch(r'#[0-9a-fA-F]{6}', bg): bg = '#FFFFFF'
           open(os.environ['GITHUB_ENV'], 'a').write('BG=' + bg + '\n')
           pkg = {'name': 'app', 'version': '1.0.0', 'private': True,
-                 'dependencies': {'@capacitor/android': '^7.0.0', '@capacitor/app': '^7.0.0', '@capacitor/core': '^7.0.0',
-                   '@capacitor/splash-screen': '^7.0.0', '@capacitor/status-bar': '^7.0.0',
-                   '@capacitor/share': '^7.0.0', '@capacitor/haptics': '^7.0.0', '@capacitor/local-notifications': '^7.0.0'},
-                 'devDependencies': {'@capacitor/cli': '^7.0.0', '@capacitor/assets': '^3.0.5'}}
+                 # نسخ مثبّتة بالضبط: إصدار جديد من مكتبة ما يكسر كل البناءات فجأة (تتحدّث يدوياً بعد اختبار)
+                 'dependencies': {'@capacitor/android': '7.6.11', '@capacitor/app': '7.1.2', '@capacitor/core': '7.6.11',
+                   '@capacitor/splash-screen': '7.0.5', '@capacitor/status-bar': '7.0.6',
+                   '@capacitor/share': '7.0.4', '@capacitor/haptics': '7.0.5', '@capacitor/local-notifications': '7.0.7'},
+                 'devDependencies': {'@capacitor/cli': '7.6.11', '@capacitor/assets': '3.0.5'}}
           # مكتبة الإعلانات فقط إذا فعّلها صاحب التطبيق (موجودة في package.json الذي صدّره بانِي)
           try:
               upkg = json.loads(z.read('package.json')) if 'package.json' in names else {}
-              if '@capacitor-community/admob' in (upkg.get('dependencies') or {}): pkg['dependencies']['@capacitor-community/admob'] = '^7.0.0'
+              if '@capacitor-community/admob' in (upkg.get('dependencies') or {}): pkg['dependencies']['@capacitor-community/admob'] = '7.2.0'
           except Exception: pass
           json.dump(pkg, open('p/package.json', 'w'))
           PY
+
+      # ذاكرة مؤقتة لحزم npm وGradle: البناء أسرع وأقل تأثراً بانقطاع الشبكة
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.npm
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: apk-deps-v1-${{ hashFiles('p/package.json') }}
+          restore-keys: apk-deps-v1-
 
       - name: بناء APK
         working-directory: p
@@ -118,10 +134,11 @@ jobs:
           echo "android.suppressUnsupportedCompileSdk=36" >> android/gradle.properties
           # معرّف AdMob فقط إذا فعّل صاحب التطبيق الإعلانات (المكتبة موجودة في package.json)
           if grep -q '@capacitor-community/admob' package.json; then sed -i "s|</application>|<meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"${ADMOB}\"/></application>|" android/app/src/main/AndroidManifest.xml; fi
-          if [ -f assets/icon-only.png ]; then npx @capacitor/assets generate --android --iconBackgroundColor "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG" || true; fi
+          # فشل توليد الأيقونة ما بيوقف البناء، لكن بيتسجّل فيعرف صاحب التطبيق إن أيقونته الافتراضية طلعت بدل أيقونته
+          if [ -f assets/icon-only.png ]; then npx @capacitor/assets generate --android --iconBackgroundColor "$BG" --splashBackgroundColor "$BG" --splashBackgroundColorDark "$BG" || { echo "::warning::icon generation failed"; echo icon_failed >> "$GITHUB_WORKSPACE/warn.txt"; }; fi
           npx cap sync android
           cd android && chmod +x gradlew
-          if [ "$STORE" != "1" ]; then
+          if [ "$SIGN" != "1" ]; then
             ./gradlew assembleDebug --no-daemon
             cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/app.apk"
             exit 0
@@ -148,8 +165,12 @@ jobs:
             buildTypes { release { signingConfig signingConfigs.release } }
           }
           GR
-          ./gradlew bundleRelease assembleRelease --no-daemon
-          cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/app.aab"
+          if [ "$STORE" = "1" ]; then
+            ./gradlew bundleRelease assembleRelease --no-daemon
+            cp app/build/outputs/bundle/release/app-release.aab "$GITHUB_WORKSPACE/app.aab"
+          else
+            ./gradlew assembleRelease --no-daemon
+          fi
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/app.apk"
           rm -rf "$RUNNER_TEMP/kb" "$RUNNER_TEMP/kfile"
 
@@ -160,6 +181,7 @@ jobs:
             app.apk
             app.aab
             keybox.enc
+            warn.txt
           if-no-files-found: ignore
           retention-days: 1
 
@@ -203,3 +225,36 @@ jobs:
           # بناء جديد لنفس التطبيق (تحديث): نحذف الإصدار السابق أولاً وإلا يفشل الإنشاء لأن الوسم موجود
           gh release delete "apk-$ID" --repo "$GITHUB_REPOSITORY" --cleanup-tag -y 2>/dev/null || true
           gh release create "apk-$ID" $F --repo "$GITHUB_REPOSITORY" --title "apk $ID" --notes "بناء سحابي من بانِي" --prerelease
+
+  # ملف حالة يكتبه سير العمل دايماً (نجح أو فشل): الخادم كان بيعرف الحالة من قائمة آخر ٣٠ تشغيل في GitHub،
+  # فلو التشغيل طلع من القائمة البناء يفضل «في الطابور» للأبد والفشل ما يظهر
+  status:
+    needs: [build, publish]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: apk
+      - name: كتابة الحالة في R2
+        env:
+          ID: ${{ github.event.client_payload.id }}
+          BUILD: ${{ needs.build.result }}
+          PUB: ${{ needs.publish.result }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          echo "$ID" | grep -Eq '^[a-zA-Z0-9]{20}$' || exit 1
+          if [ -z "$AWS_ACCESS_KEY_ID" ] || [ -z "$AWS_SECRET_ACCESS_KEY" ] || [ -z "$R2_ACCOUNT_ID" ]; then exit 0; fi
+          case "$BUILD/$PUB" in
+            success/success) ST=ready; WHY="" ;;
+            success/*) ST=failed; WHY=publish ;;
+            cancelled/*) ST=failed; WHY=cancelled ;;
+            *) ST=failed; WHY=build ;;
+          esac
+          W=$( [ -f warn.txt ] && sort -u warn.txt | grep -E '^[a-z_]{1,20}$' | jq -R . | jq -sc . || echo '[]')
+          jq -nc --arg s "$ST" --arg w "$WHY" --argjson warn "$W" --argjson at "$(date +%s)" '{state:$s, why:$w, warn:$warn, at:$at}' > status.json
+          aws s3 cp status.json "s3://banee-builds/apk-$ID/status.json" --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com" --only-show-errors --content-type application/json

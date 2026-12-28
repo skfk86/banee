@@ -64,7 +64,8 @@ const REP = `App.screen({ id: 'rep', route: '/rep', title: 'التقارير', i
     await new Promise(r => setTimeout(r, 300)); const out = designAudit(f.contentWindow, d, d.querySelector('#app') || d.body); f.remove(); return out; }, html);
   console.log('audit:', notes.join(' | '));
   ok('audit flags cut title', notes.some(n => /مقطوع بنقاط/.test(n)));
-  ok('audit flags wrapped button', notes.some(n => /انقسم لسطرين/.test(n)));
+  // الحارس الجديد بيقص التسمية بنقاط بدل ما تلتف، والفحص بيبلّغ عن الحالتين
+  ok('audit flags wrapped or clipped button', notes.some(n => /انقسم لسطرين|مقصوصة بنقاط/.test(n)));
   // ٣) معاينة بانِي على الجوال: عرض كامل، ملء الشاشة، السحب
   await p.evaluate(() => { try { openStudio('dfx1'); } catch (e) { console.log(e.message); } }); await p.waitForTimeout(1500);
   await p.evaluate(() => { try { stTab('preview'); stPreview(); } catch (e) {} }); await p.waitForTimeout(2500);

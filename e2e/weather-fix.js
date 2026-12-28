@@ -69,12 +69,12 @@ const HOME = `App.screen({ id: 'home', route: '/', title: 'الرئيسية', ic
     const app = stApp(); ST.busy = true; stChat();
     const sendDisabled = document.getElementById('chat-send').disabled;
     document.getElementById('chat-in').value = 'كبّر خط الحرارة'; stSend();
-    const queued = ST.queued && ST.queued.msg, chip = !!document.getElementById('chat-queued');
+    const queued = (stQueue()[0] || {}).msg, chip = !!document.getElementById('chat-queued');
     const t = (document.querySelector('.toast, #toast') || {}).textContent || '';
-    let sent = null; const real = window.stSend; window.stSend = function(){ sent = document.getElementById('chat-in').value; };
+    let sent = null; const real = window.stSend; window.stSend = function(t){ sent = typeof t === 'string' ? t : document.getElementById('chat-in').value; };
     ST.busy = false; stChat(); await new Promise(r => setTimeout(r, 1700));
     window.stSend = real;
-    return { sendDisabled, queued, chip, t, sent, left: !!ST.queued };
+    return { sendDisabled, queued, chip, t, sent, left: stQueue().length > 0 };
   });
   ok('send button stays usable while the agent works', q.sendDisabled === false);
   ok('message sent while busy is kept and shown as waiting', q.queued === 'كبّر خط الحرارة' && q.chip && /حفظت رسالتك/.test(q.t), JSON.stringify(q));

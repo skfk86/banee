@@ -10050,7 +10050,7 @@ function pvBar(app){
 }
 function pvWin(){ var f = document.getElementById('st-frame'); try { return f && f.contentWindow && f.contentWindow.__banee ? f.contentWindow : null; } catch(e){ return null; } }
 function pvGo(route){ var f = document.getElementById('st-frame'); pvFit(); try { f.contentWindow.location.hash = route; f.contentWindow.scrollTo(0, 0); } catch(e){} }
-function pvFull(on){ var ph = document.getElementById('pv-phone'), pane = document.getElementById('st-preview'); if (ph) ph.classList.toggle('full', !!on); if (pane) pane.classList.toggle('pv-isfull', !!on);
+function pvFull(on){ var ph = document.getElementById('pv-phone'), pane = document.getElementById('st-preview'); if (ph) { ph.classList.toggle('full', !!on); if (on) ph.style.height = ''; else requestAnimationFrame(pvFit); } // الارتفاع اللي بتكتبه pvFit (٥٨٠) كان بيغلب ملء الشاشة فالإطار يقف في النص وما ينسحب if (pane) pane.classList.toggle('pv-isfull', !!on);
   // كل أب فيه حركة/تحويل/احتواء يحبس position:fixed داخله: الإطار يتقص ونصه السفلي يطلع برّه الشاشة فما ينسحب لتحت
   for (var e = ph && ph.parentElement; e && e !== document.documentElement; e = e.parentElement) e.classList.toggle('pv-unclip', !!on);
   document.documentElement.classList.toggle('pv-fullon', !!on); }

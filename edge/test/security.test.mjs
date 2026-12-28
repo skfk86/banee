@@ -131,3 +131,14 @@ test('cloud build is off until it is wired in the app', async () => {
   const r = await post({ op: 'cloudBuild', idToken: tok('cb1'), app: { id: 'a1', desc: 'x' } });
   assert.equal(r.ok, false); assert.equal(r.error.code, 'off');
 });
+
+test('cloud APK is ready only when app.apk is uploaded (the signing file goes first), and only to its owner', async () => {
+  mock.state.releases = { aaaaaaaaaaaaaaaaaaac: ['keybox.enc'] };
+  const part = await post({ op: 'apkStatus', idToken: tok('alice'), id: 'aaaaaaaaaaaaaaaaaaac' });
+  assert.notEqual(part.state, 'ready', 'only the signing file so far: not ready yet');
+  mock.state.releases.aaaaaaaaaaaaaaaaaaac = ['keybox.enc', 'app.aab', 'app.apk'];
+  const done = await post({ op: 'apkStatus', idToken: tok('alice'), id: 'aaaaaaaaaaaaaaaaaaac' });
+  assert.equal(done.state, 'ready'); assert.match(done.url, /app\.apk$/); assert.ok(done.files['keybox.enc']);
+  const other = await post({ op: 'apkStatus', idToken: tok('mallory'), id: 'aaaaaaaaaaaaaaaaaaac' });
+  assert.equal(other.ok, false, 'someone else cannot get the download links');
+});

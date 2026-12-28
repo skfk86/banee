@@ -80,7 +80,7 @@ export async function loadState(env, cfg, user) {
     if (!c.ok && c.why !== 'no_sa') await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'CLAIM_FAIL', String(c.why).slice(0, 40)).run().catch(() => {});
   }
   s.plan = plan.name; s.planWhy = plan.why || ''; s.planUntil = plan.until || 0; s.planRenew = plan.renew !== false;
-  s.devOthers = 0; s.needVerify = plan.name === 'free' && !!user.unverified;
+  s.devOthers = 0; s.needVerify = plan.name === 'free' && !!user.unverified; s.anon = !!user.anon;
   if (plan.name === 'free') {
     // رصيد المجاني على أول جوال اتسجّل للحساب: تغيير بصمة الجوال (أو حذفها) ما بيفتح رصيد جديد.
     // طلب بلا بصمة (نسخ قديمة) بيتجمّع حسب عنوان الشبكة بدل ما يفلت من الحد
@@ -107,8 +107,8 @@ export async function addBonus(env, cfg, user, s, pts) {
 export function creditsView(cfg, s) {
   const allow = planPoints(cfg, s), today = utcDay();
   return {
-    planWhy: s.planWhy || '', adsLeft: s.plan === 'free' ? Math.max(0, cfg.AD_PER_DAY - (s.ad_day === today ? s.ad_n || 0 : 0)) : 0, adPoints: cfg.AD_POINTS,
-    needVerify: !!s.needVerify, shared: (s.devOthers || 0) > 0,
+    planWhy: s.planWhy || '', adsLeft: s.plan === 'free' && !s.anon && !s.needVerify ? Math.max(0, cfg.AD_PER_DAY - (s.ad_day === today ? s.ad_n || 0 : 0)) : 0, adPoints: cfg.AD_POINTS,
+    needVerify: !!s.needVerify, anon: !!s.anon, shared: (s.devOthers || 0) > 0,
     plan: s.plan, cycle: s.cycle || '', founder: !!s.founder, no: s.no || 0, allowance: allow, used: Math.round(s.used), bonus: Math.round(s.bonus || 0),
     remaining: Math.max(0, Math.round(allow - s.used + (s.bonus || 0))), until: s.planUntil || 0, renew: s.planRenew !== false, blocked: !!s.blocked, refillAt: s.plan === 'free' ? nextRefill(cfg) : 0, at: Date.now()
   };

@@ -3923,6 +3923,9 @@ var Ads = {
     var A = this.plugin();
     if (!this.eligible()) return;
     if (!A) { toast('الإعلانات تعمل في تطبيق بانِي على أندرويد', 'err'); return; }
+    // الإعلانات بنقاط للحسابات المسجّلة والمؤكدة بس (الخادم ما بيضيف نقاط لغيرها)، فما نعرض إعلان ما بيجيب شيء
+    if (S.credits && S.credits.anon) { toast('سجّل دخولك بالبريد أو بحساب Google لتحصل على نقاط الإعلانات', 'err'); return; }
+    if (S.credits && S.credits.needVerify) { toast('أكّد بريدك من الرابط المرسل إليك لتحصل على نقاط الإعلانات', 'err'); return; }
     if (S.credits && !S.credits.adsLeft) { toast('وصلت لحد الإعلانات اليوم، عُد غداً', 'err'); return; }
     if (this.busy) return; this.busy = true;
     if (btn) { btn.disabled = true; btn.dataset.t = btn.innerHTML; btn.textContent = 'يجهّز الإعلان...'; }

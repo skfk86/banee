@@ -111,7 +111,7 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
         apkResume(a2); out.push('pending-shows: ' + /نتابع/.test(st.textContent) + ' polling=' + (APK_POLL === 'y'.repeat(20)));
         await new Promise(r => setTimeout(r, 16000));
         out.push('pending-ready: ' + /تطبيقك جاهز/.test(st.textContent) + ' url=' + a2.apkBuild.url + ' poll=' + JSON.stringify(APK_POLL));
-        const a3 = { id: 'r3', apkBuild: { id: 'z'.repeat(20), at: Date.now() - 8 * 864e5 } }; st.innerHTML = 'old'; apkResume(a3); out.push('expired-skip: ' + (st.innerHTML === 'old'));
+        const a3 = { id: 'r3', apkBuild: { id: 'z'.repeat(20), at: Date.now() - 8 * 864e5 } }; st.innerHTML = 'old'; apkResume(a3); out.push('expired-skip: ' + /انتهت صلاحية/.test(st.innerHTML));
         st.remove(); return out.join(' | ');
       });
       console.log('RESUME', res);

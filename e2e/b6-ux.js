@@ -44,6 +44,7 @@ const BLOCK = /gstatic\.com\/firebasejs|\/vendor\/firebase\/|googleapis|google-a
 
   // ٤) الإشعارات
   const ts = await p.evaluate(async () => {
+    document.querySelectorAll('.toast').forEach(t => t.remove()); _toastQ = []; _toastErrUntil = 0; // أخطاء خطوات سابقة بقت تنتظر دورها بدل ما تتمسح
     toast('تعذّر حفظ التطبيق لأن مساحة الجوال ممتلئة، احذف بعض الملفات ثم حاول مرة أخرى', 'err');
     const e = document.querySelector('.toast'); const role = e.getAttribute('role');
     toast('تم', 'suc'); const still = document.querySelector('.toast').classList.contains('err');

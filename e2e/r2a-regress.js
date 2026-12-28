@@ -118,7 +118,7 @@ const HOME = "window.T = { UI, Pay, DB, Store, App };\nApp.screen({ id: 'home', 
     return res;
   });
   const vals = ad.map(x => x.v);
-  ok('admin keeps the current order status selected (pending, or an old value)', vals.includes('pending') && vals.includes('جديد') && ad.some(x => (x.opts || []).some(o => o === 'pending=قيد الانتظار')), JSON.stringify(ad));
+  ok('admin keeps the current order status selected (the checkout value, or an old one)', vals.includes('confirmed') && vals.includes('جديد') && ad.some(x => (x.opts || []).some(o => o === 'pending=قيد الانتظار')), JSON.stringify(ad));
 
   const own = errors.filter(e => !/firebase|Firebase|gstatic|fetch|network|Failed to fetch|ERR_/.test(e));
   ok('no page errors', own.length === 0, own.slice(0, 3).join(' | '));

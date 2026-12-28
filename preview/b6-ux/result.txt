@@ -1,5 +1,5 @@
-FAIL system dark mode sets the real dark theme :: ["light","light:light","dark:dark","system:dark"]
-PASS theme button cycles back to follow the system :: ["light","light:light","dark:dark","system:dark"]
+PASS system dark mode sets the real dark theme :: ["dark","light:light","dark:dark","system:dark"]
+PASS theme button cycles back to follow the system :: ["dark","light:light","dark:dark","system:dark"]
 PASS modals open above the studio, newest on top :: {"help":485,"upg":490,"studio":400,"top":"upg-modal","after":"help-modal","none":true,"zBack":""}
 PASS closing goes back to the one under it :: {"help":485,"upg":490,"studio":400,"top":"upg-modal","after":"help-modal","none":true,"zBack":""}
 PASS busy shows only in the app the assistant is working on :: {"here":false,"who":"pa","kept":"رسالة لتطبيق ب","queued":0}

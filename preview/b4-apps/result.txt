@@ -1,0 +1,11 @@
+PASS dates: missing or bad dates show a dash, never Invalid Date :: {"none":"—","bad":"—","time":"—","ts":"15 نوفمبر 2023","two":"منذ يومين","one":"منذ ساعة","old":"29 سبتمبر 2026","fut":"2 يناير 2027","agoBad":"—"}
+PASS ago: natural Arabic (يومين، ساعة) and a date for old or future :: {"none":"—","bad":"—","time":"—","ts":"15 نوفمبر 2023","two":"منذ يومين","one":"منذ ساعة","old":"29 سبتمبر 2026","fut":"2 يناير 2027","agoBad":"—"}
+PASS layout guard works inside bottom sheets (save button not clipped) :: {"w":157,"cut":false}
+PASS confirm closed from the backdrop resolves false :: false
+PASS checkout: exactly one payment method is selected :: {"picked":1,"first":"cod","closed":null,"id":"ok","n":0}
+PASS checkout: closing the sheet returns null instead of hanging :: {"picked":1,"first":"cod","closed":null,"id":"ok","n":0}
+FAIL checkout works in an app without sign-in (device id) :: {"picked":1,"first":"cod","closed":null,"id":"ok","n":0}
+FAIL admin panel writes the contract status value and shows the Arabic label :: {"err":"no select"}
+PASS failed load shows a retry button instead of endless skeletons :: {"sk":0,"retry":true}
+FAIL preview filter is strict like the cloud database :: {"str":0,"num":0}
+PASS no page errors

@@ -4833,6 +4833,7 @@ function goTo(tab) {
 // فكانت بتفوت المستخدم اللي على «حسب النظام» (الافتراضي) وشارات الحالة والأخطاء تطلع فاتحة ونصها فاتح
 var THEME_MQ = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
 function applyTheme(t) {
+  if (!THEME_MQ && window.matchMedia) THEME_MQ = matchMedia('(prefers-color-scheme: dark)'); // init بيناديها قبل ما السطر فوق يتنفّذ
   var btn = document.getElementById('theme-btn');
   var dark = t === 'dark' || (t !== 'light' && !!(THEME_MQ && THEME_MQ.matches));
   document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');

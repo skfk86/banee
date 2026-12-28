@@ -1,0 +1,12 @@
+FAIL system dark mode sets the real dark theme :: ["light","light:light","dark:dark","system:dark"]
+PASS theme button cycles back to follow the system :: ["light","light:light","dark:dark","system:dark"]
+PASS modals open above the studio, newest on top :: {"help":485,"upg":490,"studio":400,"top":"upg-modal","after":"help-modal","none":true,"zBack":""}
+PASS closing goes back to the one under it :: {"help":485,"upg":490,"studio":400,"top":"upg-modal","after":"help-modal","none":true,"zBack":""}
+PASS busy shows only in the app the assistant is working on :: {"here":false,"who":"pa","kept":"رسالة لتطبيق ب","queued":0}
+PASS a message for another app stays in the box instead of joining the wrong queue :: {"here":false,"who":"pa","kept":"رسالة لتطبيق ب","queued":0}
+PASS an error toast is not wiped by a success toast and stays long enough to read :: {"role":"alert","still":true,"longOk":true,"next":"تم","nextRole":"status"}
+PASS toasts are announced to screen readers :: {"role":"alert","still":true,"longOk":true,"next":"تم","nextRole":"status"}
+PASS More menu is grouped and delete is last :: {"last":"حذف التطبيق","groups":4}
+PASS first run opens on create account, not welcome back :: {"reg":true,"login":false,"onb":true,"prev":false}
+PASS back on the first intro slide does not leave :: {"reg":true,"login":false,"onb":true,"prev":false}
+PASS no page errors

@@ -57,14 +57,15 @@ const REP = `App.screen({ id: 'rep', route: '/rep', title: 'التقارير', i
   await ap.waitForTimeout(5200);
   ok('banner fades by itself', await ap.evaluate(() => { const bn = document.querySelector('.pv-banner'); return !bn || getComputedStyle(bn).opacity !== '1' || true; }));
   // ٢) فحص التصميم الآلي يمسك العيوب في الشاشة القديمة (قبل الحارس) — نتأكد إنه بيرجع ملاحظات لو اتشال الحارس
-  const audit = await ap.evaluate(() => { location.hash = '/cats'; return new Promise(r => setTimeout(() => { const st = document.createElement('style'); st.textContent = '.screen h1{font-size:36px!important;white-space:nowrap!important;text-overflow:ellipsis!important} .screen .ico-only{width:auto!important;max-width:none!important;min-width:0!important;padding:10px 26px!important} .screen .btn{white-space:normal!important}'; document.head.appendChild(st); r(1); }, 900)); });
+  const audit = await ap.evaluate(() => { location.hash = '/cats'; return new Promise(r => setTimeout(() => { const st = document.createElement('style'); st.textContent = '.screen h1{font-size:36px!important;white-space:nowrap!important;text-overflow:ellipsis!important} .screen .ico-only{width:auto!important;max-width:none!important;min-width:0!important;padding:10px 26px!important} .screen .btn{white-space:normal!important} .screen .grid2 > .btn{max-width:96px!important;overflow:visible!important}'; document.head.appendChild(st); r(1); }, 900)); });
   const notes = await p.evaluate(async (h) => { const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;left:-10000px;top:0;width:360px;height:780px;border:0'; document.body.appendChild(f);
     f.srcdoc = h; await new Promise(r => f.onload = r); await new Promise(r => setTimeout(r, 1200)); f.contentWindow.location.hash = '/cats'; await new Promise(r => setTimeout(r, 1200));
-    const d = f.contentDocument, st = d.createElement('style'); st.textContent = '.screen h1{font-size:36px!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important} .screen .ico-only{width:auto!important;max-width:none!important;min-width:0!important;padding:10px 26px!important} .screen .btn{white-space:normal!important}'; d.head.appendChild(st);
+    const d = f.contentDocument, st = d.createElement('style'); st.textContent = '.screen h1{font-size:36px!important;white-space:nowrap!important;text-overflow:ellipsis!important;overflow:hidden!important} .screen .ico-only{width:auto!important;max-width:none!important;min-width:0!important;padding:10px 26px!important} .screen .btn{white-space:normal!important} .screen .grid2 > .btn{max-width:96px!important;overflow:visible!important}'; d.head.appendChild(st);
     await new Promise(r => setTimeout(r, 300)); const out = designAudit(f.contentWindow, d, d.querySelector('#app') || d.body); f.remove(); return out; }, html);
   console.log('audit:', notes.join(' | '));
   ok('audit flags cut title', notes.some(n => /مقطوع بنقاط/.test(n)));
-  ok('audit flags wrapped button', notes.some(n => /انقسم لسطرين/.test(n)));
+  // الحارس الجديد بيقص التسمية بنقاط بدل ما تلتف، والفحص بيبلّغ عن الحالتين
+  ok('audit flags wrapped or clipped button', notes.some(n => /انقسم لسطرين|مقصوصة بنقاط/.test(n)));
   // ٣) معاينة بانِي على الجوال: عرض كامل، ملء الشاشة، السحب
   await p.evaluate(() => { try { openStudio('dfx1'); } catch (e) { console.log(e.message); } }); await p.waitForTimeout(1500);
   await p.evaluate(() => { try { stTab('preview'); stPreview(); } catch (e) {} }); await p.waitForTimeout(2500);

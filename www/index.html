@@ -4210,7 +4210,7 @@ function doReset() {
     .catch(function(e){ showErr(err, authErr(e)); });
 }
 function doLogout() {
-  flushSave();
+  flushSave(true);
   if (CLOUD) { FB.a.signOut(FB.auth); toast('تم تسجيل الخروج'); return; }
   localStorage.removeItem('buser'); S.user = null; showAuth(); toast('تم تسجيل الخروج');
 }
@@ -4291,7 +4291,7 @@ function cloudPull(){
       SAVED_RAW[app.id] = JSON.stringify(c); c._t = app._t; SAVED[app.id] = JSON.stringify(c);
       LDB.put(ownerKey() + ':' + app.id, SAVED[app.id]).catch(function(){ delete SAVED_RAW[app.id]; });
       if (at) syncMark(app.id, at); });
-    if (n) { S.apps.sort(function(a, b){ return String(b.id).localeCompare(String(a.id)); }); flushSave(); renderApps(); }
+    if (n) { S.apps.sort(function(a, b){ return String(b.id).localeCompare(String(a.id)); }); flushSave(true); renderApps(); }
     // مشاريع الجهاز التي لم تُرفع بعد (مشترك جديد): ارفعها
     S.apps.forEach(function(a){ var j = SAVED[a.id]; if (j && !(qsHas(a.id))) cloudPush(a.id, j); });
     setSyncState('ok'); return n;
@@ -4313,7 +4313,8 @@ function ownerKey(){ return CLOUD && S.user && S.user.uid ? S.user.uid : 'local'
 function loadLocalApps(){
   var pre = ownerKey() + ':';
   return LDB.all(pre).then(function(list){
-    var apps = list.map(function(j){ try { var a = JSON.parse(j); SAVED[a.id] = j; return a; } catch(e){ return null; } }).filter(Boolean);
+    // SAVED_RAW من نفس النص المحفوظ (بدون _t): قبل كده كان فاضي عند التشغيل، فأول حفظ بيعيد كتابة كل التطبيقات ويرفعها للسحابة
+    var apps = list.map(function(j){ try { var a = JSON.parse(j); SAVED[a.id] = j; var r = j.replace(/,"_t":\d+\}$/, '}'); if (r !== j) SAVED_RAW[a.id] = r; return a; } catch(e){ return null; } }).filter(Boolean);
     // ترحيل: مشاريع النسخ القديمة من التخزين المحلي العادي
     if (!apps.length) { try { var old = JSON.parse(localStorage.getItem('bapps') || '[]'); if (old.length) { apps = old; old.forEach(function(a){ LDB.put(pre + a.id, JSON.stringify(a)); }); } } catch(e){} }
     return apps.sort(function(a, b){ return String(b.id).localeCompare(String(a.id)); });
@@ -4323,26 +4324,41 @@ function saveApps(){ clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 
 var SAVE_RETRY = {};
 // نطلب من المتصفح ما يمسح مشاريع الجهاز لما المساحة تقل (مرة واحدة)
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){}
-function flushSave(){
+// سجل المحادثة كان بيكبر بلا حد، وكل رسالة تعديل فيها نسخة كاملة من الكود قبل وبعد: نحتفظ بآخر ١٥٠ رسالة، والفروق لآخر ٥ بس
+function trimChat(a){
+  if (!a || !Array.isArray(a.chat)) return;
+  if (a.chat.length > 150) a.chat = a.chat.slice(-150);
+  var seen = 0; for (var i = a.chat.length - 1; i >= 0; i--) { var m = a.chat[i]; if (m && m.diff) { seen++; if (seen > 5) delete m.diff; } }
+}
+var CLOUD_PENDING = {}, LAST_FULL_SAVE = 0, FULL_TIMER = 0;
+// تطبيق شغال عليه المساعد أو بيتبني: ما نرفعه للسحابة في كل خطوة (كان المشروع كله بيترفع كل ٨٠٠ مللي ثانية)، بنرفعه لما يخلص
+function cloudHot(a){ return a && (a.status === 'building' || (ST.busy && ST.busyId === a.id)); }
+function flushSave(full){
   clearTimeout(saveTimer);
-  var pre = ownerKey() + ':';
+  var pre = ownerKey() + ':', now = Date.now();
+  // كل التطبيقات اتحوّلت لنص مرتين كل ٨٠٠ مللي ثانية أثناء البناء: الفحص الكامل مرة كل ٥ ثواني، وبينهم التطبيق المفتوح والشغال بس
+  var all = full === true || now - LAST_FULL_SAVE > 5000; if (all) { LAST_FULL_SAVE = now; clearTimeout(FULL_TIMER); FULL_TIMER = 0; }
+  else if (!FULL_TIMER) FULL_TIMER = setTimeout(function(){ FULL_TIMER = 0; flushSave(true); }, Math.max(500, 5000 - (now - LAST_FULL_SAVE))); // باقي التطبيقات تتحفظ في الفحص الكامل الجاي
+  Object.keys(CLOUD_PENDING).forEach(function(id){ var a = findApp(id); if (!a) { delete CLOUD_PENDING[id]; return; } if (!cloudHot(a) && cloudSyncOn()) { var j = SAVED[id] || CLOUD_PENDING[id]; delete CLOUD_PENDING[id]; cloudPush(id, j); } });
   S.apps.forEach(function(a){
+    if (!all && a.id !== ST.id && a.id !== ST.busyId && a.status !== 'building' && a.status !== 'waiting') return;
+    trimChat(a);
     var c = {}; for (var k in a) if ((k !== 'code' || !(a.ck && a.ck.plan)) && k !== '_t') c[k] = a[k];
     var json = JSON.stringify(c);
     if (SAVED_RAW[a.id] === json) return;
     SAVED_RAW[a.id] = json; var raw = json;
-    a._t = Date.now(); c._t = a._t; json = JSON.stringify(c);
+    a._t = Date.now(); json = json === '{}' ? '{"_t":' + a._t + '}' : json.slice(0, -1) + ',"_t":' + a._t + '}'; // بدون تحويل تاني للنص
     syncDirty(a.id, true);
     SAVED[a.id] = json;
-    if (cloudSyncOn()) cloudPush(a.id, json);
+    if (cloudSyncOn()) { if (cloudHot(a)) CLOUD_PENDING[a.id] = json; else cloudPush(a.id, json); }
     LDB.put(pre + a.id, json).catch(function(err){ console.error(err); delete SAVED[a.id];
       // الحفظ فشل: ننسى إنه اتحفظ عشان المحاولة الجاية تكتبه تاني (قبل كده كان ما بيتعاد لحد ما المستخدم يعدّل)
       if (SAVED_RAW[a.id] === raw) delete SAVED_RAW[a.id]; if (!SAVE_RETRY[a.id]) { SAVE_RETRY[a.id] = 1; setTimeout(function(){ delete SAVE_RETRY[a.id]; saveApps(); }, 8000); }
       toast('تعذّر حفظ "' + (a.name || 'التطبيق') + '" على الجهاز: ' + ((err && err.name) === 'QuotaExceededError' ? 'مساحة الجهاز ممتلئة' : 'حاول مجدداً'), 'err'); });
   });
 }
-window.addEventListener('beforeunload', flushSave);
-document.addEventListener('visibilitychange', function(){ if (document.hidden) flushSave(); });
+window.addEventListener('beforeunload', function(){ flushSave(true); });
+document.addEventListener('visibilitychange', function(){ if (document.hidden) flushSave(true); });
 var DEL_APP = null;
 function askDeleteApp(id){ var a = findApp(id); if (!a) return; DEL_APP = id; document.getElementById('delapp-name').textContent = a.name || 'التطبيق'; openModal('delapp-modal'); }
 function confirmDeleteApp(){ closeModal('delapp-modal'); if (DEL_APP) deleteApp(DEL_APP); DEL_APP = null; }

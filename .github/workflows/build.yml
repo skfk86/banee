@@ -32,6 +32,12 @@ jobs:
       - name: تثبيت الحزم
         run: npm install --no-audit --no-fund
 
+      # الاختبارات قبل Gradle: نسخة مكسورة ما توصل المختبرين (كان البناء بيشتغل مع كل دمج بلا أي اختبار)
+      - name: الاختبارات قبل البناء
+        run: |
+          npm install --prefix tests/core --no-audit --no-fund
+          node --test tests/core/*.test.mjs
+
       # الدخول بـ GitHub على أندرويد يحتاج ملف google-services.json لتطبيق com.alloush.banee
       # (في جذر المستودع أو في السر GOOGLE_SERVICES_JSON). بدونه تُبنى النسخة بلا الإضافة ويختفي زر GitHub، والدخول بالبريد يعمل كالمعتاد
       - name: الدخول بـ GitHub

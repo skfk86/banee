@@ -27,7 +27,7 @@ const R = [], ok = (n, c, x) => R.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: '
     window.fetch = of;
     return { res, s: Math.round((Date.now() - t0) / 1000) };
   });
-  ok('stalled reply body times out instead of hanging forever', /AbortError/.test(r1.res) && r1.s < 40, JSON.stringify(r1));
+  ok('stalled reply body times out instead of hanging forever', r1.res !== 'resolved' && !/HANG/.test(r1.res) && r1.s >= 20 && r1.s < 40, JSON.stringify(r1));
 
   // ٢) حفظ فشل (المساحة ممتلئة): المحاولة الجاية تكتبه تاني
   const r2 = await p.evaluate(async () => {

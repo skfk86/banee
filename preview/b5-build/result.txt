@@ -1,0 +1,8 @@
+PASS APK test build uses the app key and the next version number :: {"c":[{"mode":"apk","k":64},{"mode":"apk","k":64},{"k":0}],"m":[{"vc":5,"kb":true},{"vc":1,"kb":false},{"kb":false}],"b1":{"id":"wtpdXKVCGDNuGF7r7sqn","at":1798437483529,"store":false,"k":"abababababababababababababababababababababababababababababababab","vc":5,"pkg":"app.a"},"b2k":64,"b3k":""}
+PASS first APK of a new app gets its own stable key :: {"c":[{"mode":"apk","k":64},{"mode":"apk","k":64},{"k":0}],"m":[{"vc":5,"kb":true},{"vc":1,"kb":false},{"kb":false}],"b1":{"id":"wtpdXKVCGDNuGF7r7sqn","at":1798437483529,"store":false,"k":"abababababababababababababababababababababababababababababababab","vc":5,"pkg":"app.a"},"b2k":64,"b3k":""}
+PASS a published app without its key here does not get a new key :: {"c":[{"mode":"apk","k":64},{"mode":"apk","k":64},{"k":0}],"m":[{"vc":5,"kb":true},{"vc":1,"kb":false},{"kb":false}],"b1":{"id":"wtpdXKVCGDNuGF7r7sqn","at":1798437483529,"store":false,"k":"abababababababababababababababababababababababababababababababab","vc":5,"pkg":"app.a"},"b2k":64,"b3k":""}
+PASS the APK key is saved after the build, so the next APK installs over it :: {"signing":{"k":64,"kb":"NEWKB","vc":1},"live":true,"ready":true,"icon":true,"url":"https://x/app.apk"}
+PASS icon failure is shown to the owner :: {"signing":{"k":64,"kb":"NEWKB","vc":1},"live":true,"ready":true,"icon":true,"url":"https://x/app.apk"}
+PASS instant update unlocks only after a real build :: {"signing":{"k":64,"kb":"NEWKB","vc":1},"live":true,"ready":true,"icon":true,"url":"https://x/app.apk"}
+PASS the server failure reason reaches the owner :: تعذّر بناء تطبيقك هذه المرة (خطأ أثناء التجميع). لم تُحتسب هذه المحاولة من حدك اليومي. أعد المحاولة، أو حمّل المشروع واب
+PASS no page errors

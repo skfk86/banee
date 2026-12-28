@@ -1,0 +1,14 @@
+PASS broken JSON reply is retried, not taken as done :: {"calls":2,"reply":"تمام، الشاشة سليمة","bad":true,"thinkReply":""}
+PASS internal think is never shown as the reply :: ""
+PASS plan cleanup: no duplicate ids or routes, home exists, no login :: {"ids":["a","c","d0","d1","d2","d3","d4","d5","n1","n2"],"routes":["/","/c","/d0","/d1","/d2","/d3","/d4","/d5","/n1","/n2"],"roles":["buyer"],"auth":true,"noAdmin":true,"n":10}
+PASS plan cleanup: unknown roles removed, cap keeps nav screens :: {"ids":["a","c","d0","d1","d2","d3","d4","d5","n1","n2"],"routes":["/","/c","/d0","/d1","/d2","/d3","/d4","/d5","/n1","/n2"],"roles":["buyer"],"auth":true,"noAdmin":true,"n":10}
+PASS plan cleanup: multi-role needs sign-in, admin profile applied :: {"ids":["a","c","d0","d1","d2","d3","d4","d5","n1","n2"],"routes":["/","/c","/d0","/d1","/d2","/d3","/d4","/d5","/n1","/n2"],"roles":["buyer"],"auth":true,"noAdmin":true,"n":10}
+PASS plan revise sends the whole old plan (statuses, visibility, admin entry) :: {"sentStatuses":true,"sentVis":true,"sentEntry":true,"ids":["home","log"],"auth":true,"noAdmin":true,"members":true}
+PASS plan revise cleans the new plan and applies profile + user state :: {"sentStatuses":true,"sentVis":true,"sentEntry":true,"ids":["home","log"],"auth":true,"noAdmin":true,"members":true}
+PASS clear edit requests skip the vague-request interpreter :: {"clear":false,"clear2":false,"vague":true,"broken":true,"problem":true}
+PASS two queued messages are both kept :: {"two":["الأولى","التانية"],"kept":"بكتب لسه","three":3,"afterStop":0}
+PASS a queued send leaves the typing box alone :: {"two":["الأولى","التانية"],"kept":"بكتب لسه","three":3,"afterStop":0}
+PASS stopping the agent clears the queue :: {"two":["الأولى","التانية"],"kept":"بكتب لسه","three":3,"afterStop":0}
+PASS undo restores sign-in and admin settings too :: {"auth":"no","admin":"yes","code":"old"}
+PASS planner example JSON keeps payments and adminEntry inside the object :: {"early":false,"closed":true}
+PASS no page errors

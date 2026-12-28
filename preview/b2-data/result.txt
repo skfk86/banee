@@ -1,0 +1,13 @@
+FAIL stalled reply body times out instead of hanging forever :: {"res":"TypeError:Failed to fetch","s":25}
+PASS failed save on the phone is written again :: writes=2
+PASS cloud newer + unsynced phone edit: phone copy kept as «نسخة الجهاز», cloud version loaded :: {"c1":"من السحابة","copy":["تعديل الجهاز (نسخة الجهاز)"],"c2":"الجهاز","c3":"يبني","pushedC4":true}
+PASS parts from two different versions are refused (phone copy stays) :: {"c1":"من السحابة","copy":["تعديل الجهاز (نسخة الجهاز)"],"c2":"الجهاز","c3":"يبني","pushedC4":true}
+PASS a project that is building is not overwritten :: {"c1":"من السحابة","copy":["تعديل الجهاز (نسخة الجهاز)"],"c2":"الجهاز","c3":"يبني","pushedC4":true}
+PASS phone edit that never reached the cloud is pushed on the next sync :: {"c1":"من السحابة","copy":["تعديل الجهاز (نسخة الجهاز)"],"c2":"الجهاز","c3":"يبني","pushedC4":true}
+PASS interrupted build goes back to the queue (waiting), not failed :: {"status":"waiting","resume":true,"step":""}
+PASS store build: missing signing file means keep waiting, not «ready» without the key :: {"early":{"polls":1,"signing":false,"url":""},"late":{"signing":true,"url":"u"}}
+PASS store build: signing key saved once it arrives :: {"early":{"polls":1,"signing":false,"url":""},"late":{"signing":true,"url":"u"}}
+PASS published app with no signing key on this phone: store build refused with a clear message :: {"calls":[],"msg":"مفتاح توقيع تطبيقك غير موجود في هذا الجهاز، وحزمة بمفتاح جديد سترفضها Google Play. ابنِ من الجهاز الذي بنيت منه أول مرة، أو اطلب من Google إعادة تعيين مفتاح الرفع من Play Console ← سلامة التطبيق ← توقيع التطبيق."}
+PASS daily_cap waits in the queue (has a resume time) :: {"daily_cap":{"wait":true,"msg":"رسالة الخادم"},"too_big":{"wait":false,"msg":"الطلب أكبر من الحد المسموح. اختصر رسالتك أو قلّل الصور المرفقة ثم أعد المحاولة."},"blocked":{"wait":false,"msg":"أُوقف حسابك مؤقتاً بسبب طلبات كثيرة في وقت قصير. حاول بعد ساعة، أو تواصل مع الدعم إن استمر."}}
+PASS too_big and blocked give their own clear messages :: {"daily_cap":{"wait":true,"msg":"رسالة الخادم"},"too_big":{"wait":false,"msg":"الطلب أكبر من الحد المسموح. اختصر رسالتك أو قلّل الصور المرفقة ثم أعد المحاولة."},"blocked":{"wait":false,"msg":"أُوقف حسابك مؤقتاً بسبب طلبات كثيرة في وقت قصير. حاول بعد ساعة، أو تواصل مع الدعم إن استمر."}}
+PASS no page errors

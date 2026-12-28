@@ -21,6 +21,7 @@ jobs:
       - run: sed "s#^var PROXY_URL = '[^']*';#var PROXY_URL = '';#" www/index.html > www/sim.html
       - name: تشغيل الاختبارات
         run: |
+          set +e
           mkdir -p e2e-logs
           for t in agent-busy arab-region data-verify design-fix download-fix no-hosting weather-fix engine-logos b2-data b3-agent b4-apps b5-build b6-ux; do
             [ -f "e2e/$t.js" ] || continue
@@ -28,7 +29,9 @@ jobs:
             timeout 420 node "e2e/$t.js" > "e2e-logs/$t.log" 2>&1; echo "exit=$?" >> "e2e-logs/$t.log"
           done
       - name: النتيجة
+        if: always()
         run: |
+          set +e
           bad=0
           echo "| الاختبار | النتيجة |" >> "$GITHUB_STEP_SUMMARY"; echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
           for f in e2e-logs/*.log; do

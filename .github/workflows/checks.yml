@@ -20,6 +20,7 @@ jobs:
       # تنبيه فقط (ما بيوقف): تحديث نسخة الخادم بينشر الخادم، فبيحتاج كلمة صاحب المشروع
       - name: هل محرك البناء في الخادم متأخر؟
         run: |
+          npm install --prefix edge --no-audit --no-fund >/dev/null
           cp edge/src/core/engine.gen.js /tmp/engine.before.js
           node edge/tools/extract-core.mjs >/dev/null
           if ! diff -q /tmp/engine.before.js edge/src/core/engine.gen.js >/dev/null; then

@@ -1,0 +1,133 @@
+// حماية النقاط والقروش (مراجعة ٢٧ ديسمبر): تبديل الخطة، فترة السماح، مكافأة الإعلان، المعاينة، الإيقاف المؤقت، بصمة الجوال
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, execFileSync } from 'node:child_process';
+import { mkdtempSync, writeFileSync, openSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { generateKeyPairSync } from 'node:crypto';
+import { startMock } from './mock-google.mjs';
+
+const MOCK = 18841, PORT = 18842, BASE = 'http://127.0.0.1:' + PORT;
+const persist = mkdtempSync(join(tmpdir(), 'banee-edge-sec-'));
+const tok = uid => 'tok-' + uid + '-' + 'x'.repeat(120);
+let mock, wr;
+const ENV = { ...process.env, CI: '1', WRANGLER_SEND_METRICS: 'false', NO_PROXY: '127.0.0.1,localhost', no_proxy: '127.0.0.1,localhost' };
+const post = async body => (await fetch(BASE, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
+const d1 = sql => JSON.parse(execFileSync('npx', ['wrangler', 'd1', 'execute', 'banee-edge', '--local', '--persist-to', persist, '--json', '--command', sql], { encoding: 'utf8', env: ENV, stdio: ['ignore', 'pipe', 'ignore'] }))[0].results;
+const DAY = 864e5;
+const sub = (uid, product) => ({
+  subscriptionState: 'SUBSCRIPTION_STATE_ACTIVE', latestOrderId: 'GPA.' + uid, externalAccountIdentifiers: { obfuscatedExternalAccountId: uid },
+  lineItems: [{ productId: product, expiryTime: new Date(Date.now() + 30 * DAY).toISOString(), offerDetails: { basePlanId: 'monthly' } }]
+});
+const subscribe = (uid, product = 'banee_starter') => { const t = 'play-' + uid + '-' + 'p'.repeat(40); mock.state.subs[t] = sub(uid, product); return t; };
+const askBody = (uid, extra) => ({ op: 'ask', idToken: tok(uid), role: 'builder', device: 'phone-' + uid + '-1234', contents: [{ role: 'user', parts: [{ text: 'ابنِ لي تطبيق' }] }], ...extra });
+const bal = (uid, extra) => post({ op: 'balance', idToken: tok(uid), device: 'phone-' + uid + '-1234', ...extra });
+
+before(async () => {
+  try { await fetch(BASE + '/health'); throw new Error('port ' + PORT + ' already in use'); } catch (e) { if (/already in use/.test(e.message)) throw e; }
+  mock = await startMock(MOCK);
+  const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+  const sa = JSON.stringify({ client_email: 'test@sa.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) });
+  writeFileSync('.dev.vars', "GEMINI_KEY=test-key\nGOOGLE_SA_JSON='" + sa + "'\n");
+  execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'banee-edge', '--local', '--persist-to', persist], { stdio: 'ignore', env: ENV });
+  const m = 'http://127.0.0.1:' + MOCK;
+  wr = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', persist,
+    '--var', 'IDT_BASE:' + m, '--var', 'GEMINI_BASE:' + m, '--var', 'PLAY_BASE:' + m, '--var', 'LEGACY_URL:' + m + '/legacy', '--var', 'FS_BASE:' + m,
+    '--var', 'OAUTH_TOKEN_URL:' + m + '/token', '--var', 'GH_API:' + m, '--var', 'GH_TOKEN:test-gh'],
+    { stdio: ['ignore', openSync(join(persist, 'wrangler.log'), 'w'), openSync(join(persist, 'wrangler.log'), 'a')], env: ENV, detached: true });
+  for (let i = 0; i < 120; i++) {
+    try { if ((await fetch(BASE + '/health')).ok) return; } catch (e) {}
+    await new Promise(r => setTimeout(r, 500));
+  }
+  throw new Error('wrangler dev did not start, log: ' + join(persist, 'wrangler.log'));
+});
+after(() => { try { process.kill(-wr.pid, 'SIGTERM'); } catch (e) {} mock && mock.close(); });
+
+test('switching to free and back does not reset a subscriber\'s monthly usage', async () => {
+  mock.state.mode = 'ok';
+  const t = subscribe('subflip');
+  const a = await post(askBody('subflip', { planToken: t, planClaim: 'banee_starter', refresh: true }));
+  assert.equal(a.ok, true, JSON.stringify(a));
+  const used = a.credits.used;
+  assert.ok(used > 0);
+  const f = await bal('subflip');                       // طلب بلا رمز اشتراك = مجاني
+  assert.equal(f.credits.plan, 'free');
+  const b = await bal('subflip', { planToken: t, planClaim: 'banee_starter' });
+  assert.equal(b.credits.plan, 'starter');
+  assert.equal(b.credits.used, used, 'the paid usage comes back, it is not zero');
+  // والعكس: استهلاك المجاني في نفس الفترة ما بيرجع صفر بعد مشوار للمدفوع
+  const ff = await post(askBody('subflip'));
+  assert.equal(ff.ok, true, JSON.stringify(ff));
+  const freeUsed = ff.credits.used;
+  await bal('subflip', { planToken: t, planClaim: 'banee_starter' });
+  assert.equal((await bal('subflip')).credits.used, freeUsed);
+});
+
+test('grace period: a token never verified for this account gets nothing, and the plan is the stored one, not the claimed one', async () => {
+  mock.state.playDown = true;
+  const fake = 'fake-' + 'q'.repeat(60);
+  const r = await bal('gracefake', { planToken: fake, planClaim: 'banee_business', refresh: true });
+  assert.equal(r.credits.plan, 'free', 'a random token gets no grace');
+  mock.state.playDown = false;
+  const t = subscribe('gracereal', 'banee_starter');
+  assert.equal((await bal('gracereal', { planToken: t, planClaim: 'banee_starter', refresh: true })).credits.plan, 'starter');
+  mock.state.playDown = true;
+  const g = await bal('gracereal', { planToken: t, planClaim: 'banee_business', refresh: true });
+  assert.equal(g.credits.plan, 'starter', 'grace keeps the verified plan; claiming business does not upgrade it');
+  mock.state.playDown = false;
+});
+
+test('ad reward: anonymous and unverified accounts get no points', async () => {
+  const a = await post({ op: 'adReward', idToken: tok('anonad') });
+  assert.equal(a.ok, false); assert.equal(a.error.code, 'anon');
+  const u = await post({ op: 'adReward', idToken: tok('unvad') });
+  assert.equal(u.ok, false); assert.equal(u.error.code, 'verify_email');
+  const ok = await post({ op: 'adReward', idToken: tok('adok') });
+  assert.equal(ok.ok, true);
+});
+
+test('only bought points pass the free-tier gates (ad or gift points do not)', async () => {
+  mock.state.mode = 'ok';
+  await bal('unvgift');
+  d1("UPDATE users SET bonus = 500 WHERE uid = 'unvgift'");
+  const r = await post(askBody('unvgift'));
+  assert.equal(r.ok, false); assert.equal(r.error.code, 'verify_email');
+  d1("UPDATE users SET bought = 1 WHERE uid = 'unvgift'");
+  const r2 = await post(askBody('unvgift'));
+  assert.equal(r2.ok, true, JSON.stringify(r2));
+});
+
+test('in-app AI preview follows the same gates as building', async () => {
+  const r = await post({ op: 'appAsk', idToken: tok('anonprev'), appId: 'preview', prompt: 'مرحبا' });
+  assert.equal(r.ok, false); assert.equal(r.error.code, 'anon');
+  const ok = await post({ op: 'appAsk', idToken: tok('prevok'), appId: 'preview', prompt: 'مرحبا', device: 'phone-prevok-1234' });
+  assert.equal(ok.ok, true, JSON.stringify(ok));
+});
+
+test('a minute-rate block lifts by itself after an hour; a monthly-usage block stays', async () => {
+  await bal('blk1'); await bal('blk2');
+  const old = new Date(Date.now() - 2 * 3600e3).toISOString();
+  d1("UPDATE users SET blocked = 1, blocked_at = '" + old + "', block_reason = 'min=41 hour=41 used=0' WHERE uid = 'blk1'");
+  d1("UPDATE users SET blocked = 1, blocked_at = '" + old + "', block_reason = 'min=1 hour=1 used=70000', used = 70000 WHERE uid = 'blk2'");
+  const a = await post(askBody('blk1'));
+  assert.equal(a.ok, true, JSON.stringify(a));
+  const b = await post(askBody('blk2'));
+  assert.equal(b.ok, false); assert.equal(b.error.code, 'blocked');
+});
+
+test('free points stay on the first phone of the account: a new phone id does not open a fresh pool', async () => {
+  mock.state.mode = 'ok';
+  const a = await post(askBody('rot', { device: 'phone-rot-first' }));
+  assert.equal(a.ok, true, JSON.stringify(a));
+  const used = a.credits.used;
+  const other = await post({ op: 'balance', idToken: tok('rot2'), device: 'phone-rot-first' });
+  assert.equal(other.credits.remaining, 250 - used, 'a second account on the first phone shares the pool');
+  const rotated = await post({ op: 'balance', idToken: tok('rot2'), device: 'phone-rot-second-x' });
+  assert.equal(rotated.credits.remaining, 250 - used, 'changing the phone id keeps the first phone pool');
+});
+
+test('cloud build is off until it is wired in the app', async () => {
+  const r = await post({ op: 'cloudBuild', idToken: tok('cb1'), app: { id: 'a1', desc: 'x' } });
+  assert.equal(r.ok, false); assert.equal(r.error.code, 'off');
+});

@@ -135,6 +135,7 @@ export default {
       user.idToken = req.idToken;
       // بصمة الجوال (مُشفّرة): الرصيد المجاني واحد للجوال، مهما بدّل المستخدم بين حساباته عليه
       user.device = await devHash(env, req.device);
+      if (!user.device) { const ip = String(request.headers.get('cf-connecting-ip') || '').replace(/[^\w]/g, '-'); user.ipDev = ip ? await devHash(env, 'ip-' + ip.padEnd(8, '-')) : ''; }
       if (req.op === 'balance') return json({ ok: true, credits: creditsView(cfg, await loadState(env, cfg, user)) });
       if (req.op === 'ask') return json(await ask(env, cfg, user, req, raw.length, t0));
       if (req.op === 'topup') return json(await O.topup(env, cfg, user, req));

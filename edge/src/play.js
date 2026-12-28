@@ -21,10 +21,10 @@ export async function userPlan(env, user) {
   const th = token ? (await sha256hex(token)) : '';
   const ck = 'plan:' + user.uid + ':' + (th ? th.slice(0, 12) : '-');
   const hit = !user.refresh && memGet(ck); if (hit) return { ...hit };
-  let plan = { name: 'free', period: 'free', why: token ? 'unchecked' : 'no_token' };
+  let plan = { name: 'free', period: 'free', why: token ? 'unchecked' : 'no_token' }, owner = null;
   if (token) {
     const row = await env.DB.prepare('SELECT uid FROM token_owner WHERE token_hash = ?').bind(th).first();
-    const owner = row && row.uid;
+    owner = row && row.uid;
     if (owner && owner !== user.uid) plan.why = 'token_other_user';
     else {
       const { status, data: sub } = await playGet(env, 'purchases/subscriptionsv2/tokens/' + encodeURIComponent(token));
@@ -47,14 +47,21 @@ export async function userPlan(env, user) {
           const yearly = YEARLY_BASE.test(base) || left > 45 * 864e5;
           plan = { name, period: String(item.expiryTime || sub.latestOrderId || ''), why: 'ok', yearly, base, test: !!sub.testPurchase, th,
             until: Date.parse(item.expiryTime || '') || 0, renew: !cancelledPaid && !(item.autoRenewingPlan && item.autoRenewingPlan.autoRenewEnabled === false) };
-          if (!owner) await env.DB.prepare('INSERT OR IGNORE INTO token_owner (token_hash, uid, at) VALUES (?, ?, ?)').bind(th, user.uid, nowIso()).run();
+          if (!owner) {
+            // حسابين بنفس الرمز في نفس اللحظة: الأول بس بياخده
+            await env.DB.prepare('INSERT OR IGNORE INTO token_owner (token_hash, uid, at) VALUES (?, ?, ?)').bind(th, user.uid, nowIso()).run();
+            const w = await env.DB.prepare('SELECT uid FROM token_owner WHERE token_hash = ?').bind(th).first();
+            owner = w && w.uid;
+            if (owner !== user.uid) plan = { name: 'free', period: 'free', why: 'token_other_user' };
+          }
         }
       }
     }
   }
   // فترة السماح (كما في Code.gs): عند خلل صلاحيات أو عطل عند Google فقط، ٣ أيام مرة واحدة لكل حساب
   const pl = Number(String(plan.why).split(':')[1] || 0);
-  if (plan.name === 'free' && token && /^play_api/.test(plan.why) && (pl === 401 || pl === 403 || pl >= 500) && planByProduct(user.planClaim)) {
+  // بس لرمز اتأكد قبل كده لنفس الحساب (رمز عشوائي ما بياخد سماح)، والخطة نفسها من آخر خطة مؤكدة في loadState
+  if (plan.name === 'free' && token && owner === user.uid && /^play_api/.test(plan.why) && (pl === 401 || pl === 403 || pl >= 500) && planByProduct(user.planClaim)) {
     const gk = 'grace:u:' + user.uid;
     await env.DB.prepare('INSERT OR IGNORE INTO counters (key, value, updated) VALUES (?, ?, ?)').bind(gk, Date.now(), nowIso()).run();
     const g = await env.DB.prepare('SELECT value FROM counters WHERE key = ?').bind(gk).first();

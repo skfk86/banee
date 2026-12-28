@@ -19,7 +19,10 @@ export async function verifyUser(env, idToken) {
   const unverified = !!u.email && !u.emailVerified && provs.length > 0 && provs.every(p => p === 'password');
   const user = { uid: String(u.localId).slice(0, 128), email: String(u.email || '').slice(0, 200), anon, unverified };
   // خانة plan في التوكن نفسه (custom claim يكتبها الخادم): نقراها عشان نعرف لو محتاجة تحديث. التوكن اتأكد فوق من Google
-  try { const p = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); user.claimPlan = typeof p.plan === 'string' ? p.plan : ''; } catch (e) { user.claimPlan = ''; }
-  memPut(ck, user, 600);
+  let exp = 0;
+  try { const p = JSON.parse(atob(idToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))); user.claimPlan = typeof p.plan === 'string' ? p.plan : ''; exp = Number(p.exp) || 0; } catch (e) { user.claimPlan = ''; }
+  // الحفظ المؤقت ما يتعدّى انتهاء التوكن نفسه (كان ١٠ دقائق ثابتة، فتوكن منتهي بيفضل شغال)
+  const ttl = Math.min(600, exp ? Math.floor(exp - Date.now() / 1000) : 600);
+  if (ttl > 0) memPut(ck, user, ttl);
   return { ...user };
 }

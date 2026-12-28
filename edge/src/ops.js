@@ -1,7 +1,8 @@
 // باقي عمليات خادم بانِي (كانت في server/Code.gs). كل عملية تحتاج سراً لم يُضف بعد ترجع لـ Apps Script مؤقتاً،
 // فلا يتوقف شيء أثناء الانتقال، وApps Script يختفي من الصورة كلما أُضيف سر.
-import { PLANS, PRICES, FALLBACK, PACKS } from './config.js';
-import { loadState, creditsView, planPoints, addBonus } from './credits.js';
+import { PLANS, PRICES, FALLBACK, PACKS, MSG } from './config.js';
+import { gate } from './ask.js';
+import { loadState, creditsView, planPoints, addBonus, counter } from './credits.js';
 import { legacyCall } from './legacy.js';
 import { googleToken, serverSA, parseSA, SCOPE } from './google.js';
 import { playGet } from './play.js';
@@ -98,6 +99,9 @@ export async function adReward(env, cfg, user) {
   let s = await loadState(env, cfg, user);
   if (s.plan !== 'free') return E('subscribed', 'المشتركون بلا إعلانات', { credits: creditsView(cfg, s) });
   if (s.blocked) return E('blocked', 'أُوقف حسابك. تواصل مع الدعم.');
+  // الإعلانات للحسابات المسجّلة والمؤكدة بس: غير كده الحسابات المجهولة كانت بتجمع نقاط بلا حد
+  if (user.anon) return E('anon', MSG.anon, { credits: creditsView(cfg, s) });
+  if (s.needVerify) return E('verify_email', MSG.verifyEmail, { credits: creditsView(cfg, s) });
   const today = utcDay(), now = Date.now(), cap = planPoints(cfg, s) + (s.bonus || 0);
   const r = await env.DB.prepare(`UPDATE users SET ad_n = CASE WHEN ad_day = ?1 THEN ad_n + 1 ELSE 1 END, ad_day = ?1, ad_last = ?2,
       bonus = bonus + ?3, used = min(used, ?4)
@@ -155,14 +159,21 @@ export async function regApp(env, user, req) {
 
 // ── ذكاء اصطناعي داخل التطبيقات المبنية (المعاينة): يُخصم من رصيد صاحب التطبيق ──
 export async function appAsk(env, cfg, user, req) {
-  const m = req.appId === 'preview' ? { owner: user.uid } : await appMeta(env, req.appId);
+  const preview = req.appId === 'preview';
+  const m = preview ? { owner: user.uid } : await appMeta(env, req.appId);
   if (!m || !m.owner) return E('no_app', 'التطبيق غير مفعّل على سحابة بانِي');
-  if (!(await hit(env, 'ai:' + req.appId + ':' + user.uid + ':' + hourKey(), cfg.APP_AI_PER_HOUR))) return E('rate', 'وصلت للحد المسموح من الأسئلة هذه الساعة');
-  if (!(await hit(env, 'aiapp:' + req.appId + ':' + hourKey(), cfg.APP_AI_PER_APP_HOUR))) return E('rate', 'التطبيق مزدحم، حاول بعد قليل');
   const prompt = String(req.prompt || '').slice(0, 6000), system = String(req.system || '').slice(0, 3000);
   if (!prompt) return E('bad_request', 'السؤال فارغ');
   const s = m.owner === user.uid ? await loadState(env, cfg, user) : await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(m.owner).first();
   if (!s || s.blocked) return E('owner_credits', 'الخدمة غير متاحة حالياً');
+  // المعاينة من رصيد صاحبها: نفس حواجز طلبات البناء (مجهول، بريد غير مؤكد، سقف اليوم، ميزانية المجاني)
+  if (preview) { const g = await gate(env, cfg, user, s); if (g) return g; }
+  else if (await counter(env, 'day:' + utcDay()) >= cfg.DAILY_CAP_USD) return E('busy', 'الخدمة مشغولة، حاول بعد قليل');
+  if (!(await hit(env, 'ai:' + req.appId + ':' + user.uid + ':' + hourKey(), cfg.APP_AI_PER_HOUR))) return E('rate', 'وصلت للحد المسموح من الأسئلة هذه الساعة');
+  // عدّاد التطبيق كله: للمعاينة لكل مستخدم براهو (كان عدّاد واحد مشترك بين كل مستخدمي بانِي، فزول واحد يقدر يقفله على الكل)
+  if (!(await hit(env, 'aiapp:' + req.appId + (preview ? ':' + user.uid : '') + ':' + hourKey(), cfg.APP_AI_PER_APP_HOUR))) return E('rate', 'التطبيق مزدحم، حاول بعد قليل');
+  // التطبيق المنشور: سقف يومي على رصيد صاحبه، عشان مستخدمين كتار (أو حسابات مجهولة) ما يصرفوا رصيده كله
+  if (!preview && !(await hit(env, 'aiown:' + m.owner + ':' + dayKey(), cfg.APP_AI_PER_OWNER_DAY))) return E('rate', 'التطبيق وصل حده اليومي، حاول غداً');
   s.plan = PLANS[s.plan] ? s.plan : 'free';
   if (planPoints(cfg, s) - (s.used || 0) + (s.bonus || 0) <= 0) return E('owner_credits', 'الخدمة غير متاحة حالياً، أبلغ صاحب التطبيق');
   if (!env.GEMINI_KEY) return E('server', 'الخادم غير مهيأ بعد');
@@ -183,10 +194,15 @@ export async function appAsk(env, cfg, user, req) {
   const u = data.usageMetadata || {}, p = PRICES[am] || PRICES[cfg.APP_AI_MODEL];
   const inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
   const usd = (inT * p.in + outT * p.out) / 1e6, pts = usd / cfg.POINT_USD, allow = planPoints(cfg, s), iso = nowIso();
+  const up = env.DB.prepare('INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated');
   await env.DB.batch([
     env.DB.prepare(`UPDATE users SET used = used + min(?1, max(0, ?2 - used)), bonus = max(0, bonus - max(0, ?1 - max(0, ?2 - used))), app_ai = app_ai + 1 WHERE uid = ?3`).bind(pts, allow, m.owner),
-    env.DB.prepare('INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated').bind('day:' + utcDay(), usd, iso),
-    env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, in_t, out_t, usd) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(iso, m.owner, am, 'appAsk', inT, outT, usd)
+    up.bind('day:' + utcDay(), usd, iso),
+    env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, in_t, out_t, usd) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(iso, m.owner, am, 'appAsk', inT, outT, usd),
+    // صاحب مجاني ما اشترى نقاط: التكلفة من ميزانية المجاني زي طلبات البناء
+    ...(s.plan === 'free' && !s.bought ? [up.bind('free:total', usd, iso), up.bind('freeday:' + utcDay(), usd, iso)] : []),
+    // رصيد المجاني مشترك على الجوال: اللي اتصرف هنا يتحسب في رصيد الجوال زي طلبات البناء
+    ...(s.plan === 'free' && s.device && s.period ? [up.bind('fd:' + s.device + ':' + s.period, Math.min(pts, Math.max(0, allow - (s.used || 0))), iso)] : [])
   ]);
   return { ok: true, text, points: Math.round(pts) };
 }
@@ -360,6 +376,9 @@ export async function fcmApp(env, user, req) {
   if (!m || m.owner !== user.uid) return E('not_owner', 'فعّل قاعدة البيانات أولاً');
   const saved = await env.DB.prepare('SELECT owner, config FROM fcm_apps WHERE pkg = ?').bind(pkg).first();
   if (saved) return saved.owner !== user.uid ? E('taken', 'هذا المعرّف مستخدم لتطبيق آخر') : { ok: true, config: saved.config };
+  // تسجيل تطبيق جديد في مشروع Firebase المشترك: للحسابات المسجّلة بس، وبحد يومي (عدد التطبيقات في المشروع محدود)
+  if (user.anon) return E('anon', MSG.anon);
+  if (!(await hit(env, 'fcm:' + user.uid + ':' + dayKey(), 3))) return E('rate', 'وصلت لحد تسجيل التطبيقات اليوم، حاول غداً');
   const tok = await googleToken(env, serverSA(env), SCOPE.firebase);
   if (!tok) return E('fb_api', 'إعداد الإشعارات غير مكتمل في الخادم');
   const H = { Authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, base = env.FB_MGMT_BASE + '/v1beta1/projects/' + env.PROJECT_ID;

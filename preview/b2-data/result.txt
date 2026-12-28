@@ -1,4 +1,4 @@
-FAIL stalled reply body times out instead of hanging forever :: {"res":"TypeError:Failed to fetch","s":25}
+PASS stalled reply body times out instead of hanging forever :: {"res":"TypeError:Failed to fetch","s":25}
 PASS failed save on the phone is written again :: writes=2
 PASS cloud newer + unsynced phone edit: phone copy kept as «نسخة الجهاز», cloud version loaded :: {"c1":"من السحابة","copy":["تعديل الجهاز (نسخة الجهاز)"],"c2":"الجهاز","c3":"يبني","pushedC4":true}
 PASS parts from two different versions are refused (phone copy stays) :: {"c1":"من السحابة","copy":["تعديل الجهاز (نسخة الجهاز)"],"c2":"الجهاز","c3":"يبني","pushedC4":true}

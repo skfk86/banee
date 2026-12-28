@@ -239,9 +239,12 @@ export async function apkStatus(env, cfg, user, req) {
   const r2 = await r2Files(env, id);
   if (r2) { if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح'); return { ok: true, state: 'ready', url: r2['app.apk'] || r2['app.aab'], files: r2 }; }
   const rel = await gh(env, cfg, '/releases/tags/apk-' + id);
-  if (rel.code === 200 && rel.json && rel.json.assets && rel.json.assets.length) {
-    const files = {}; rel.json.assets.forEach(a => { files[a.name] = a.browser_download_url; });
-    return { ok: true, state: 'ready', url: files['app.apk'] || rel.json.assets[0].browser_download_url, files };
+  // جاهز لما ملف APK يكمل رفعه (بيترفع آخر حاجة بعد ملف التوقيع وAAB)، ولصاحب البناء بس
+  const done = rel.code === 200 && rel.json && (rel.json.assets || []).some(a => a.name === 'app.apk' && (!a.state || a.state === 'uploaded'));
+  if (done) {
+    if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح');
+    const files = {}; rel.json.assets.forEach(a => { if (!a.state || a.state === 'uploaded') files[a.name] = a.browser_download_url; });
+    return { ok: true, state: 'ready', url: files['app.apk'], files };
   }
   const runs = await gh(env, cfg, '/actions/runs?event=repository_dispatch&per_page=30');
   const run = ((runs.json && runs.json.workflow_runs) || []).filter(x => x.display_title === 'apk ' + id)[0];

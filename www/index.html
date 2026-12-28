@@ -4076,7 +4076,9 @@ function openHelp(){
 })();
 window.addEventListener('online', function(){ if (S.OFFLINE && !(S.apps || []).some(function(a){ return a.status === 'building'; })) location.reload(); });
 function fixInterrupted(){
-  S.apps.forEach(function(a){ if (a.status==='building') { a.status='failed'; a.error='توقف البناء لأن التطبيق أُغلق، اضغط متابعة لإكماله من حيث توقف'; (a.steps||[]).forEach(function(s){ if(s.state==='cur') s.state='err'; }); } });
+  // البناء اللي وقف لأن أندرويد قفل التطبيق بيرجع للطابور ويكمل براهو من آخر نقطة حفظ (واحد في المرة)، بدل ما يتعلّم «فشل» ويستنى ضغطة
+  S.apps.forEach(function(a){ if (a.status==='building') { a.status='waiting'; a.resumeAt=Date.now() + 5000; a.error=''; (a.steps||[]).forEach(function(s){ if(s.state==='cur') s.state=''; }); } });
+  if (S.apps.some(function(a){ return a.status === 'waiting'; })) setTimeout(queueTick, 6000);
 }
 
 // تحميل الحساب والمشاريع من Firestore
@@ -4218,34 +4220,62 @@ var LDB = (function(){
 // ════ المزامنة السحابية للمشاريع: للمشتركين فقط (المجاني يحفظ على جهازه) ════
 function cloudSyncOn(){ return !!(CLOUD && FB && S.user && FB.auth.currentUser && paidUser()); }
 var PUSHING = {};
+// دفتر المزامنة على الجهاز: آخر نسخة سحابية عرفناها لكل مشروع (SYNCED) ومشاريع اتعدلت هنا ولسه ما اترفعت (DIRTY).
+// بيهم نفرّق بين «السحابة اتغيّرت» و«الجهاز اتغيّر» بدون مقارنة ساعات الجوالات
+function syncBook(){ try { return JSON.parse(localStorage.getItem('bsync_' + ownerKey()) || '{"s":{},"d":{}}'); } catch(e){ return { s: {}, d: {} }; } }
+function syncSave(b){ try { localStorage.setItem('bsync_' + ownerKey(), JSON.stringify(b)); } catch(e){} }
+function syncDirty(id, on){ if (!cloudSyncOn()) return; var b = syncBook(); if (on) b.d[id] = 1; else delete b.d[id]; syncSave(b); }
+function syncMark(id, at){ var b = syncBook(); b.s[id] = at; delete b.d[id]; syncSave(b); }
+var PUSH_NEXT = {};
 function cloudPush(id, json){
-  var uid = S.user.uid, CH = 280000, n = Math.ceil(json.length / CH) || 1, writes = []; // ٢٨٠ ألف حرف: أقل من حد ١ ميغابايت حتى مع العربية
-  PUSHING[id] = json;
-  for (var i = 0; i < n; i++) writes.push(FB.f.setDoc(fdoc('users', uid, 'apps', String(id), 'parts', String(i)), { d: json.slice(i * CH, (i + 1) * CH) }));
+  // رفع واحد للمشروع في المرة: لو في رفع شغال نحفظ آخر نسخة ونرفعها بعده، عشان أجزاء نسختين ما تختلط
+  if (PUSHING[id] && PUSHING[id] !== json && PUSHING_AT[id] && Date.now() - PUSHING_AT[id] < 120000) { PUSH_NEXT[id] = json; return; }
+  var uid = S.user.uid, CH = 280000, n = Math.ceil(json.length / CH) || 1, writes = [], v = Date.now(); // ٢٨٠ ألف حرف: أقل من حد ١ ميغابايت حتى مع العربية
+  PUSHING[id] = json; PUSHING_AT[id] = v;
+  // كل جزء بيحمل رقم النسخة v، والسحب بيرفض أجزاء نسخة مختلفة عن الملخص
+  for (var i = 0; i < n; i++) writes.push(FB.f.setDoc(fdoc('users', uid, 'apps', String(id), 'parts', String(i)), { d: json.slice(i * CH, (i + 1) * CH), v: v }));
   var app = findApp(id) || {};
   Promise.all(writes).then(function(){
-    return FB.f.setDoc(fdoc('users', uid, 'apps', String(id)), { name: app.name || '', status: app.status || '', date: app.date || '', parts: n, updatedAt: Date.now(), size: json.length });
-  }).then(function(){ if (PUSHING[id] === json) delete PUSHING[id]; setSyncState('ok'); })
-    .catch(function(e){ console.warn('cloud push', e); setSyncState('err', e && e.code); setTimeout(function(){ if (PUSHING[id] === json) cloudPush(id, json); }, 30000); });
+    return FB.f.setDoc(fdoc('users', uid, 'apps', String(id)), { name: app.name || '', status: app.status || '', date: app.date || '', parts: n, updatedAt: v, v: v, size: json.length });
+  }).then(function(){
+    if (PUSHING[id] === json) { delete PUSHING[id]; delete PUSHING_AT[id]; if (SAVED[id] === json) syncMark(id, v); else { var b = syncBook(); b.s[id] = v; syncSave(b); } }
+    setSyncState('ok');
+    if (PUSH_NEXT[id]) { var nx = PUSH_NEXT[id]; delete PUSH_NEXT[id]; cloudPush(id, nx); }
+  }).catch(function(e){ console.warn('cloud push', e); setSyncState('err', e && e.code); delete PUSHING_AT[id]; setTimeout(function(){ if (PUSHING[id] === json && !PUSH_NEXT[id]) cloudPush(id, json); }, 30000); });
 }
+var PUSHING_AT = {};
 // يجلب من السحابة ما هو أحدث من نسخة الجهاز (مشروع عُدّل من جهاز آخر) أو غير موجود محلياً
 function cloudPull(){
   if (!cloudSyncOn()) return Promise.resolve(0);
   var uid = S.user.uid; setSyncState('sync');
   return FB.f.getDocs(fcol('users', uid, 'apps')).then(function(qs){
     CLOUD_IDS = {}; qs.docs.forEach(function(d){ CLOUD_IDS[d.id] = 1; });
+    var book = syncBook();
     var jobs = qs.docs.map(function(d){
-      var meta = d.data(), loc = findApp(d.id) || findApp(+d.id), lt = loc ? (loc._t || 0) : -1;
-      if (loc && lt >= (meta.updatedAt || 0)) return null;
+      var meta = d.data(), loc = findApp(d.id) || findApp(+d.id), lt = loc ? (loc._t || 0) : -1, known = book.s[d.id];
+      if (loc) {
+        // ما نكتب فوق مشروع شغال: بناء جاري، أو مفتوح في الاستوديو، أو عنده رفع لسه ما خلص
+        if (loc.status === 'building' || (typeof ST !== 'undefined' && ST.id != null && String(ST.id) === String(loc.id)) || PUSHING[loc.id]) return null;
+        var cloudChanged = known != null ? meta.updatedAt !== known : (meta.updatedAt || 0) > lt, localDirty = known != null ? !!book.d[d.id] : lt > (meta.updatedAt || 0);
+        if (!cloudChanged) { if (localDirty && SAVED[loc.id]) cloudPush(loc.id, SAVED[loc.id]); return null; }
+        if (localDirty) { var cp = deepCopy(loc); cp.id = Date.now() + Math.floor(Math.random() * 1000); cp.name = (loc.name || 'تطبيق') + ' (نسخة الجهاز)'; S.apps.push(cp); }
+      }
       return FB.f.getDocs(fcol('users', uid, 'apps', d.id, 'parts')).then(function(ps){
-        var parts = ps.docs.map(function(p){ return { i: +p.id, d: p.data().d }; }).sort(function(a, b){ return a.i - b.i; }).slice(0, meta.parts || 999);
-        try { var app = JSON.parse(parts.map(function(p){ return p.d; }).join('')); app._t = meta.updatedAt || Date.now(); return app; } catch(e){ return null; }
+        var parts = ps.docs.map(function(p){ return { i: +p.id, d: p.data().d, v: p.data().v }; }).sort(function(a, b){ return a.i - b.i; }).slice(0, meta.parts || 999);
+        // أجزاء من نسختين (رفع ما كمل): نسيبها، والنسخة اللي في الجهاز بتفضل
+        if (meta.v && parts.some(function(p){ return p.v !== meta.v; })) return null;
+        try { var app = JSON.parse(parts.map(function(p){ return p.d; }).join('')); app._t = meta.updatedAt || Date.now(); app.__v = meta.updatedAt; return app; } catch(e){ return null; }
       }).catch(function(){ return null; });
     });
     return Promise.all(jobs);
   }).then(function(got){
     var n = 0;
-    got.filter(Boolean).forEach(function(app){ var i = S.apps.findIndex(function(a){ return String(a.id) === String(app.id); }); if (i > -1) S.apps[i] = app; else S.apps.push(app); n++; delete SAVED[app.id]; });
+    got.filter(Boolean).forEach(function(app){ var at = app.__v; delete app.__v; var i = S.apps.findIndex(function(a){ return String(a.id) === String(app.id); }); if (i > -1) S.apps[i] = app; else S.apps.push(app); n++;
+      // نحفظها في الجهاز كما هي ونعلّمها «متزامنة»، عشان الحفظ الجاي ما يرجّعها للسحابة تاني
+      var c = {}; for (var k in app) if ((k !== 'code' || !(app.ck && app.ck.plan)) && k !== '_t') c[k] = app[k];
+      SAVED_RAW[app.id] = JSON.stringify(c); c._t = app._t; SAVED[app.id] = JSON.stringify(c);
+      LDB.put(ownerKey() + ':' + app.id, SAVED[app.id]).catch(function(){ delete SAVED_RAW[app.id]; });
+      if (at) syncMark(app.id, at); });
     if (n) { S.apps.sort(function(a, b){ return String(b.id).localeCompare(String(a.id)); }); flushSave(); renderApps(); }
     // مشاريع الجهاز التي لم تُرفع بعد (مشترك جديد): ارفعها
     S.apps.forEach(function(a){ var j = SAVED[a.id]; if (j && !(qsHas(a.id))) cloudPush(a.id, j); });
@@ -4275,6 +4305,9 @@ function loadLocalApps(){
   }).catch(function(e){ console.warn('IndexedDB', e); try { return JSON.parse(localStorage.getItem('bapps') || '[]'); } catch(_){ return []; } });
 }
 function saveApps(){ clearTimeout(saveTimer); saveTimer = setTimeout(flushSave, 800); }
+var SAVE_RETRY = {};
+// نطلب من المتصفح ما يمسح مشاريع الجهاز لما المساحة تقل (مرة واحدة)
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function(){}); } catch(e){}
 function flushSave(){
   clearTimeout(saveTimer);
   var pre = ownerKey() + ':';
@@ -4282,11 +4315,15 @@ function flushSave(){
     var c = {}; for (var k in a) if ((k !== 'code' || !(a.ck && a.ck.plan)) && k !== '_t') c[k] = a[k];
     var json = JSON.stringify(c);
     if (SAVED_RAW[a.id] === json) return;
-    SAVED_RAW[a.id] = json;
+    SAVED_RAW[a.id] = json; var raw = json;
     a._t = Date.now(); c._t = a._t; json = JSON.stringify(c);
+    syncDirty(a.id, true);
     SAVED[a.id] = json;
     if (cloudSyncOn()) cloudPush(a.id, json);
-    LDB.put(pre + a.id, json).catch(function(err){ console.error(err); delete SAVED[a.id]; toast('تعذّر حفظ "' + (a.name || 'التطبيق') + '" على الجهاز: ' + ((err && err.name) === 'QuotaExceededError' ? 'مساحة الجهاز ممتلئة' : 'حاول مجدداً'), 'err'); });
+    LDB.put(pre + a.id, json).catch(function(err){ console.error(err); delete SAVED[a.id];
+      // الحفظ فشل: ننسى إنه اتحفظ عشان المحاولة الجاية تكتبه تاني (قبل كده كان ما بيتعاد لحد ما المستخدم يعدّل)
+      if (SAVED_RAW[a.id] === raw) delete SAVED_RAW[a.id]; if (!SAVE_RETRY[a.id]) { SAVE_RETRY[a.id] = 1; setTimeout(function(){ delete SAVE_RETRY[a.id]; saveApps(); }, 8000); }
+      toast('تعذّر حفظ "' + (a.name || 'التطبيق') + '" على الجهاز: ' + ((err && err.name) === 'QuotaExceededError' ? 'مساحة الجهاز ممتلئة' : 'حاول مجدداً'), 'err'); });
   });
 }
 window.addEventListener('beforeunload', flushSave);
@@ -5584,8 +5621,9 @@ function askOAI(key, role, input, json){
     var h = { 'content-type': 'application/json', Authorization: 'Bearer ' + key };
     if (p.id === 'openrouter') { h['HTTP-Referer'] = 'https://skfk86.github.io/banee/'; h['X-Title'] = 'Banee'; }
     return fetch(base + '/chat/completions', { method: 'POST', signal: ctrl.signal, headers: h, body: JSON.stringify(body) }).then(function(r){
-      clearTimeout(timer);
       return r.json().catch(function(){ return {}; }).then(function(d){
+        clearTimeout(timer); // بعد ما الجسم يكمل، لا قبله
+        if (r.ok && ctrl.signal.aborted) throw { retry: true, msg: 'انقطع الرد' };
         if (r.ok) {
           var ch = (d.choices || [])[0] || {}, m = ch.message || {}, t = typeof m.content === 'string' ? m.content : (m.content || []).map(function(x){ return x.text || ''; }).join('');
           if (!t) throw { retry: true, msg: 'رد فارغ' };
@@ -5622,8 +5660,9 @@ function askClaude(key, role, input, json){
         system: CLAUDE_PREFACE + ROLES[role] + (json ? '\n\nأعد JSON صالحاً فقط، بلا أي نص قبله أو بعده وبلا ```.' : ''),
         messages: [{ role: 'user', content: claudeBlocks(input) }] })
     }).then(function(r){
-      clearTimeout(timer);
       return r.json().catch(function(){ return {}; }).then(function(d){
+        clearTimeout(timer); // بعد ما الجسم يكمل، لا قبله
+        if (r.ok && ctrl.signal.aborted) throw { retry: true, msg: 'انقطع الرد' };
         if (r.ok) {
           if (d.stop_reason === 'refusal') throw { fatal: true, msg: 'اعتذر Claude عن هذا الطلب. أعد صياغته بشكل أوضح.' };
           var t = (d.content || []).filter(function(b){ return b.type === 'text'; }).map(function(b){ return b.text; }).join('');
@@ -5662,8 +5701,8 @@ function ask(key, role, input, json, level){
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
       body: JSON.stringify({ systemInstruction:{parts:[{text:ROLES[role]}]}, contents:[{role:'user',parts:partsOf(input)}], generationConfig: cfg })
     }).then(function(r){
-      clearTimeout(timer);
-      if (r.ok) return r.json().then(function(d){
+      // المؤقت يفضل لحد ما الجسم يكمل (الجسم ممكن يعلّق في الشبكة الضعيفة)
+      if (r.ok) return r.json().then(function(d){ clearTimeout(timer); return d; }, function(){ clearTimeout(timer); throw { retry: true, net: true, swap: ctrl.signal.aborted }; }).then(function(d){
         var c = d.candidates && d.candidates[0];
         var t = ((c && c.content && c.content.parts) || []).map(function(p){ return p.thought ? '' : (p.text || ''); }).join('');
         if (!t) throw { retry: true, msg: 'رد فارغ' };
@@ -5671,6 +5710,7 @@ function ask(key, role, input, json, level){
         return t;
       });
       return r.json().catch(function(){ return {}; }).then(function(e){
+        clearTimeout(timer);
         var msg = (e.error && e.error.message) || '';
         if (r.status === 400 && /think/i.test(msg) && !THINK_OFF) { THINK_OFF = true; throw { retry: true, code: 400, msg: msg }; }
         if (r.status === 429 && (/per ?day|PerDay|daily/i.test(JSON.stringify(e)) || !/per ?minute|PerMinute|retry in|retryDelay/i.test(JSON.stringify(e)))) {
@@ -5714,7 +5754,12 @@ function askProxy(role, input, json, level){
       if (r.ok) engNote(r);
       if (!r.ok) {
         var c = r.error && r.error.code;
-        if (c === 'busy') throw { retry: true, swap: true, code: r.error.status || 503, msg: r.error.message };
+        if (c === 'busy') throw { retry: true, swap: true, code: r.error.status || 503, msg: r.error.message, after: (r.error.retryAfter || 0) * 1000 };
+        // سقف صرف اليوم في الخادم: زي نفاد حصة اليوم، البناء يستنى في الطابور بدل ما يفشل
+        if (c === 'daily_cap') { var dw = Date.now() + 30 * 60000; try { busyNotice('day', dw); } catch(e){} throw { fatal: true, wait: dw, text: r.error.message }; }
+        if (c === 'too_big') throw { fatal: true, short: 'الطلب كبير', text: 'الطلب أكبر من الحد المسموح. اختصر رسالتك أو قلّل الصور المرفقة ثم أعد المحاولة.' };
+        if (c === 'blocked') throw { fatal: true, short: 'الحساب موقوف', text: 'أُوقف حسابك مؤقتاً بسبب طلبات كثيرة في وقت قصير. حاول بعد ساعة، أو تواصل مع الدعم إن استمر.' };
+        if (c === 'anon') throw { fatal: true, short: 'سجّل دخولك', text: r.error.message };
         if (c === 'gemini' && /think/i.test(r.error.message || '') && !THINK_OFF) { THINK_OFF = true; throw { retry: true, msg: r.error.message }; }
         if (c === 'timeout' || c === 'server') throw { retry: true, msg: r.error.message };
         if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, wait: S.credits && S.credits.plan === 'free' && S.credits.refillAt ? S.credits.refillAt + 60000 : 0, short: 'رصيدك المجاني خلص', text: (S.credits && S.credits.shared ? 'الرصيد المجاني واحد لكل جوال، وحساباتك على الجوال ده استعملته. ' : '') + 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
@@ -5728,16 +5773,24 @@ function askProxy(role, input, json, level){
       if (!t) throw { retry: true, msg: 'رد فارغ' };
       if (c0.finishReason === 'MAX_TOKENS' && !json) throw { retry: true, msg: 'رد مقطوع' };
       return t;
-    }, function(){ throw { retry: true, net: true }; })
+    }, function(e){
+      // نفرّق بين الأسباب عشان الرسالة الأخيرة تقول الحاجة الصاح: انقطاع شبكة، أو الخادم تأخر، أو رد مش مفهوم (صفحة خطأ)
+      if (e && e.name === 'BadReply') throw { retry: true, swap: true, code: e.status || 502, msg: 'رد غير مفهوم من الخادم' };
+      if (e && (e.name === 'AbortError' || e.name === 'TimeoutError')) throw { retry: true, slow: true, msg: 'الخادم تأخر في الرد' };
+      throw { retry: true, net: true };
+    })
     .catch(function(err){
       if (err.fatal) throw waitErr(err.text, err.wait, err.short);
       if (err.net && !navigator.onLine && off < 3) { off++; return waitOnline(120000).then(once); }
       if (attempt >= (err.swap && err.code !== 404 ? 14 : 5) && err.swap && !err.net && err.code !== 404) { try { busyNotice('now', Date.now() + 3 * 60000); } catch(e){} }
+      if (attempt >= (err.swap && err.code !== 404 ? 14 : 5) && err.slow) throw new Error('الخادم تأخر في الرد أكثر من مرة. مشروعك محفوظ، اضغط متابعة بعد قليل');
       if (attempt >= (err.swap && err.code !== 404 ? 14 : 5)) throw err.net ? new Error('الشبكة ضعيفة، اضغط متابعة لإكمال البناء من حيث توقف') : waitErr(arErr(err.code, err.msg || ''), err.swap ? Date.now() + 3 * 60000 : 0, 'كل المحركات المجانية مزدحمة هسع');
       attempt++;
       if (err.swap) mi = nextModel(mi, err.code);
       // كل الموديلات مزدحمة؟ ننتظر أطول بعد كل دورة كاملة (حتى ٤٥ ثانية) بدل الاستسلام
-      return sleep(err.net ? 3000 * attempt : err.swap ? Math.min(45000, 1500 + Math.floor(attempt / MODELS.length) * 15000 + attempt * 500) : 1500 * attempt).then(once);
+      // «مشغول» من الخادم بيقول بعد كم ثانية نعيد؛ وفوقه شوية عشوائية عشان العمّال التلاتة ما يرجعوا في نفس اللحظة
+      var jit = Math.floor(Math.random() * 1200);
+      return sleep(Math.max(err.after || 0, err.net ? 3000 * attempt : err.swap ? Math.min(45000, 1500 + Math.floor(attempt / MODELS.length) * 15000 + attempt * 500) : 1500 * attempt) + jit).then(once);
     });
   }
   return once();
@@ -6980,9 +7033,13 @@ function proxyCall(body){
     body.planClaim = (S.profile && S.profile.planSource === 'google_play' && S.profile.planProduct) || '';
     var edge = !!EDGE_URL, payload = JSON.stringify(body); // بلا content-type: طلب بسيط بلا preflight، مثل Apps Script
     var send = function(url){
-      var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, QUICK_OPS[body.op] ? 25000 : 330000); // أقصى مدة Apps Script ٦ دقائق: لا نعيد الطلب والخادم ما زال يعمل عليه فيُخصم مرتين
+      // خادم بانِي على Cloudflare بيرد خلال دقيقة تقريباً (أطول طلب ذكاء ~٦٠ ثانية)، فدقيقتين ونص كفاية؛ Apps Script القديم لحد ٦ دقائق
+      var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, QUICK_OPS[body.op] ? 25000 : url === PROXY_URL ? 330000 : 150000); // أقصى مدة Apps Script ٦ دقائق: لا نعيد الطلب والخادم ما زال يعمل عليه فيُخصم مرتين
       return fetch(url, { method: 'POST', body: payload, signal: ctrl.signal, redirect: 'follow' })
-        .then(function(r){ clearTimeout(timer); return r.json(); }, function(e){ clearTimeout(timer); throw e; });
+        // المؤقت يفضل شغال لحد ما جسم الرد يكمل: في الشبكة الضعيفة الرؤوس بتوصل والجسم بيعلّق، وr.json() كان بيستنى للأبد
+        .then(function(r){ return r.text().then(function(t){ clearTimeout(timer);
+          try { return JSON.parse(t); } catch(e){ var x = new Error('bad_reply'); x.name = 'BadReply'; x.status = r.status; throw x; } }); })
+        .catch(function(e){ clearTimeout(timer); throw e; });
     };
     if (!edge) return send(PROXY_URL);
     return edgeTry(send).catch(function(e){
@@ -7151,6 +7208,7 @@ function retryApp(id){
   var app = findApp(id); if (!app) return;
   var key = getKey(); if (!key) { needKeyMsg(); return; }
   app.status = 'building'; app.error = '';
+  if (!app.steps) app.steps = newSteps();
   app.steps.forEach(function(s){ if (s.state !== 'done') s.state = ''; });
   refreshJob(app);
   runBuild(app, key);
@@ -9328,7 +9386,12 @@ function apkSt(html, cls){ apkSlots().forEach(function(el){ el.hidden = false; e
 function apkHide(){ apkSlots().forEach(function(el){ el.hidden = true; }); }
 function cloudApk(app, blob, cfg){
   if (!proxyMode()) { toast('سجّل دخولك واتصل بالإنترنت للبناء السحابي', 'err'); return; }
-  var store = cfg.mode === 'store', b = document.getElementById(store ? 'an-store' : 'an-apk'); if (b) b.disabled = true;
+  var store = cfg.mode === 'store', b = document.getElementById(store ? 'an-store' : 'an-apk');
+  // بناء واحد في المرة: بناءين مع بعض كانوا بيكتبوا فوق سجل بعض فيضيع مفتاح المتجر
+  if (APK_POLL) { toast('في بناء شغال الآن، انتظر حتى يكتمل', 'err'); return; }
+  // التطبيق اترفع للمتجر قبل كده لكن مفتاح التوقيع مش في الجهاز ده: بناء بمفتاح جديد بيترفض من Google Play
+  if (store && !app.signing && (app.playDone || app.playFirstAck)) { apkSt('مفتاح توقيع تطبيقك غير موجود في هذا الجهاز، وحزمة بمفتاح جديد سترفضها Google Play. ابنِ من الجهاز الذي بنيت منه أول مرة، أو اطلب من Google إعادة تعيين مفتاح الرفع من Play Console ← سلامة التطبيق ← توقيع التطبيق.', 'err'); return; }
+  if (b) b.disabled = true; anButtons(true);
   // مفتاح تشفير ملف التوقيع: أول مرة جديد، وبعدها نفس المفتاح مع ملف التوقيع المشفّر المحفوظ (فالتحديثات بنفس التوقيع)
   var K = store ? (app.signing && app.signing.k) || Array.prototype.map.call(crypto.getRandomValues(new Uint8Array(32)), function(x){ return ('0' + x.toString(16)).slice(-2); }).join('') : '';
   var vc = store ? ((app.signing && app.signing.vc) || 0) + 1 : 0;
@@ -9526,29 +9589,35 @@ function apkPoll(app, id, n){
   apkSt('<span class="spin-s"></span>يبني تطبيقك في السحابة… ' + (n < 24 ? '(حوالي ' + toAr(mins) + ' دقائق)' : 'يأخذ وقتاً أطول من المعتاد'));
   setTimeout(function(){
     proxyCall({ op: 'apkStatus', id: id }).then(function(r){
+      app = findApp(app.id) || app; // المزامنة ممكن تبدّل كائن التطبيق أثناء البناء
       var bs = app.apkBuild || {};
-      var b = document.getElementById(bs.store ? 'an-store' : 'an-apk');
-      if (r && r.state === 'ready' && bs.store) {
-        var sb = document.getElementById('an-store'); if (sb) sb.disabled = false;
-        return proxyCall({ op: 'apkKeybox', id: id }).then(function(kr){
-          // أول حزمة: نحفظ ملف التوقيع المشفّر ومفتاحه، فكل تحديث قادم يُوقَّع بنفس المفتاح (شرط Google Play)
-          if (kr && kr.ok && kr.keybox) app.signing = { k: bs.k, kb: kr.keybox, vc: bs.vc, at: Date.now() };
-          else if (app.signing) app.signing.vc = bs.vc;
-          app.apkBuild = { id: id, url: r.url, files: r.files, at: Date.now(), store: true, pkg: bs.pkg }; saveApps(); APK_POLL = '';
-          apkReadyStore(app, r.files || {}, bs.vc);
-          toast('حزمة المتجر جاهزة', 'suc');
-        });
-      }
-      else if (r && r.state === 'ready') {
-        app.apkBuild = { id: id, url: r.url, at: Date.now() }; saveApps(); if (b) b.disabled = false; APK_POLL = '';
-        apkReadyApk(r.url);
-        toast('تطبيقك جاهز للتثبيت', 'suc');
-      } else if (r && r.state === 'failed') { APK_POLL = ''; if (app.apkBuild && app.apkBuild.id === id) { app.apkBuild.failed = true; saveApps(); } if (b) b.disabled = false; apkSt('تعذّر البناء هذه المرة. حمّل المشروع وابنه من GitHub، أو أعد المحاولة.', 'err'); }
-      else if (n > 60) { APK_POLL = ''; if (b) b.disabled = false; apkSt('البناء تأخر كثيراً. الطلب محفوظ، افتح هذه النافذة لاحقاً ونكمّل متابعته.', 'err'); }
+      if (bs.id && bs.id !== id) { if (APK_POLL === id) APK_POLL = ''; return; } // بناء أحدث بدأ بعده
+      if (r && r.state === 'ready') return apkFinish(app, id, r, n);
+      else if (r && r.state === 'failed') { APK_POLL = ''; if (app.apkBuild && app.apkBuild.id === id) { app.apkBuild.failed = true; saveApps(); } anButtons(false); apkSt('تعذّر البناء هذه المرة. حمّل المشروع وابنه من GitHub، أو أعد المحاولة.', 'err'); }
+      else if (n > 60) { APK_POLL = ''; anButtons(false); apkSt('البناء تأخر كثيراً. الطلب محفوظ، افتح هذه النافذة لاحقاً ونكمّل متابعته.', 'err'); }
       else apkPoll(app, id, n + 1);
     }, function(){ apkPoll(app, id, n + 1); });
   }, n ? 15000 : 30000);
 }
+// نهاية البناء (من المتابعة أو بعد الرجوع للتطبيق): لحزمة المتجر لازم نحفظ ملف التوقيع ورقم الإصدار، وإلا التحديث الجاي بمفتاح جديد يترفض
+function apkFinish(app, id, r, n){
+  var bs = app.apkBuild || {};
+  if (!bs.store) {
+    app.apkBuild = { id: id, url: r.url, at: Date.now() }; saveApps(); APK_POLL = ''; anButtons(false);
+    apkReadyApk(r.url); toast('تطبيقك جاهز للتثبيت', 'suc'); return Promise.resolve();
+  }
+  return proxyCall({ op: 'apkKeybox', id: id }).then(function(kr){
+    var kb = kr && kr.ok && kr.keybox, sameKey = app.signing && app.signing.k === bs.k && app.signing.kb;
+    // ملف التوقيع لسه ما اترفع (بيترفع مع الحزمة): نستنى شوية بدل ما نعلن الجاهزية ونضيّع المفتاح
+    if (!kb && !sameKey && (n || 0) < 70) { apkPoll(app, id, (n || 0) + 1); return; }
+    if (kb && !sameKey) app.signing = { k: bs.k, kb: kb, vc: bs.vc, at: Date.now() };
+    else if (app.signing) { if (kb) app.signing.kb = kb; if (bs.vc) app.signing.vc = Math.max(app.signing.vc || 0, bs.vc); }
+    app.apkBuild = { id: id, url: r.url, files: r.files, at: Date.now(), store: true, pkg: bs.pkg, k: bs.k, vc: bs.vc }; saveApps(); APK_POLL = ''; anButtons(false);
+    apkReadyStore(app, r.files || {}, bs.vc || (app.signing && app.signing.vc) || 1);
+    toast('حزمة المتجر جاهزة', 'suc');
+  }, function(){ apkPoll(app, id, (n || 0) + 1); });
+}
+function anButtons(off){ ['an-apk', 'an-store', 'an-zip'].forEach(function(i){ var e = document.getElementById(i); if (e) e.disabled = !!off; }); }
 function apkReadyStore(app, F, vc){
           apkSt(ic('check') + '<b>حزمة Google Play جاهزة · الإصدار ' + toAr(vc) + '</b>' + keyWarnHtml(app) +
             (F['app.aab'] ? '<a class="btn btn-accent btn-sm" href="' + esc(F['app.aab']) + '" target="_blank" rel="noopener">تحميل AAB للمتجر</a>' : '') +
@@ -9578,17 +9647,16 @@ function apkResume(app){
     // نسأل فوراً (لو البناء خلص وانت برّه، الرابط يظهر طوالي بدل ما تستنى ١٥ ثانية تحت «يبني…»)
     APK_POLL = bs.id;
     proxyCall({ op: 'apkStatus', id: bs.id }).then(function(r){
-      if (r && r.state === 'ready') { APK_POLL = ''; bs.url = r.url; if (r.files) bs.files = r.files; saveApps(); if (btn) btn.disabled = false;
-        if (bs.store) apkReadyStore(app, bs.files || {}, (app.signing && app.signing.vc) || 1); else apkReadyApk(r.url); return; }
+      if (r && r.state === 'ready') { apkFinish(findApp(app.id) || app, bs.id, r, 1); return; }
       if (r && r.state === 'failed') { APK_POLL = ''; bs.failed = true; saveApps(); if (btn) btn.disabled = false; apkSt('لم ينجح آخر بناء. ابدأ بناءً جديداً من «التحويل إلى أندرويد».', 'err'); return; }
-      apkPoll(app, bs.id, 1);
-    }, function(){ apkPoll(app, bs.id, 1); });
+      if (APK_POLL === bs.id) apkPoll(app, bs.id, 1);
+    }, function(){ if (APK_POLL === bs.id) apkPoll(app, bs.id, 1); });
     return;
   }
   // جاهز من قبل: نجيب روابط تحميل جديدة (الروابط الموقّعة بتنتهي بعد يوم)
   apkSt('<span class="spin-s"></span>نجيب رابط آخر بناء…');
   proxyCall({ op: 'apkStatus', id: bs.id }).then(function(r){
-    if (r && (r.state === 'building' || r.state === 'queued')) { bs.url = ''; saveApps(); apkPoll(app, bs.id, 1); return; }
+    if (r && (r.state === 'building' || r.state === 'queued')) { bs.url = ''; saveApps(); if (APK_POLL !== bs.id) apkPoll(app, bs.id, 1); return; }
     if (!r || r.state !== 'ready') { apkSt('لم نجد آخر بناء في السحابة. ابنِ نسخة جديدة من «التحويل إلى أندرويد».', 'err'); return; }
     bs.url = r.url; if (r.files) bs.files = r.files; saveApps();
     if (bs.store) apkReadyStore(app, bs.files || {}, (app.signing && app.signing.vc) || 1); else apkReadyApk(r.url);

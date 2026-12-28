@@ -16,7 +16,7 @@ const BLOCK = /gstatic\.com\/firebasejs|\/vendor\/firebase\/|googleapis|google-a
   await p.goto('file://' + SRC); await p.waitForTimeout(2500);
   const th = await p.evaluate(() => { const seq = [document.documentElement.getAttribute('data-theme')]; for (let i = 0; i < 3; i++) { toggleTheme(); seq.push(S.theme + ':' + document.documentElement.getAttribute('data-theme')); } return seq; });
   ok('system dark mode sets the real dark theme', th[0] === 'dark', JSON.stringify(th));
-  ok('theme button cycles back to follow the system', th[1] === 'light:light' && th[2] === 'dark:dark' && th[3] === 'system:dark', JSON.stringify(th));
+  ok('theme button flips between the device mode and its opposite', th[1] === 'light:light' && th[2] === 'system:dark' && th[3] === 'light:light', JSON.stringify(th));
 
   // ٢) النوافذ: فوق الاستوديو، والرجوع يقفل اللي فوق
   const md = await p.evaluate(() => {

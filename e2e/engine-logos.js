@@ -3,7 +3,9 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const SRC = path.resolve('www/sim.html'), OUT = 'preview/engine-logos';
 fs.mkdirSync(OUT, { recursive: true });
-const errors = [];
+const errors = [], fails = [];
+// كان الاختبار بيصوّر بس وما بيطبع PASS ولا FAIL، فما ممكن يفشل: هسه بيتحقق من الشعارات والمتابعة ويفشل على أي خطأ
+const ok = (name, cond, info) => { console.log((cond ? 'PASS ' : 'FAIL ') + name + (cond ? '' : ' :: ' + (info || ''))); if (!cond) fails.push(name); };
 const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : null, providers: [
   { id: 'gemini', name: 'Gemini Flash', by: 'Google', color: '#4285F4', tags: ['best'], vision: true, limits: { day: 'حصة يومية كبيرة' }, state: 'ok' },
   { id: 'groq', name: 'Groq', by: 'سرعة عالية', color: '#F55036', tags: ['fast'], limits: { day: 'حدود بالدقيقة' }, state: 'ok' },
@@ -19,7 +21,7 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
     await ctx.addInitScript(() => { localStorage.setItem('buser', JSON.stringify({ uid: 'shot', name: 'سارة', email: 'sara@banee.app' })); localStorage.setItem('bonb', '1'); localStorage.setItem('btheme', 'light'); });
     const p = await ctx.newPage(); p.on('pageerror', e => errors.push(e.message));
     await p.goto('file://' + SRC); await p.waitForTimeout(2500);
-    const run = (fn, arg) => p.evaluate(fn, arg).catch(e => console.log('تعذّر:', e.message.split('\n')[0]));
+    const run = (fn, arg) => p.evaluate(fn, arg).catch(e => { console.log('تعذّر:', e.message.split('\n')[0]); fails.push('step: ' + e.message.split('\n')[0]); });
     await run((paid) => {
       window.SIM = { credits: { plan: paid ? 'pro' : 'free', cycle: 'month', allowance: 6300, used: 300, bonus: 0, remaining: 6000, adsLeft: 0, adPoints: 15, refillAt: 0, until: Date.now() + 20 * 864e5, renew: true, at: Date.now() } };
       PROXY_URL = 'https://sim.invalid/exec'; window.proxyMode = () => true;
@@ -113,13 +115,18 @@ const P = (paid) => ({ ok: true, auto: 'gemini', paid: paid ? { state: 'ok' } : 
         st.remove(); return out.join(' | ');
       });
       console.log('RESUME', res);
+      ok('resume shows a build that finished while the app was closed', /ready-before: true/.test(res) && /pending-ready: true/.test(res) && /expired-skip: true/.test(res), res);
       fs.writeFileSync(path.join(OUT, 'resume-test.txt'), res);
     }
     const n = await p.evaluate(() => [...document.querySelectorAll('#eng-list .lg use')].map(u => u.getAttribute('href')).join(','));
     console.log('logos', tag, n);
+    ok('engine screen shows a logo for each provider (' + tag + ')', n.split(',').filter(Boolean).length >= 5, n);
     await ctx.close();
   }
   await b.close();
   fs.writeFileSync(path.join(OUT, 'errors.txt'), errors.join('\n') || 'none');
   console.log('page errors:', errors.length);
-})();
+  ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
+  ok('every scripted step ran', !fails.some(f => f.startsWith('step:')), fails.filter(f => f.startsWith('step:')).slice(0, 3).join(' | '));
+  process.exit(fails.length ? 1 : 0);
+})().catch(e => { console.log('CRASH ' + e.message); process.exit(1); });

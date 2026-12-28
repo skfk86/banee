@@ -36,7 +36,7 @@ jobs:
           echo "| الاختبار | النتيجة |" >> "$GITHUB_STEP_SUMMARY"; echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
           for f in e2e-logs/*.log; do
             t=$(basename "$f" .log); p=$(grep -c '^PASS' "$f" || true); x=$(grep -cE '^FAIL|^CRASH|^not ok' "$f" || true); e=$(grep -o 'exit=[0-9]*' "$f" | tail -1 | cut -d= -f2)
-            if [ "$x" != "0" ] || [ "$e" != "0" ]; then bad=1; echo "| $t | ✗ $p نجح، $x فشل (exit $e) |" >> "$GITHUB_STEP_SUMMARY"; grep -E '^FAIL|^CRASH' "$f" | head -5; else echo "| $t | ✓ $p |" >> "$GITHUB_STEP_SUMMARY"; fi
+            if [ "$x" != "0" ] || [ "$e" != "0" ]; then bad=1; echo "| $t | ✗ $p نجح، $x فشل (exit $e) |" >> "$GITHUB_STEP_SUMMARY"; echo "── $t"; grep -E '^FAIL|^CRASH|^audit:|Error' "$f" | head -8; else echo "| $t | ✓ $p |" >> "$GITHUB_STEP_SUMMARY"; fi
           done
           exit $bad
       - uses: actions/upload-artifact@v4

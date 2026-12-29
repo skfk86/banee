@@ -6837,11 +6837,14 @@ function fbSetupHTML(app){
     '<label class="bp-in"><span>رقم الحساب أو المحفظة</span><input id="bp-bk" dir="ltr" value="' + esc(p.payments.bankakAccount || '') + '" placeholder="1234567"></label>' +
     '<label class="bp-in"><span>اسم صاحب الحساب</span><input id="bp-bn" value="' + esc(p.payments.bankakName || '') + '" placeholder="الاسم كما يظهر في الحساب"></label>' +
     '<label class="bp-in"><span>العملة</span><input id="bp-cur" value="' + esc(p.payments.currency || REGION.cur) + '" placeholder="مثل: ج.س، ر.س، ج.م، $"></label></section>');
-  if (needsData(p)) {
-    var opt = function(v, on, icn, t, d){ return '<label class="bp-opt' + (on ? ' on' : '') + '"><input type="radio" name="bp-db" value="' + v + '"' + (on ? ' checked' : '') + ' onchange="fbMode(\'' + app.id + '\', ' + (v === 'own') + ')"><span class="oi">' + ic(icn) + '</span><div style="min-width:0"><b>' + t + '</b><span>' + d + '</span></div><span class="ck"></span></label>'; };
+  if (needsData(p) || p.local) {
+    var loc = !!p.local; if (loc) own = false;
+    var opt = function(v, on, icn, t, d){ return '<label class="bp-opt' + (on ? ' on' : '') + '"><input type="radio" name="bp-db" value="' + v + '"' + (on ? ' checked' : '') + ' onchange="dbMode(\'' + app.id + '\', \'' + v + '\')"><span class="oi">' + ic(icn) + '</span><div style="min-width:0"><b>' + t + '</b><span>' + d + '</span></div><span class="ck"></span></label>'; };
     parts.push('<section class="bp-card"><div class="bp-h"><span class="bp-num">' + toAr(++n) + '</span>قاعدة البيانات وتسجيل الدخول</div><div class="bp-opts">' +
-      opt('banee', !own, 'sparkles', 'سحابة بانِي للتجربة', 'قاعدة بيانات حقيقية تعمل داخل بانِي فقط لتجرّب تطبيقك. تربط مشروعك لاحقاً قبل النشر.') +
-      opt('own', own, 'shield', 'مشروع Firebase خاص بك', 'للنشر والإنتاج: بياناتك وحسابات مستخدميك ملكك بالكامل.') + '</div>' +
+      opt('banee', !own && !loc, 'sparkles', 'سحابة بانِي للتجربة', 'قاعدة بيانات حقيقية تعمل داخل بانِي فقط لتجرّب تطبيقك. تربط مشروعك لاحقاً قبل النشر.') +
+      opt('own', own, 'shield', 'مشروع Firebase خاص بك', 'للنشر والإنتاج: بياناتك وحسابات مستخدميك ملكك بالكامل.') +
+      opt('local', loc, 'phone', 'على الجهاز فقط', 'بلا سحابة ولا حسابات: بيانات كل مستخدم تبقى في جواله وتعمل بلا إنترنت. يناسب التطبيقات الشخصية مثل المصروفات والملاحظات والعادات، ولا يناسب تطبيقاً يتواصل فيه المستخدمون أو فيه لوحة إدارة.') + '</div>' +
+      (loc ? '<div class="bp-note" style="margin-top:10px">' + ic('info') + '<span>رتّب بانِي المخطط ليعمل على الجهاز فقط: دور واحد، بلا تسجيل دخول ولا مزامنة. لو احتجت السحابة لاحقاً اختر أحد الخيارين أعلاه، ويعيد بانِي ترتيب المخطط.</span></div>' : '') +
       (own ? '<ol class="bp-steps">' +
         '<li><span>افتح <code>console.firebase.google.com</code> واضغط <b>Add project</b></span></li>' +
         '<li><span>من <b>Build ← Authentication</b> اضغط <b>Get started</b> وفعّل <b>Email/Password</b>' + (p.auth ? '' : ' و <b>Anonymous</b>') + '</span></li>' +
@@ -6978,6 +6981,22 @@ function ownSrvSave(){
   }, function(){ bad('تعذّر الاتصال بالخادم. تأكد أن «من يمكنه الوصول» = أي شخص، وأنك وافقت على الأذونات'); });
 }
 function copyRules(){ var t = document.getElementById('rules-text'); t.select(); try { navigator.clipboard.writeText(t.value).then(function(){ toast('نُسخت القواعد','suc'); }, function(){ document.execCommand('copy'); toast('نُسخت القواعد','suc'); }); } catch(e){ document.execCommand('copy'); toast('نُسخت القواعد','suc'); } }
+// اختيار قاعدة البيانات في المخطط: «على الجهاز فقط» (أو الرجوع منه) يغيّر شكل التطبيق نفسه (أدوار، تسجيل دخول، مزامنة)،
+// فيعيد المخطِّط ترتيب الخطة بدل ما نبني شاشات مخططة للسحابة على تخزين محلي
+function dbMode(id, v){
+  var app = findApp(id); if (!app || !app.ck || !app.ck.plan) return;
+  var wasLocal = !!app.ck.plan.local, toLocal = v === 'local';
+  if (toLocal === wasLocal) return fbMode(id, v === 'own');
+  app.profile = app.profile || {}; app.profile.storage = toLocal ? 'local' : 'cloud';
+  if (toLocal) { app.profile.auth = 'none'; delete app.fbDraft; delete app.fb; } else if (app.profile.auth === 'none') delete app.profile.auth;
+  if (!toLocal && v === 'own') app.fbDraft = app.fbDraft || {};
+  saveApps();
+  var fb = document.getElementById('bp-fb');
+  if (!fb) { renderJob(app); return; }
+  fb.value = toLocal ? 'اجعل التطبيق يعمل على الجهاز فقط: بيانات كل مستخدم في جواله بلا سحابة ولا تسجيل دخول ولا مزامنة ولا لوحة إدارة، بدور واحد. احذف ما يعتمد على تواصل المستخدمين ببعضهم.'
+    : 'اجعل بيانات التطبيق في السحابة: حسابات للمستخدمين ومزامنة بين الأجهزة، وأعد الأدوار ولوحة الإدارة إن كانت الفكرة تحتاجها.';
+  revisePlan(id);
+}
 function fbMode(id, own){ var app = findApp(id); if (!app) return; if (own) app.fbDraft = app.fbDraft || {}; else { delete app.fbDraft; delete app.fb; } saveApps(); renderJob(app); }
 // يجمع بيانات المشروع من نافذة المخطط ويتحقق منها قبل البدء
 function collectSetup(app){

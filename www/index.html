@@ -1028,6 +1028,9 @@
     .msg-act.pri { background: var(--primary); border-color: var(--primary); color: #fff; }
     .msg-act.danger { color: #C42D33; }
     .q-drop { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; margin-inline-start: 4px; border-radius: 8px; background: color-mix(in srgb, var(--text) 8%, transparent); color: inherit; font-weight: 700; text-decoration: none; }
+    .wn-list { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 10px; }
+    .wn-list li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.7; font-size: 14.5px; }
+    .wn-list li::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--primary, #4F46E5); margin-top: 9px; flex-shrink: 0; }
     .st-stop { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; height: 36px; min-width: 64px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
     .st-stop:disabled { opacity: .6; cursor: default; }
     .appr { margin: 4px 0 12px; padding: 14px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, #D97706 45%, var(--border)); background: color-mix(in srgb, #F59E0B 8%, var(--surface)); animation: fadeIn .25s ease; }
@@ -2227,6 +2230,11 @@
             <span class="slbl">المساعدة والأسئلة<small>خطوات النشر وأسئلة شائعة</small></span>
             <svg class="i"><use href="#i-chev"/></svg>
           </button>
+          <button class="sitem" onclick="openWhatsNew()">
+            <span class="sico g"><svg class="i"><use href="#i-gift"/></svg></span>
+            <span class="slbl">ما الجديد<small id="wn-ver">آخر التحديثات في بانِي</small></span>
+            <svg class="i"><use href="#i-chev"/></svg>
+          </button>
           <button class="sitem" onclick="onbShow()">
             <span class="sico g"><svg class="i"><use href="#i-play"/></svg></span>
             <span class="slbl">جولة تعريفية<small>كيف يعمل بانِي في ٣ خطوات</small></span>
@@ -2450,6 +2458,24 @@
 </div>
 
 <!-- API KEY MODAL -->
+<div class="modal-bg" id="wn-modal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="wn-title">
+    <div class="mhandle"></div>
+    <div class="mtitle" id="wn-title"><svg class="i"><use href="#i-gift"/></svg>ما الجديد في بانِي</div>
+    <p class="msub" id="wn-sub"></p>
+    <ul class="wn-list" id="wn-list"></ul>
+    <button class="btn btn-primary" style="margin-top:12px" onclick="closeModal('wn-modal')">حسناً</button>
+  </div>
+</div>
+<div class="modal-bg" id="rate-modal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="rate-title">
+    <div class="mhandle"></div>
+    <div class="mtitle" id="rate-title"><svg class="i"><use href="#i-party-popper"/></svg>هل أعجبك بانِي؟</div>
+    <p class="msub">رأيك في Google Play يساعد غيرك على اكتشاف بانِي، ويساعدنا على تحسينه. لن نسألك مرة أخرى.</p>
+    <button class="btn btn-primary" onclick="rateGo(true)">قيّم بانِي في Google Play</button>
+    <button class="btn btn-ghost" style="margin-top:8px" onclick="rateGo(false)">ليس الآن</button>
+  </div>
+</div>
 <div class="modal-bg" id="help-modal">
   <div class="modal-sheet">
     <div class="mhandle"></div>
@@ -4077,6 +4103,53 @@ function onbPrev(){
   t.scrollTo({ left: dir * (i - 1) * t.clientWidth, behavior: 'smooth' }); setTimeout(onbSync, 380); return true;
 }
 function onbDone(){ try { localStorage.setItem('bonb', '1'); } catch(e){} document.getElementById('onb').hidden = true; }
+// ════ ما الجديد + طلب تقييم واحد ════
+// WHATS_NEW يتحدّث مع كل إصدار يُرفع للمتجر (v = رقم البناء الذي كُتبت له الملاحظات)
+var WHATS_NEW = { v: 192, items: [
+  'المساعد أصبح أصدق: يخبرك إن توقّف قبل أن يكمل طلبك أو بقيت أخطاء لم يصلحها، بدل أن يقول «تم».',
+  'حماية أكبر لخصوصية البناء السحابي: ملفات تطبيقك تُحذف من الخادم بعد اكتمال البناء.',
+  'في تطبيقاتك المبنية: صورة إشعار التحويل تظهر في لوحة الإدارة، والطلبات الخاصة تعمل لكل مستخدم.',
+  'زر Enter في لوحة مفاتيح الجوال يضيف سطراً جديداً، والإرسال من زر الإرسال.',
+  'نصوص الاشتراك والدفع والنشر صارت أوضح.'
+] };
+function appBuild(){
+  var A = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
+  if (!A || !A.getInfo || !(window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return Promise.resolve(0);
+  return A.getInfo().then(function(i){ return +(i && i.build) || +String((i && i.version) || '').split('.').pop() || 0; }, function(){ return 0; });
+}
+function openWhatsNew(build){
+  document.getElementById('wn-sub').textContent = 'الإصدار ' + toAr('1.0.' + (build || WHATS_NEW.v));
+  document.getElementById('wn-list').innerHTML = WHATS_NEW.items.map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('');
+  openModal('wn-modal');
+}
+var WN_SHOWN = false;
+// بعد تحديث (لا عند أول تثبيت): تظهر مرة واحدة لكل إصدار جديد فيه ملاحظات
+function whatsNewCheck(){
+  return appBuild().then(function(b){
+    if (!b) return false;
+    var seen = 0; try { seen = +(localStorage.getItem('bseen_build') || 0); localStorage.setItem('bseen_build', b); } catch(e){ return false; }
+    if (!seen || seen >= b || WHATS_NEW.v <= seen || WHATS_NEW.v > b) return false;
+    WN_SHOWN = true; setTimeout(function(){ if (!document.querySelector('.modal-bg.on')) openWhatsNew(b); }, 1200); return true;
+  });
+}
+// رسالة تقييم مرة واحدة فقط في عمر التطبيق: بعد ٣ أيام من أول استخدام ونجاحين على الأقل. أي ضغطة تخفيها نهائياً.
+// لا تستدعي واجهة التقييم داخل التطبيق (Google تمنع السؤال قبلها)؛ الزر يفتح صفحة بانِي في المتجر
+var BANEE_PKG = 'com.alloush.banee';
+function rateCheck(){
+  try {
+    if (localStorage.getItem('brate_done') || WN_SHOWN) return false;
+    var first = +(localStorage.getItem('bfirst') || 0); if (!first) { localStorage.setItem('bfirst', Date.now()); return false; }
+    if (Date.now() - first < 3 * 86400000 || +(localStorage.getItem('bwins') || 0) < 2) return false;
+  } catch(e){ return false; }
+  if (!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform())) return false;
+  setTimeout(function(){ if (document.querySelector('.modal-bg.on') || document.body.classList.contains('in-studio')) return; try { localStorage.setItem('brate_done', '1'); } catch(e){} openModal('rate-modal'); }, 2500);
+  return true;
+}
+function rateGo(yes){
+  try { localStorage.setItem('brate_done', '1'); } catch(e){}
+  closeModal('rate-modal');
+  if (yes) window.open('https://play.google.com/store/apps/details?id=' + BANEE_PKG, '_system');
+}
 function openHelp(){
   var c = document.getElementById('help-contact');
   c.hidden = !SUPPORT_CONTACT; document.getElementById('help-contact-v').textContent = SUPPORT_CONTACT;
@@ -4180,6 +4253,7 @@ function enterApp(u) {
   document.getElementById('pemail').textContent = u.email || '';
   ghBadge();
   renderApps(); updatePlan();
+  whatsNewCheck().then(function(){ rateCheck(); }, function(){});
 }
 
 // ════ AUTH ════
@@ -6763,11 +6837,14 @@ function fbSetupHTML(app){
     '<label class="bp-in"><span>رقم الحساب أو المحفظة</span><input id="bp-bk" dir="ltr" value="' + esc(p.payments.bankakAccount || '') + '" placeholder="1234567"></label>' +
     '<label class="bp-in"><span>اسم صاحب الحساب</span><input id="bp-bn" value="' + esc(p.payments.bankakName || '') + '" placeholder="الاسم كما يظهر في الحساب"></label>' +
     '<label class="bp-in"><span>العملة</span><input id="bp-cur" value="' + esc(p.payments.currency || REGION.cur) + '" placeholder="مثل: ج.س، ر.س، ج.م، $"></label></section>');
-  if (needsData(p)) {
-    var opt = function(v, on, icn, t, d){ return '<label class="bp-opt' + (on ? ' on' : '') + '"><input type="radio" name="bp-db" value="' + v + '"' + (on ? ' checked' : '') + ' onchange="fbMode(\'' + app.id + '\', ' + (v === 'own') + ')"><span class="oi">' + ic(icn) + '</span><div style="min-width:0"><b>' + t + '</b><span>' + d + '</span></div><span class="ck"></span></label>'; };
+  if (needsData(p) || p.local) {
+    var loc = !!p.local; if (loc) own = false;
+    var opt = function(v, on, icn, t, d){ return '<label class="bp-opt' + (on ? ' on' : '') + '"><input type="radio" name="bp-db" value="' + v + '"' + (on ? ' checked' : '') + ' onchange="dbMode(\'' + app.id + '\', \'' + v + '\')"><span class="oi">' + ic(icn) + '</span><div style="min-width:0"><b>' + t + '</b><span>' + d + '</span></div><span class="ck"></span></label>'; };
     parts.push('<section class="bp-card"><div class="bp-h"><span class="bp-num">' + toAr(++n) + '</span>قاعدة البيانات وتسجيل الدخول</div><div class="bp-opts">' +
-      opt('banee', !own, 'sparkles', 'سحابة بانِي للتجربة', 'قاعدة بيانات حقيقية تعمل داخل بانِي فقط لتجرّب تطبيقك. تربط مشروعك لاحقاً قبل النشر.') +
-      opt('own', own, 'shield', 'مشروع Firebase خاص بك', 'للنشر والإنتاج: بياناتك وحسابات مستخدميك ملكك بالكامل.') + '</div>' +
+      opt('banee', !own && !loc, 'sparkles', 'سحابة بانِي للتجربة', 'قاعدة بيانات حقيقية تعمل داخل بانِي فقط لتجرّب تطبيقك. تربط مشروعك لاحقاً قبل النشر.') +
+      opt('own', own, 'shield', 'مشروع Firebase خاص بك', 'للنشر والإنتاج: بياناتك وحسابات مستخدميك ملكك بالكامل.') +
+      opt('local', loc, 'phone', 'على الجهاز فقط', 'بلا سحابة ولا حسابات: بيانات كل مستخدم تبقى في جواله وتعمل بلا إنترنت. يناسب التطبيقات الشخصية مثل المصروفات والملاحظات والعادات، ولا يناسب تطبيقاً يتواصل فيه المستخدمون أو فيه لوحة إدارة.') + '</div>' +
+      (loc ? '<div class="bp-note" style="margin-top:10px">' + ic('info') + '<span>رتّب بانِي المخطط ليعمل على الجهاز فقط: دور واحد، بلا تسجيل دخول ولا مزامنة. لو احتجت السحابة لاحقاً اختر أحد الخيارين أعلاه، ويعيد بانِي ترتيب المخطط.</span></div>' : '') +
       (own ? '<ol class="bp-steps">' +
         '<li><span>افتح <code>console.firebase.google.com</code> واضغط <b>Add project</b></span></li>' +
         '<li><span>من <b>Build ← Authentication</b> اضغط <b>Get started</b> وفعّل <b>Email/Password</b>' + (p.auth ? '' : ' و <b>Anonymous</b>') + '</span></li>' +
@@ -6904,6 +6981,22 @@ function ownSrvSave(){
   }, function(){ bad('تعذّر الاتصال بالخادم. تأكد أن «من يمكنه الوصول» = أي شخص، وأنك وافقت على الأذونات'); });
 }
 function copyRules(){ var t = document.getElementById('rules-text'); t.select(); try { navigator.clipboard.writeText(t.value).then(function(){ toast('نُسخت القواعد','suc'); }, function(){ document.execCommand('copy'); toast('نُسخت القواعد','suc'); }); } catch(e){ document.execCommand('copy'); toast('نُسخت القواعد','suc'); } }
+// اختيار قاعدة البيانات في المخطط: «على الجهاز فقط» (أو الرجوع منه) يغيّر شكل التطبيق نفسه (أدوار، تسجيل دخول، مزامنة)،
+// فيعيد المخطِّط ترتيب الخطة بدل ما نبني شاشات مخططة للسحابة على تخزين محلي
+function dbMode(id, v){
+  var app = findApp(id); if (!app || !app.ck || !app.ck.plan) return;
+  var wasLocal = !!app.ck.plan.local, toLocal = v === 'local';
+  if (toLocal === wasLocal) return fbMode(id, v === 'own');
+  app.profile = app.profile || {}; app.profile.storage = toLocal ? 'local' : 'cloud';
+  if (toLocal) { app.profile.auth = 'none'; delete app.fbDraft; delete app.fb; } else if (app.profile.auth === 'none') delete app.profile.auth;
+  if (!toLocal && v === 'own') app.fbDraft = app.fbDraft || {};
+  saveApps();
+  var fb = document.getElementById('bp-fb');
+  if (!fb) { renderJob(app); return; }
+  fb.value = toLocal ? 'اجعل التطبيق يعمل على الجهاز فقط: بيانات كل مستخدم في جواله بلا سحابة ولا تسجيل دخول ولا مزامنة ولا لوحة إدارة، بدور واحد. احذف ما يعتمد على تواصل المستخدمين ببعضهم.'
+    : 'اجعل بيانات التطبيق في السحابة: حسابات للمستخدمين ومزامنة بين الأجهزة، وأعد الأدوار ولوحة الإدارة إن كانت الفكرة تحتاجها.';
+  revisePlan(id);
+}
 function fbMode(id, own){ var app = findApp(id); if (!app) return; if (own) app.fbDraft = app.fbDraft || {}; else { delete app.fbDraft; delete app.fb; } saveApps(); renderJob(app); }
 // يجمع بيانات المشروع من نافذة المخطط ويتحقق منها قبل البدء
 function collectSetup(app){

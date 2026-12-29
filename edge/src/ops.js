@@ -1,7 +1,7 @@
 // باقي عمليات خادم بانِي (كانت في server/Code.gs). كل عملية تحتاج سراً لم يُضف بعد ترجع لـ Apps Script مؤقتاً،
 // فلا يتوقف شيء أثناء الانتقال، وApps Script يختفي من الصورة كلما أُضيف سر.
 import { PLANS, PRICES, FALLBACK, PACKS, MSG } from './config.js';
-import { gate } from './ask.js';
+import { gate, boughtBonus } from './ask.js';
 import { loadState, creditsView, planPoints, addBonus, counter } from './credits.js';
 import { legacyCall } from './legacy.js';
 import { googleToken, serverSA, parseSA, SCOPE } from './google.js';
@@ -40,7 +40,7 @@ async function appMeta(env, appId) {
   if (!/^[\w-]{3,80}$/.test(appId || '')) return null;
   const ck = 'appm:' + appId, c = memGet(ck); if (c) return c;
   const d = await fsDoc(env, 'apps/' + appId); if (!d || !d.fields) return null;
-  const m = { owner: fsVal(d.fields.owner), name: fsVal(d.fields.name) };
+  const m = { owner: fsVal(d.fields.owner), name: fsVal(d.fields.name), hostUntil: Number(fsVal(d.fields.hostUntil)) || 0 };
   memPut(ck, m, 600); return m;
 }
 
@@ -162,13 +162,20 @@ export async function appAsk(env, cfg, user, req) {
   const preview = req.appId === 'preview';
   const m = preview ? { owner: user.uid } : await appMeta(env, req.appId);
   if (!m || !m.owner) return E('no_app', 'التطبيق غير مفعّل على سحابة بانِي');
+  // مستخدمو تطبيق منشور: لازم استضافته سارية (الاستضافة الجديدة موقوفة، والقديمة تعمل لحد مدتها)
+  if (!preview && m.owner !== user.uid && !(m.hostUntil > Date.now())) return E('no_app', 'التطبيق غير مفعّل على سحابة بانِي');
   const prompt = String(req.prompt || '').slice(0, 6000), system = String(req.system || '').slice(0, 3000);
   if (!prompt) return E('bad_request', 'السؤال فارغ');
   const s = m.owner === user.uid ? await loadState(env, cfg, user) : await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(m.owner).first();
   if (!s || s.blocked) return E('owner_credits', 'الخدمة غير متاحة حالياً');
-  // المعاينة من رصيد صاحبها: نفس حواجز طلبات البناء (مجهول، بريد غير مؤكد، سقف اليوم، ميزانية المجاني)
-  if (preview) { const g = await gate(env, cfg, user, s); if (g) return g; }
-  else if (await counter(env, 'day:' + utcDay()) >= cfg.DAILY_CAP_USD) return E('busy', 'الخدمة مشغولة، حاول بعد قليل');
+  // المعاينة، وصاحب التطبيق وهو بيستعمل تطبيقه: نفس حواجز طلبات البناء (مجهول، بريد غير مؤكد، سقف اليوم، ميزانية المجاني).
+  // كان أي حساب (حتى مجهول) ينشئ تطبيقاً باسمه ويسأل عبر مسار «المنشور» بلا حواجز، فيخلّص ميزانية المجاني اليومية على الكل
+  if (preview || m.owner === user.uid) { const g = await gate(env, cfg, user, s); if (g) return g; }
+  else {
+    const day = utcDay();
+    if (await counter(env, 'day:' + day) >= cfg.DAILY_CAP_USD) return E('busy', 'الخدمة مشغولة، حاول بعد قليل');
+    if (s.plan === 'free' && !boughtBonus(s) && (await counter(env, 'free:total') >= cfg.FREE_BUDGET_USD || await counter(env, 'freeday:' + day) >= cfg.FREE_DAILY_USD)) return E('busy', 'الخدمة مشغولة، حاول بعد قليل');
+  }
   if (!(await hit(env, 'ai:' + req.appId + ':' + user.uid + ':' + hourKey(), cfg.APP_AI_PER_HOUR))) return E('rate', 'وصلت للحد المسموح من الأسئلة هذه الساعة');
   // عدّاد التطبيق كله: للمعاينة لكل مستخدم براهو (كان عدّاد واحد مشترك بين كل مستخدمي بانِي، فزول واحد يقدر يقفله على الكل)
   if (!(await hit(env, 'aiapp:' + req.appId + (preview ? ':' + user.uid : '') + ':' + hourKey(), cfg.APP_AI_PER_APP_HOUR))) return E('rate', 'التطبيق مزدحم، حاول بعد قليل');
@@ -224,7 +231,12 @@ async function ownsApk(env, user, id) {
 export async function apkBuild(env, cfg, user, req) {
   const id = String(req.id || '');
   if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
+  // البناء السحابي للحسابات المسجّلة والمؤكدة بس (حسابات مجهولة بلا حد كانت تقدر تشغّل بناءات كثيرة وتشبع GitHub على الكل)،
+  // وسقف عام في الساعة لكل المستخدمين
+  if (user.anon) return E('anon', MSG.anon);
+  if (user.unverified) return E('verify_email', MSG.verifyEmail);
   if (!(await ownsApk(env, user, id))) return E('bad_request', 'لم نجد ملفات التطبيق، أعد المحاولة');
+  if (!(await hit(env, 'apkall:' + hourKey(), cfg.APK_ALL_PER_HOUR || 40))) return E('busy', 'البناء السحابي مزدحم الآن، حاول بعد قليل');
   // المحاولة المرفوضة كمان بتزيد العدّاد في hit، فنرجّعها: وإلا البناء الفاشل اللي بيتردّ بعدين ما بيفتح محاولة فعلاً
   if (!(await hit(env, 'apk:' + user.uid + ':' + dayKey(), cfg.APK_PER_DAY))) return (await apkRefund(env, user.uid, dayKey()), E('apk_day', 'وصلت حد البناء السحابي اليوم (' + cfg.APK_PER_DAY + ')، جرّب غداً'));
   const mode = req.mode === 'store' ? 'store' : 'apk', k = /^[0-9a-f]{64}$/.test(String(req.k || '')) ? String(req.k) : '';
@@ -415,8 +427,12 @@ export async function fcmApp(env, user, req) {
   if (!m || m.owner !== user.uid) return E('not_owner', 'فعّل قاعدة البيانات أولاً');
   const saved = await env.DB.prepare('SELECT owner, config FROM fcm_apps WHERE pkg = ?').bind(pkg).first();
   if (saved) return saved.owner !== user.uid ? E('taken', 'هذا المعرّف مستخدم لتطبيق آخر') : { ok: true, config: saved.config };
-  // تسجيل تطبيق جديد في مشروع Firebase المشترك: للحسابات المسجّلة بس، وبحد يومي (عدد التطبيقات في المشروع محدود)
+  // تسجيل تطبيق جديد في مشروع Firebase المشترك: للحسابات المسجّلة والمؤكدة، ولتطبيق استضافته سارية (الاستضافة الجديدة موقوفة)،
+  // وبحد يومي لكل حساب وحد عام: كانت حسابات كثيرة تقدر تحجز أسماء حزم غيرها أو تملأ حد التطبيقات في المشروع
   if (user.anon) return E('anon', MSG.anon);
+  if (user.unverified) return E('verify_email', MSG.verifyEmail);
+  if (!(m.hostUntil > Date.now())) return E('not_owner', 'الإشعارات متاحة للتطبيقات المستضافة على سحابة بانِي فقط');
+  if (!(await hit(env, 'fcmall:' + dayKey(), 30))) return E('rate', 'تسجيل التطبيقات مزدحم اليوم، حاول غداً');
   if (!(await hit(env, 'fcm:' + user.uid + ':' + dayKey(), 3))) return E('rate', 'وصلت لحد تسجيل التطبيقات اليوم، حاول غداً');
   const tok = await googleToken(env, serverSA(env), SCOPE.firebase);
   if (!tok) return E('fb_api', 'إعداد الإشعارات غير مكتمل في الخادم');

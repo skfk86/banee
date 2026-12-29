@@ -180,8 +180,9 @@ export default {
       if (req.op === 'deleteAccount') {
         await legacyCall(env, user, { op: 'deleteAccount' });
         await env.DB.batch([
-          env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(user.uid),
-          env.DB.prepare('DELETE FROM token_owner WHERE uid = ?').bind(user.uid),
+          // سجل شاهد بدل الحذف: البريد يتمسح، لكن الاستهلاك والحظر والعدّادات تبقى. الحذف كان يصفّرها وحساب Firebase باقٍ،
+          // فالمشترك يعيد تعبئة نقاطه والمحظور يفك حظره بنفسه. وربط رموز الاشتراك يبقى عشان ما يتطالب بيه من جديد
+          env.DB.prepare("UPDATE users SET email = '', bonus = 0, last = '' WHERE uid = ?").bind(user.uid),
           env.DB.prepare('DELETE FROM legacy_plan WHERE uid = ?').bind(user.uid),
           env.DB.prepare('DELETE FROM play_links WHERE uid = ?').bind(user.uid),
           env.DB.prepare('DELETE FROM cloud_builds WHERE uid = ?').bind(user.uid),

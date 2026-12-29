@@ -38,6 +38,9 @@ export function startMock(port) {
       const fsm = /\/documents\/(apk|apps)\/([\w-]+)/.exec(req.url);
       if (req.url.startsWith('/v1/projects/') && fsm) {
         state.fs.push(req.url);
+        // own-<uid>-...: تطبيق صاحبه <uid>، ولو فيه host استضافته سارية
+        const ow = /^own-([a-z0-9]+)-/.exec(fsm[2]);
+        if (ow) return send(200, { fields: { owner: { stringValue: ow[1] }, name: { stringValue: 'تطبيق' }, hostUntil: { integerValue: String(/host/.test(fsm[2]) ? Date.now() + 864e5 : 0) } } });
         return fsm[2].startsWith('x') ? send(404, {}) : send(200, { fields: { owner: { stringValue: fsm[2].startsWith('bgbg') ? 'dispfail' : 'alice' }, name: { stringValue: 'تطبيق' } } });
       }
       if (req.url.startsWith('/repos/skfk86/banee/dispatches')) { if (state.ghFail) { state.ghFail--; return send(502, { message: 'bad gateway' }); } state.gh.push(JSON.parse(body)); res.writeHead(204); return res.end(); }

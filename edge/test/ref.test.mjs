@@ -63,6 +63,13 @@ test('refInfo: every user gets a stable 6-letter code, stats start at zero, clai
   assert.equal((await info('ana')).code, code);
 });
 
+test('refInfo binds the phone fingerprint once and never rebinds it (no fresh free credit per fake device)', async () => {
+  await info('rebind', 'dev-rebind-phone-1');
+  const d0 = d1("SELECT device FROM users WHERE uid = 'rebind'")[0].device;
+  await info('rebind', 'dev-rebind-other-9');
+  assert.ok(d0); assert.equal(d1("SELECT device FROM users WHERE uid = 'rebind'")[0].device, d0);
+});
+
 test('refClaim: own code, bad code and a second account on the same phone are refused', async () => {
   assert.equal((await claim('ana', code)).error.code, 'self');
   assert.equal((await claim('bob', 'ZZZZZZ')).error.code, 'bad_code');

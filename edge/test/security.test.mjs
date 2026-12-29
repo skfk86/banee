@@ -105,6 +105,28 @@ test('in-app AI preview follows the same gates as building', async () => {
   assert.equal(ok.ok, true, JSON.stringify(ok));
 });
 
+test('a published-app ask goes through the free gates (no anonymous drain of the free budget)', async () => {
+  // حساب مجهول ينشئ تطبيقاً باسمه ويسأل كأنه منشور: نفس حواجز المعاينة
+  const a = await post({ op: 'appAsk', idToken: tok('anonpub'), appId: 'own-anonpub-1', prompt: 'مرحبا' });
+  assert.equal(a.ok, false); assert.equal(a.error.code, 'anon');
+  // مستخدم تاني على تطبيق بلا استضافة سارية: مرفوض
+  const b = await post({ op: 'appAsk', idToken: tok('visitor1'), appId: 'own-alice-plain', prompt: 'مرحبا' });
+  assert.equal(b.ok, false); assert.equal(b.error.code, 'no_app');
+  // تطبيق مستضاف: يشتغل لمستخدميه
+  await bal('alice');
+  const c = await post({ op: 'appAsk', idToken: tok('visitor1'), appId: 'own-alice-host1', prompt: 'مرحبا' });
+  assert.equal(c.ok, true, JSON.stringify(c));
+});
+
+test('cloud build and push registration need a signed-in, verified account', async () => {
+  const a = await post({ op: 'apkBuild', idToken: tok('anonbuild'), id: 'aaaaaaaaaaaaaaaaaaab' });
+  assert.equal(a.ok, false); assert.equal(a.error.code, 'anon');
+  const u = await post({ op: 'apkBuild', idToken: tok('unvbuild'), id: 'aaaaaaaaaaaaaaaaaaab' });
+  assert.equal(u.ok, false); assert.equal(u.error.code, 'verify_email');
+  const f = await post({ op: 'fcmApp', idToken: tok('alice'), appId: 'own-alice-plain', packageName: 'com.test.squat' });
+  assert.equal(f.ok, false, JSON.stringify(f));
+});
+
 test('a minute-rate block lifts by itself after an hour; a monthly-usage block stays', async () => {
   await bal('blk1'); await bal('blk2');
   const old = new Date(Date.now() - 2 * 3600e3).toISOString();

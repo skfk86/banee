@@ -3940,22 +3940,37 @@ var Ads = {
     if (S.credits && !S.credits.adsLeft) { toast('وصلت لحد الإعلانات اليوم، عُد غداً', 'err'); return; }
     if (this.busy) return; this.busy = true;
     if (btn) { btn.disabled = true; btn.dataset.t = btn.innerHTML; btn.textContent = 'يجهّز الإعلان...'; }
-    var earned = false, subs = [];
+    var earned = false, subs = [], nonce = '';
     function done(){ Ads.busy = false; subs.forEach(function(s){ try { s.remove(); } catch(e){} }); if (btn) { btn.disabled = false; btn.innerHTML = btn.dataset.t; } renderPlans(); }
-    Ads.init().then(function(){
+    // رمز لمرة واحدة من الخادم يمر مع الإعلان لـ AdMob، وAdMob نفسه يأكّد للخادم إن الإعلان اتشاف (التحقق من الخادم)،
+    // فالنقاط ما بتنزل بطلب من التطبيق براهو
+    var uid = (FB && FB.auth && FB.auth.currentUser && FB.auth.currentUser.uid) || (S.user && S.user.uid) || '';
+    proxyCall({ op: 'adNonce' }).then(function(n){
+      if (!n || !n.ok || !n.nonce) { if (n && n.credits) setCredits(n.credits); throw { shown: true, msg: (n && n.error && n.error.message) || 'تعذّر تجهيز الإعلان، حاول بعد قليل' }; }
+      nonce = n.nonce; return Ads.init();
+    }).then(function(){
       return Promise.all([
         A.addListener('onRewardedVideoAdReward', function(){ earned = true; }),
         A.addListener('onRewardedVideoAdDismissed', function(){ if (!earned) { toast('أكمل مشاهدة الإعلان للحصول على النقاط', 'err'); done(); } })
       ]);
-    }).then(function(s){ subs = s || []; return A.prepareRewardVideoAd({ adId: ADMOB.rewarded, isTesting: ADMOB.testing }); })
+    }).then(function(s){ subs = s || []; return A.prepareRewardVideoAd({ adId: ADMOB.rewarded, isTesting: ADMOB.testing, ssv: { userId: uid, customData: nonce } }); })
     .then(function(){ return A.showRewardVideoAd(); })
     .then(function(item){
       if (!earned && !item) return;
-      return proxyCall({ op: 'adReward' }).then(function(r){
-        if (r.credits) setCredits(r.credits);
-        if (r.ok) toast('+' + toAr(r.added) + ' نقاط أُضيفت لرصيدك', 'suc'); else toast((r.error && r.error.message) || 'تعذّر إضافة النقاط', 'err');
-      });
-    }).catch(function(){ toast('لا يوجد إعلان متاح الآن، جرّب بعد قليل', 'err'); }).then(done, done);
+      // نداء AdMob ممكن يتأخر ثواني: نسأل الخادم كم مرة، والأخيرة «نهائية»
+      var tries = 0;
+      function ask(){
+        tries++; var last = tries >= 6;
+        return proxyCall({ op: 'adReward', nonce: nonce, final: last }).then(function(r){
+          if (r && r.error && r.error.code === 'ad_pending' && !last) return new Promise(function(res){ setTimeout(res, 1500); }).then(ask);
+          if (r.credits) setCredits(r.credits);
+          if (r.ok) toast('+' + toAr(r.added) + ' نقاط أُضيفت لرصيدك', 'suc');
+          else if (r.error && r.error.code === 'ad_pending') { toast('نتحقق من مشاهدة الإعلان، وستُضاف النقاط خلال دقيقة', 'suc'); setTimeout(function(){ refreshCredits(true); }, 45000); }
+          else toast((r.error && r.error.message) || 'تعذّر إضافة النقاط', 'err');
+        });
+      }
+      return ask();
+    }).catch(function(e){ toast(e && e.shown ? e.msg : 'لا يوجد إعلان متاح الآن، جرّب بعد قليل', 'err'); }).then(done, done);
   },
   // إعلان بيني: بعد انتهاء بناء، وعند فتح الاستوديو، بحد يومي
   inter: function(){

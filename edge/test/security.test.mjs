@@ -33,7 +33,7 @@ before(async () => {
   execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'banee-edge', '--local', '--persist-to', persist], { stdio: 'ignore', env: ENV });
   const m = 'http://127.0.0.1:' + MOCK;
   wr = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', persist,
-    '--var', 'IDT_BASE:' + m, '--var', 'GEMINI_BASE:' + m, '--var', 'PLAY_BASE:' + m, '--var', 'LEGACY_URL:' + m + '/legacy', '--var', 'FS_BASE:' + m,
+    '--var', 'IDT_BASE:' + m, '--var', 'GEMINI_BASE:' + m, '--var', 'PLAY_BASE:' + m, '--var', 'LEGACY_URL:' + m + '/legacy', '--var', 'FS_BASE:' + m, '--var', 'SSV_KEYS_URL:' + m + '/ssvkeys',
     '--var', 'OAUTH_TOKEN_URL:' + m + '/token', '--var', 'GH_API:' + m, '--var', 'GH_TOKEN:test-gh'],
     { stdio: ['ignore', openSync(join(persist, 'wrangler.log'), 'w'), openSync(join(persist, 'wrangler.log'), 'a')], env: ENV, detached: true });
   for (let i = 0; i < 120; i++) {
@@ -127,6 +127,15 @@ test('cloud build and push registration need a signed-in, verified account', asy
   assert.equal(f.ok, false, JSON.stringify(f));
 });
 
+test('the last point cannot be spent many times by parallel requests', async () => {
+  await bal('lastpt');
+  d1("UPDATE users SET used = 249.5 WHERE uid = 'lastpt'");
+  const rs = await Promise.all([1, 2, 3, 4].map(() => post(askBody('lastpt'))));
+  const okN = rs.filter(r => r.ok).length;
+  assert.equal(okN, 1, JSON.stringify(rs.map(r => r.ok ? 'ok' : r.error.code)));
+  assert.ok(rs.filter(r => !r.ok).every(r => r.error.code === 'no_credits'), JSON.stringify(rs.map(r => r.ok ? 'ok' : r.error.code)));
+});
+
 test('a minute-rate block lifts by itself after an hour; a monthly-usage block stays', async () => {
   await bal('blk1'); await bal('blk2');
   const old = new Date(Date.now() - 2 * 3600e3).toISOString();
@@ -194,4 +203,39 @@ test('a build that never started does not count either', async () => {
   const r = await post({ op: 'apkBuild', idToken: tok('dispfail'), id: 'bgbgbgbgbgbgbgbgbgb1' });
   assert.equal(r.ok, false);
   for (const i of [2, 3, 4]) assert.equal((await post({ op: 'apkBuild', idToken: tok('dispfail'), id: 'bgbgbgbgbgbgbgbgbgb' + i })).ok, true, 'all 3 daily builds are still there');
+});
+
+test('before AdMob verification is set up, the final check after an ad still adds the points once', async () => {
+  const n = await post({ op: 'adNonce', idToken: tok('adlegacy') });
+  assert.equal(n.ok, true, JSON.stringify(n));
+  assert.equal((await post({ op: 'adReward', idToken: tok('adlegacy'), nonce: n.nonce })).error.code, 'ad_pending');
+  const f = await post({ op: 'adReward', idToken: tok('adlegacy'), nonce: n.nonce, final: true });
+  assert.equal(f.ok, true, JSON.stringify(f)); assert.equal(f.added, 15);
+  const again = await post({ op: 'adReward', idToken: tok('adlegacy'), nonce: n.nonce, final: true });
+  assert.equal(again.already, true, 'the same ad is not paid twice');
+});
+
+test('ad points come only from a signed AdMob verification once it is live', async () => {
+  const { generateKeyPairSync, sign } = await import('node:crypto');
+  const { publicKey, privateKey } = generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
+  mock.state.ssvKeys = [{ keyId: 7, base64: publicKey.export({ type: 'spki', format: 'der' }).toString('base64') }];
+  const n = await post({ op: 'adNonce', idToken: tok('adssv') });
+  assert.equal(n.ok, true, JSON.stringify(n)); assert.match(n.nonce, /^[0-9a-f]{24}$/);
+  const pending = await post({ op: 'adReward', idToken: tok('adssv'), nonce: n.nonce });
+  assert.equal(pending.error.code, 'ad_pending');
+  const q = 'ad_network=5450213213286189855&ad_unit=1234&custom_data=' + n.nonce + '&key_id=7&reward_amount=1&reward_item=points&timestamp=' + Date.now() + '&transaction_id=tx' + Date.now() + '&user_id=adssv';
+  const sg = sign('sha256', Buffer.from(q.slice(0, q.indexOf('&key_id')) + q.slice(q.indexOf('&key_id'))), { key: privateKey, dsaEncoding: 'der' }).toString('base64url');
+  const bad = await fetch(BASE + '/admob-ssv?' + q + '&signature=' + sg.slice(0, -4) + 'AAAA&key_id=7');
+  assert.equal(bad.status, 400, 'a forged signature is refused');
+  const before = d1("SELECT bonus FROM users WHERE uid = 'adssv'")[0].bonus;
+  const good = await fetch(BASE + '/admob-ssv?' + q + '&signature=' + sg + '&key_id=7');
+  assert.equal(good.status, 200);
+  assert.equal(d1("SELECT bonus FROM users WHERE uid = 'adssv'")[0].bonus - before, 15, 'points added by the verified callback');
+  const done = await post({ op: 'adReward', idToken: tok('adssv'), nonce: n.nonce });
+  assert.equal(done.ok, true, JSON.stringify(done));
+  await fetch(BASE + '/admob-ssv?' + q + '&signature=' + sg + '&key_id=7'); // نفس النداء مرة تانية ما يضيف
+  assert.equal(d1("SELECT bonus FROM users WHERE uid = 'adssv'")[0].bonus - before, 15, 'a replayed callback adds nothing');
+  // بعد ما التحقق اشتغل: الطريقة القديمة بلا رمز ما بتضيف نقاط
+  const old = await post({ op: 'adReward', idToken: tok('adssv2') });
+  assert.equal(old.ok, false); assert.equal(old.error.code, 'update_app');
 });

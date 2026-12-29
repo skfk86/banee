@@ -43,6 +43,8 @@ export default {
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'h:%' AND updated < ?").bind(d3),
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'dead:%' AND updated < ?").bind(d3),
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'fd:%' AND updated < ?").bind(d3),
+      env.DB.prepare("DELETE FROM counters WHERE key LIKE 'adn:%' AND updated < ?").bind(d3),
+      env.DB.prepare("DELETE FROM counters WHERE key LIKE 'lock:%' AND updated < ?").bind(d3),
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'pdead:%' AND value < ?").bind(Date.now()),
       env.DB.prepare('DELETE FROM client_errors WHERE at < ?').bind(d90),
       env.DB.prepare('DELETE FROM usage_log WHERE at < ?').bind(d90)
@@ -55,6 +57,8 @@ export default {
     const t0 = Date.now(), url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (request.method === 'GET') {
+      // نداء AdMob للتحقق من مكافأة الإعلان (رابط يتضبط في وحدة الإعلان بمكافأة في لوحة AdMob)
+      if (url.pathname === '/admob-ssv') return new Response(null, { status: await O.ssvCallback(env, await loadConfig(env), url).catch(() => 500) });
       if (url.pathname === '/' || url.pathname === '/health') {
         const out = { ok: true, service: 'banee-edge', time: new Date().toISOString(), gemini: env.GEMINI_KEY ? 'set' : 'missing' };
         // ?check=1 يتأكد إن مفتاح Gemini صالح بطلب معلومات موديل (مجاني، بلا توكنز)، والنتيجة محفوظة 10 دقائق
@@ -140,7 +144,8 @@ export default {
       if (req.op === 'balance') return json({ ok: true, credits: creditsView(cfg, await loadState(env, cfg, user)) });
       if (req.op === 'ask') return json(await ask(env, cfg, user, req, raw.length, t0));
       if (req.op === 'topup') return json(await O.topup(env, cfg, user, req));
-      if (req.op === 'adReward') return json(await O.adReward(env, cfg, user));
+      if (req.op === 'adReward') return json(await O.adReward(env, cfg, user, req));
+      if (req.op === 'adNonce') return json(await O.adNonce(env, cfg, user));
       if (req.op === 'newApp') return json(await O.newApp(env, cfg, user, req));
       if (req.op === 'regApp') return json(await O.regApp(env, user, req));
       if (req.op === 'fetch') return json(await O.netFetch(env, cfg, user, req));

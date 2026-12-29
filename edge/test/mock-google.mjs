@@ -14,6 +14,7 @@ export function startMock(port) {
         return m ? send(200, { users: [/^anon/.test(m[1]) ? { localId: m[1] } : /^unv/.test(m[1]) ? { localId: m[1], email: m[1] + '@test.dev', emailVerified: false, providerUserInfo: [{ providerId: 'password' }] } : { localId: m[1], email: m[1] + '@test.dev' }] }) : send(400, { error: { message: 'INVALID_ID_TOKEN' } });
       }
       if (req.url.startsWith('/token')) return send(200, { access_token: 'sa-test-token', expires_in: 3600 });
+      if (req.url.startsWith('/ssvkeys')) return send(200, { keys: state.ssvKeys || [] });
       // Google Play: الاشتراكات حسب الرمز (state.subs[token] = كائن subscriptionsv2)
       // حزم النقاط: state.products[token] = 1 يعني مدفوعة، وstate.voided قائمة المستردّة
       const pp = /\/purchases\/products\/[\w.]+\/tokens\/([^/?]+)/.exec(req.url);

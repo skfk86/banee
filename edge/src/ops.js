@@ -1,11 +1,12 @@
 // باقي عمليات خادم بانِي (كانت في server/Code.gs). كل عملية تحتاج سراً لم يُضف بعد ترجع لـ Apps Script مؤقتاً،
 // فلا يتوقف شيء أثناء الانتقال، وApps Script يختفي من الصورة كلما أُضيف سر.
-import { PLANS, PRICES, FALLBACK, PACKS } from './config.js';
-import { loadState, creditsView, planPoints, addBonus } from './credits.js';
+import { PLANS, PRICES, FALLBACK, PACKS, MSG } from './config.js';
+import { gate, boughtBonus } from './ask.js';
+import { loadState, creditsView, planPoints, addBonus, counter } from './credits.js';
 import { legacyCall } from './legacy.js';
 import { googleToken, serverSA, parseSA, SCOPE } from './google.js';
 import { playGet } from './play.js';
-import { r2Files, r2Bytes } from './builds.js';
+import { r2Files, r2Bytes, r2Status } from './builds.js';
 import { sha256hex, md5hex, utcDay, nowIso, memGet, memPut, sealSecret, openSecret, isSealed } from './util.js';
 
 const E = (code, message, extra) => ({ ok: false, error: { code, message }, ...(extra || {}) });
@@ -39,7 +40,7 @@ async function appMeta(env, appId) {
   if (!/^[\w-]{3,80}$/.test(appId || '')) return null;
   const ck = 'appm:' + appId, c = memGet(ck); if (c) return c;
   const d = await fsDoc(env, 'apps/' + appId); if (!d || !d.fields) return null;
-  const m = { owner: fsVal(d.fields.owner), name: fsVal(d.fields.name) };
+  const m = { owner: fsVal(d.fields.owner), name: fsVal(d.fields.name), hostUntil: Number(fsVal(d.fields.hostUntil)) || 0 };
   memPut(ck, m, 600); return m;
 }
 
@@ -93,23 +94,130 @@ export async function newApp(env, cfg, user, req) {
   return { ok: true, left: Math.max(0, cfg.FREE_APPS_PER_DAY - r.app_n) };
 }
 
-// ── مكافأة الإعلان: الحد اليومي والمدة بين إعلانين في عبارة واحدة ذرّية ──
-export async function adReward(env, cfg, user) {
-  let s = await loadState(env, cfg, user);
-  if (s.plan !== 'free') return E('subscribed', 'المشتركون بلا إعلانات', { credits: creditsView(cfg, s) });
-  if (s.blocked) return E('blocked', 'أُوقف حسابك. تواصل مع الدعم.');
+// ── مكافأة الإعلان ──
+// الإضافة نفسها: الحد اليومي والمدة بين إعلانين في عبارة واحدة ذرّية
+async function adGrant(env, cfg, uid, s) {
   const today = utcDay(), now = Date.now(), cap = planPoints(cfg, s) + (s.bonus || 0);
   const r = await env.DB.prepare(`UPDATE users SET ad_n = CASE WHEN ad_day = ?1 THEN ad_n + 1 ELSE 1 END, ad_day = ?1, ad_last = ?2,
       bonus = bonus + ?3, used = min(used, ?4)
     WHERE uid = ?5 AND (ad_day != ?1 OR ad_n < ?6) AND ad_last <= ?7 RETURNING *`)
-    .bind(today, now, cfg.AD_POINTS, cap, user.uid, cfg.AD_PER_DAY, now - cfg.AD_MIN_GAP_MS).first();
-  if (!r) {
-    const limit = s.ad_day === today && s.ad_n >= cfg.AD_PER_DAY;
-    return limit ? E('ad_limit', 'وصلت لحد الإعلانات اليوم، عُد غداً', { credits: creditsView(cfg, s) }) : E('too_fast', 'انتظر قليلاً قبل الإعلان التالي', { credits: creditsView(cfg, s) });
+    .bind(today, now, cfg.AD_POINTS, cap, uid, cfg.AD_PER_DAY, now - cfg.AD_MIN_GAP_MS).first();
+  if (r) await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, out_t) VALUES (?, ?, ?, ?, ?)').bind(nowIso(), uid, 'AD', 'reward', cfg.AD_POINTS).run();
+  return r;
+}
+function adPre(cfg, user, s) {
+  if (s.plan !== 'free') return E('subscribed', 'المشتركون بلا إعلانات', { credits: creditsView(cfg, s) });
+  if (s.blocked) return E('blocked', 'أُوقف حسابك. تواصل مع الدعم.');
+  // الإعلانات للحسابات المسجّلة والمؤكدة بس: غير كده الحسابات المجهولة كانت بتجمع نقاط بلا حد
+  if (user.anon) return E('anon', MSG.anon, { credits: creditsView(cfg, s) });
+  if (s.needVerify) return E('verify_email', MSG.verifyEmail, { credits: creditsView(cfg, s) });
+  if (s.ad_day === utcDay() && s.ad_n >= cfg.AD_PER_DAY) return E('ad_limit', 'وصلت لحد الإعلانات اليوم، عُد غداً', { credits: creditsView(cfg, s) });
+  return null;
+}
+const adFail = (cfg, s) => s.ad_day === utcDay() && s.ad_n >= cfg.AD_PER_DAY ? E('ad_limit', 'وصلت لحد الإعلانات اليوم، عُد غداً', { credits: creditsView(cfg, s) }) : E('too_fast', 'انتظر قليلاً قبل الإعلان التالي', { credits: creditsView(cfg, s) });
+// التحقق من الخادم (AdMob SSV) شغال لو وصل نداء تحقق صحيح خلال آخر ٧ أيام: من بعدها النقاط ما تنزل إلا بنداء AdMob نفسه
+async function ssvOn(env) {
+  const r = await env.DB.prepare("SELECT updated FROM counters WHERE key = 'ssv:seen'").first();
+  return !!r && Date.now() - Date.parse(r.updated) < 7 * 864e5;
+}
+// قبل الإعلان: رمز لمرة واحدة يمر مع الإعلان لـ AdMob (custom_data)، وAdMob يرجّعه في نداء التحقق
+export async function adNonce(env, cfg, user) {
+  const s = await loadState(env, cfg, user);
+  const pre = adPre(cfg, user, s); if (pre) return pre;
+  if (!(await hit(env, 'adnq:' + user.uid + ':' + dayKey(), cfg.AD_PER_DAY * 3))) return E('ad_limit', 'وصلت لحد الإعلانات اليوم، عُد غداً', { credits: creditsView(cfg, s) });
+  const b = crypto.getRandomValues(new Uint8Array(12)); let nonce = ''; for (const x of b) nonce += x.toString(16).padStart(2, '0');
+  await env.DB.prepare('INSERT INTO counters (key, value, updated) VALUES (?, 0, ?)').bind('adn:' + nonce + ':' + user.uid, nowIso()).run();
+  return { ok: true, nonce };
+}
+// بعد الإعلان: بالرمز، النقاط بتنزل لما يوصل نداء AdMob (ممكن يتأخر ثواني فالتطبيق بيسأل كم مرة).
+// بدون رمز (نسخ قديمة): الطريقة القديمة، لحد ما التحقق من الخادم يشتغل
+export async function adReward(env, cfg, user, req = {}) {
+  let s = await loadState(env, cfg, user);
+  const nonce = /^[0-9a-f]{24}$/.test(String(req.nonce || '')) ? String(req.nonce) : '';
+  if (nonce) {
+    const row = await env.DB.prepare('SELECT value FROM counters WHERE key = ?').bind('adn:' + nonce + ':' + user.uid).first();
+    if (!row) return E('bad_request', 'طلب غير صالح', { credits: creditsView(cfg, s) });
+    if (row.value === 0) {
+      // قبل ما رابط التحقق يتضبط في AdMob ما بيوصل نداء أبداً: آخر سؤال من التطبيق بيضيف النقاط بالطريقة القديمة
+      if (!req.final || await ssvOn(env)) return E('ad_pending', 'نتحقق من مشاهدة الإعلان…', { credits: creditsView(cfg, s) });
+      const pre = adPre(cfg, user, s); if (pre) return pre;
+      const claim = await env.DB.prepare('UPDATE counters SET value = 1, updated = ? WHERE key = ? AND value = 0').bind(nowIso(), 'adn:' + nonce + ':' + user.uid).run();
+      if (!claim.meta.changes) return E('ad_pending', 'نتحقق من مشاهدة الإعلان…', { credits: creditsView(cfg, s) });
+      const r = await adGrant(env, cfg, user.uid, s);
+      if (!r) return adFail(cfg, s);
+      return { ok: true, added: cfg.AD_POINTS, credits: creditsView(cfg, { ...s, ...r, plan: s.plan, planWhy: s.planWhy, founder: s.founder }) };
+    }
+    if (row.value === 2) return adFail(cfg, s);
+    return { ok: true, added: cfg.AD_POINTS, already: true, credits: creditsView(cfg, s) };
   }
+  const pre = adPre(cfg, user, s); if (pre) return pre;
+  if (await ssvOn(env)) return E('update_app', 'حدّث تطبيق بانِي لتحصل على نقاط الإعلانات', { credits: creditsView(cfg, s) });
+  const r = await adGrant(env, cfg, user.uid, s);
+  if (!r) return adFail(cfg, s);
   s = { ...s, ...r, plan: s.plan, planWhy: s.planWhy, founder: s.founder };
-  await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, out_t) VALUES (?, ?, ?, ?, ?)').bind(nowIso(), user.uid, 'AD', 'reward', cfg.AD_POINTS).run();
   return { ok: true, added: cfg.AD_POINTS, credits: creditsView(cfg, s) };
+}
+// نداء AdMob للتحقق من المكافأة: توقيع ECDSA بمفاتيح Google العامة على نص الطلب قبل &signature=
+const b64u = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; const b = atob(s), o = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i); return o; };
+function derToRaw(d) {
+  let i = 2; if (d[1] & 0x80) i = 2 + (d[1] & 0x7f);
+  const rl = d[i + 1], r = d.slice(i + 2, i + 2 + rl); i = i + 2 + rl;
+  const sl = d[i + 1], s = d.slice(i + 2, i + 2 + sl);
+  const fix = x => { while (x.length > 32 && x[0] === 0) x = x.slice(1); const o = new Uint8Array(32); o.set(x, 32 - x.length); return o; };
+  const out = new Uint8Array(64); out.set(fix(r), 0); out.set(fix(s), 32); return out;
+}
+async function ssvKeys(env) {
+  const c = memGet('ssv-keys'); if (c) return c;
+  const r = await fetch(env.SSV_KEYS_URL || 'https://www.gstatic.com/admob/reward/verifier-keys.json').catch(() => null);
+  const j = r && r.status === 200 ? await r.json().catch(() => null) : null;
+  const keys = {}; for (const k of ((j && j.keys) || [])) if (k && k.keyId != null && k.base64) keys[String(k.keyId)] = k.base64;
+  if (Object.keys(keys).length) memPut('ssv-keys', keys, 6 * 3600);
+  return keys;
+}
+export async function ssvCallback(env, cfg, url) {
+  const raw = url.search.slice(1), cut = raw.indexOf('&signature=');
+  if (cut < 0) return 400;
+  const p = url.searchParams, sig = p.get('signature'), kid = p.get('key_id');
+  // مفتاح جديد ما عندنا: Google بتغيّر مفاتيحها أحياناً، فنعيد الجلب (مرة في الدقيقة على الأكثر)
+  let keys = await ssvKeys(env); if (!keys[kid] && !memGet('ssv-refetch')) { memPut('ssv-refetch', 1, 60); memPut('ssv-keys', null, 1); keys = await ssvKeys(env); }
+  if (!sig || !keys[kid]) return 400;
+  let ok = false;
+  try {
+    const key = await crypto.subtle.importKey('spki', b64u(keys[kid]), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    ok = await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derToRaw(b64u(sig)), new TextEncoder().encode(raw.slice(0, cut)));
+  } catch (e) { ok = false; }
+  if (!ok) return 400;
+  // نداء «تحقق من الرابط» من لوحة AdMob ما فيه مستخدم: نقول تمام بس
+  const uid = p.get('user_id') || '', nonce = p.get('custom_data') || '', tx = p.get('transaction_id') || '';
+  if (!/^[0-9a-f]{24}$/.test(nonce) || !/^[\w-]{2,128}$/.test(uid)) return 200;
+  if (tx && !(await hit(env, 'ssvtx:' + tx, 1))) return 200;
+  const k = 'adn:' + nonce + ':' + uid, row = await env.DB.prepare('SELECT value FROM counters WHERE key = ?').bind(k).first();
+  if (!row || row.value !== 0) return 200;
+  await env.DB.prepare("INSERT INTO counters (key, value, updated) VALUES ('ssv:seen', 1, ?1) ON CONFLICT(key) DO UPDATE SET value = value + 1, updated = excluded.updated").bind(nowIso()).run();
+  const s = await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(uid).first();
+  const g = s && s.plan === 'free' && !s.blocked ? await adGrant(env, cfg, uid, s) : null;
+  await env.DB.prepare('UPDATE counters SET value = ?, updated = ? WHERE key = ? AND value = 0').bind(g ? 1 : 2, nowIso(), k).run();
+  return 200;
+}
+
+// ── المشتريات المستردّة من Google Play: النقاط اللي اتصرفت ما بترجع، لكن الرصيد المتبقي من الحزمة بيتخصم مرة وحدة ──
+// (كان الواحد يشتري حزمة ويطلب استرداد المبلغ ويحتفظ بالنقاط). يشتغل مع المهمة اليومية، ونافذة يومين أقصر من عمر عدّاد منع التكرار
+export async function voidedSweep(env) {
+  if (!serverSA(env)) return 0;
+  const { data } = await playGet(env, 'purchases/voidedpurchases?type=0&maxResults=1000&startTime=' + (Date.now() - 2 * 864e5));
+  let n = 0;
+  for (const v of ((data && data.voidedPurchases) || []).slice(0, 1000)) {
+    if (!v || !v.purchaseToken) continue;
+    const th = await sha256hex(String(v.purchaseToken));
+    const row = await env.DB.prepare('SELECT uid, product FROM purchases WHERE token_hash = ?').bind(th).first();
+    if (!row || !PACKS[row.product] || !(await hit(env, 'void:' + th, 1))) continue;
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET bonus = max(0, bonus - ?) WHERE uid = ?').bind(PACKS[row.product], row.uid),
+      env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), row.uid, 'VOIDED', row.product)
+    ]);
+    n++;
+  }
+  return n;
 }
 
 // ── شراء رصيد إضافي: يتحقق من Google Play بحساب الخدمة، أو عبر Apps Script إلى أن يُضاف ──
@@ -155,14 +263,28 @@ export async function regApp(env, user, req) {
 
 // ── ذكاء اصطناعي داخل التطبيقات المبنية (المعاينة): يُخصم من رصيد صاحب التطبيق ──
 export async function appAsk(env, cfg, user, req) {
-  const m = req.appId === 'preview' ? { owner: user.uid } : await appMeta(env, req.appId);
+  const preview = req.appId === 'preview';
+  const m = preview ? { owner: user.uid } : await appMeta(env, req.appId);
   if (!m || !m.owner) return E('no_app', 'التطبيق غير مفعّل على سحابة بانِي');
-  if (!(await hit(env, 'ai:' + req.appId + ':' + user.uid + ':' + hourKey(), cfg.APP_AI_PER_HOUR))) return E('rate', 'وصلت للحد المسموح من الأسئلة هذه الساعة');
-  if (!(await hit(env, 'aiapp:' + req.appId + ':' + hourKey(), cfg.APP_AI_PER_APP_HOUR))) return E('rate', 'التطبيق مزدحم، حاول بعد قليل');
+  // مستخدمو تطبيق منشور: لازم استضافته سارية (الاستضافة الجديدة موقوفة، والقديمة تعمل لحد مدتها)
+  if (!preview && m.owner !== user.uid && !(m.hostUntil > Date.now())) return E('no_app', 'التطبيق غير مفعّل على سحابة بانِي');
   const prompt = String(req.prompt || '').slice(0, 6000), system = String(req.system || '').slice(0, 3000);
   if (!prompt) return E('bad_request', 'السؤال فارغ');
   const s = m.owner === user.uid ? await loadState(env, cfg, user) : await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(m.owner).first();
   if (!s || s.blocked) return E('owner_credits', 'الخدمة غير متاحة حالياً');
+  // المعاينة، وصاحب التطبيق وهو بيستعمل تطبيقه: نفس حواجز طلبات البناء (مجهول، بريد غير مؤكد، سقف اليوم، ميزانية المجاني).
+  // كان أي حساب (حتى مجهول) ينشئ تطبيقاً باسمه ويسأل عبر مسار «المنشور» بلا حواجز، فيخلّص ميزانية المجاني اليومية على الكل
+  if (preview || m.owner === user.uid) { const g = await gate(env, cfg, user, s); if (g) return g; }
+  else {
+    const day = utcDay();
+    if (await counter(env, 'day:' + day) >= cfg.DAILY_CAP_USD) return E('busy', 'الخدمة مشغولة، حاول بعد قليل');
+    if (s.plan === 'free' && !boughtBonus(s) && (await counter(env, 'free:total') >= cfg.FREE_BUDGET_USD || await counter(env, 'freeday:' + day) >= cfg.FREE_DAILY_USD)) return E('busy', 'الخدمة مشغولة، حاول بعد قليل');
+  }
+  if (!(await hit(env, 'ai:' + req.appId + ':' + user.uid + ':' + hourKey(), cfg.APP_AI_PER_HOUR))) return E('rate', 'وصلت للحد المسموح من الأسئلة هذه الساعة');
+  // عدّاد التطبيق كله: للمعاينة لكل مستخدم براهو (كان عدّاد واحد مشترك بين كل مستخدمي بانِي، فزول واحد يقدر يقفله على الكل)
+  if (!(await hit(env, 'aiapp:' + req.appId + (preview ? ':' + user.uid : '') + ':' + hourKey(), cfg.APP_AI_PER_APP_HOUR))) return E('rate', 'التطبيق مزدحم، حاول بعد قليل');
+  // التطبيق المنشور: سقف يومي على رصيد صاحبه، عشان مستخدمين كتار (أو حسابات مجهولة) ما يصرفوا رصيده كله
+  if (!preview && !(await hit(env, 'aiown:' + m.owner + ':' + dayKey(), cfg.APP_AI_PER_OWNER_DAY))) return E('rate', 'التطبيق وصل حده اليومي، حاول غداً');
   s.plan = PLANS[s.plan] ? s.plan : 'free';
   if (planPoints(cfg, s) - (s.used || 0) + (s.bonus || 0) <= 0) return E('owner_credits', 'الخدمة غير متاحة حالياً، أبلغ صاحب التطبيق');
   if (!env.GEMINI_KEY) return E('server', 'الخادم غير مهيأ بعد');
@@ -183,10 +305,15 @@ export async function appAsk(env, cfg, user, req) {
   const u = data.usageMetadata || {}, p = PRICES[am] || PRICES[cfg.APP_AI_MODEL];
   const inT = u.promptTokenCount || 0, outT = (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0);
   const usd = (inT * p.in + outT * p.out) / 1e6, pts = usd / cfg.POINT_USD, allow = planPoints(cfg, s), iso = nowIso();
+  const up = env.DB.prepare('INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated');
   await env.DB.batch([
     env.DB.prepare(`UPDATE users SET used = used + min(?1, max(0, ?2 - used)), bonus = max(0, bonus - max(0, ?1 - max(0, ?2 - used))), app_ai = app_ai + 1 WHERE uid = ?3`).bind(pts, allow, m.owner),
-    env.DB.prepare('INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = value + excluded.value, updated = excluded.updated').bind('day:' + utcDay(), usd, iso),
-    env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, in_t, out_t, usd) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(iso, m.owner, am, 'appAsk', inT, outT, usd)
+    up.bind('day:' + utcDay(), usd, iso),
+    env.DB.prepare('INSERT INTO usage_log (at, uid, model, role, in_t, out_t, usd) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(iso, m.owner, am, 'appAsk', inT, outT, usd),
+    // صاحب مجاني ما اشترى نقاط: التكلفة من ميزانية المجاني زي طلبات البناء
+    ...(s.plan === 'free' && !s.bought ? [up.bind('free:total', usd, iso), up.bind('freeday:' + utcDay(), usd, iso)] : []),
+    // رصيد المجاني مشترك على الجوال: اللي اتصرف هنا يتحسب في رصيد الجوال زي طلبات البناء
+    ...(s.plan === 'free' && s.device && s.period ? [up.bind('fd:' + s.device + ':' + s.period, Math.min(pts, Math.max(0, allow - (s.used || 0))), iso)] : [])
   ]);
   return { ok: true, text, points: Math.round(pts) };
 }
@@ -201,6 +328,11 @@ async function gh(env, cfg, path, method = 'GET', body) {
   const t = await r.text(); let j = null; try { j = JSON.parse(t || 'null'); } catch (e) {}
   return { code: r.status, json: j };
 }
+// اسم تشغيل البناء في GitHub (المستودع عام): بصمة من المعرّف بدل المعرّف نفسه، عشان ما يقدر أحد يقرأ ملفات التطبيق من اسم التشغيل
+async function runTag(id) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('banee-run:' + id)));
+  return Array.from(h.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
+}
 async function ownsApk(env, user, id) {
   const d = await fsDoc(env, 'apk/' + id);
   return d && fsVal(d.fields && d.fields.owner) === user.uid;
@@ -208,28 +340,72 @@ async function ownsApk(env, user, id) {
 export async function apkBuild(env, cfg, user, req) {
   const id = String(req.id || '');
   if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
+  // البناء السحابي للحسابات المسجّلة والمؤكدة بس (حسابات مجهولة بلا حد كانت تقدر تشغّل بناءات كثيرة وتشبع GitHub على الكل)،
+  // وسقف عام في الساعة لكل المستخدمين
+  if (user.anon) return E('anon', MSG.anon);
+  if (user.unverified) return E('verify_email', MSG.verifyEmail);
   if (!(await ownsApk(env, user, id))) return E('bad_request', 'لم نجد ملفات التطبيق، أعد المحاولة');
-  if (!(await hit(env, 'apk:' + user.uid + ':' + dayKey(), cfg.APK_PER_DAY))) return E('apk_day', 'وصلت حد البناء السحابي اليوم (' + cfg.APK_PER_DAY + ')، جرّب غداً');
+  if (!(await hit(env, 'apkall:' + hourKey(), cfg.APK_ALL_PER_HOUR || 40))) return E('busy', 'البناء السحابي مزدحم الآن، حاول بعد قليل');
+  // المحاولة المرفوضة كمان بتزيد العدّاد في hit، فنرجّعها: وإلا البناء الفاشل اللي بيتردّ بعدين ما بيفتح محاولة فعلاً
+  if (!(await hit(env, 'apk:' + user.uid + ':' + dayKey(), cfg.APK_PER_DAY))) return (await apkRefund(env, user.uid, dayKey()), E('apk_day', 'وصلت حد البناء السحابي اليوم (' + cfg.APK_PER_DAY + ')، جرّب غداً'));
   const mode = req.mode === 'store' ? 'store' : 'apk', k = /^[0-9a-f]{64}$/.test(String(req.k || '')) ? String(req.k) : '';
   if (mode === 'store' && !k) return E('bad_request', 'طلب غير صالح');
-  const r = await gh(env, cfg, '/dispatches', 'POST', { event_type: 'apk', client_payload: { id, mode, k } });
-  if (r.code !== 204) { console.warn('dispatch', r.code, JSON.stringify(r.json)); return E('server', 'تعذّر بدء البناء، حاول بعد قليل'); }
+  // k لحزمة المتجر إلزامي، ولـ APK التجربة اختياري: مفتاح التطبيق الثابت فالنسخة الجديدة تتثبت فوق القديمة
+  const tag = await runTag(id);
+  const body = { event_type: 'apk', client_payload: k ? { id, mode, k, tag } : { id, mode, tag } };
+  let r = await gh(env, cfg, '/dispatches', 'POST', body);
+  if (r.code !== 204 && (r.code === 0 || r.code >= 500)) { await new Promise(x => setTimeout(x, 1500)); r = await gh(env, cfg, '/dispatches', 'POST', body); } // خطأ مؤقت من GitHub: محاولة تانية
+  if (r.code !== 204) {
+    console.warn('dispatch', r.code, JSON.stringify(r.json));
+    await apkRefund(env, user.uid, dayKey()); // البناء ما بدأ: المحاولة ما تتحسب من حد اليوم
+    return E('server', 'تعذّر بدء البناء، حاول بعد قليل');
+  }
   await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'APK', id).run();
   return { ok: true };
 }
+// ردّ محاولة من حد البناء اليومي (البناء فشل أو ما بدأ)
+async function apkRefund(env, uid, day) {
+  await env.DB.prepare("UPDATE counters SET value = value - 1 WHERE key = ? AND value > 0").bind('h:apk:' + uid + ':' + day).run();
+}
+const FAIL_WHY = { build: 'تعذّر بناء تطبيقك هذه المرة (خطأ أثناء التجميع).', publish: 'اكتمل البناء لكن تعذّر حفظ الملفات.', cancelled: 'أُلغي البناء قبل اكتماله.', lost: 'لم يكتمل البناء في الوقت المتوقع.' };
+async function apkFailed(env, user, id, why) {
+  why = FAIL_WHY[why] ? why : 'build';
+  // فشل البناء ما ياكل من حد اليوم (مرة وحدة لكل بناء). «ضاع» ما بيترد لأنه ممكن لسه في الطابور وبيكمل،
+  // وفشل التجميع (اللي المستخدم ممكن يسببه بملف ناقص) بيترد مرتين في اليوم بس عشان ما يتحول لبناء بلا حد
+  const row = await env.DB.prepare("SELECT at FROM usage_log WHERE model = 'APK' AND role = ? AND uid = ? ORDER BY at DESC LIMIT 1").bind(id, user.uid).first();
+  let back = false;
+  if (row && why !== 'lost' && (await hit(env, 'apkref:' + id, 1))) {
+    const day = String(row.at).slice(0, 10).replace(/-/g, '');
+    if (why !== 'build' || (await hit(env, 'apkrefd:' + user.uid + ':' + day, 2))) { await apkRefund(env, user.uid, day); back = true; }
+  }
+  const tail = back ? ' لم تُحتسب هذه المحاولة من حدك اليومي.' : why === 'lost' ? ' إن اكتمل لاحقاً سيظهر هنا، فتحقّق قبل أن تعيد البناء.' : '';
+  return { ok: true, state: 'failed', why, message: FAIL_WHY[why] + tail };
+}
 export async function apkStatus(env, cfg, user, req) {
   const id = String(req.id || ''); if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');
-  // R2 الخاص أولاً: روابط موقّعة لصاحب البناء بس
+  // الملكية أولاً في كل المسارات (حتى «يبني» و«فشل» ما تتكشف لغير صاحب البناء)
+  if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح');
+  // R2 الخاص أولاً: روابط موقّعة لصاحب البناء بس، وملف الحالة اللي بيكتبه سير البناء
+  const st = await r2Status(env, id);
+  if (st && st.state === 'failed') return apkFailed(env, user, id, st.why);
   const r2 = await r2Files(env, id);
-  if (r2) { if (!(await ownsApk(env, user, id))) return E('bad_request', 'غير مسموح'); return { ok: true, state: 'ready', url: r2['app.apk'] || r2['app.aab'], files: r2 }; }
+  if (r2) return { ok: true, state: 'ready', url: r2['app.apk'] || r2['app.aab'], files: r2, warn: (st && Array.isArray(st.warn) ? st.warn : []).filter(w => /^[a-z_]{1,20}$/.test(w)) };
   const rel = await gh(env, cfg, '/releases/tags/apk-' + id);
-  if (rel.code === 200 && rel.json && rel.json.assets && rel.json.assets.length) {
-    const files = {}; rel.json.assets.forEach(a => { files[a.name] = a.browser_download_url; });
-    return { ok: true, state: 'ready', url: files['app.apk'] || rel.json.assets[0].browser_download_url, files };
+  // جاهز لما ملف APK يكمل رفعه (بيترفع آخر حاجة بعد ملف التوقيع وAAB)، ولصاحب البناء بس
+  const done = rel.code === 200 && rel.json && (rel.json.assets || []).some(a => a.name === 'app.apk' && (!a.state || a.state === 'uploaded'));
+  if (done) {
+    const files = {}; rel.json.assets.forEach(a => { if (!a.state || a.state === 'uploaded') files[a.name] = a.browser_download_url; });
+    return { ok: true, state: 'ready', url: files['app.apk'], files };
   }
   const runs = await gh(env, cfg, '/actions/runs?event=repository_dispatch&per_page=30');
-  const run = ((runs.json && runs.json.workflow_runs) || []).filter(x => x.display_title === 'apk ' + id)[0];
-  if (run && run.status === 'completed' && run.conclusion !== 'success') return { ok: true, state: 'failed' };
+  const tag = await runTag(id);
+  const run = ((runs.json && runs.json.workflow_runs) || []).filter(x => x.display_title === 'apk ' + tag || x.display_title === 'apk ' + id)[0];
+  if (run && run.status === 'completed' && run.conclusion !== 'success') return apkFailed(env, user, id, run.conclusion === 'cancelled' ? 'cancelled' : 'build');
+  if (!run) {
+    // التشغيل طلع من القائمة (أو ما بدأ) ومر وقت طويل: نعلن الفشل بدل «في الطابور» للأبد
+    const row = await env.DB.prepare("SELECT at FROM usage_log WHERE model = 'APK' AND role = ? AND uid = ? ORDER BY at DESC LIMIT 1").bind(id, user.uid).first();
+    if (row && Date.now() - Date.parse(row.at) > 45 * 60000) return apkFailed(env, user, id, 'lost');
+  }
   return { ok: true, state: run ? 'building' : 'queued' };
 }
 export async function apkKeybox(env, cfg, user, req) {
@@ -297,18 +473,23 @@ export async function playPublish(env, cfg, user, req, link) {
   };
   const ed = await playApi(env, tok, 'POST', pkg + '/edits', {});
   if (ed.code !== 200 || !ed.json.id) return E('play', why(ed));
+  // فشل بعد فتح التعديل: نحذفه، وإلا يفضل تعديل مفتوح في Play Console يعطّل الرفع الجاي
+  const fail = async (r) => { await playApi(env, tok, 'DELETE', pkg + '/edits/' + ed.json.id); return E('play', why(r)); };
   const bytes = aabBytes;
   const up = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + '/bundles?uploadType=media', bytes, bytes);
-  if (up.code !== 200 || !up.json.versionCode) return E('play', why(up));
+  if (up.code !== 200 || !up.json.versionCode) return fail(up);
   const rel1 = (status) => ({ track, releases: [{ versionCodes: [String(up.json.versionCode)], status, ...(status === 'completed' ? { releaseNotes: [{ language: 'ar', text: String(req.notes || 'تحسينات وإصلاحات').slice(0, 480) }] } : {}) }] });
   let tr = await playApi(env, tok, 'PUT', pkg + '/edits/' + ed.json.id + '/tracks/' + track, rel1('completed'));
   let draft = false;
   if (tr.code !== 200 && /draft/i.test((tr.json.error && tr.json.error.message) || '')) { draft = true; tr = await playApi(env, tok, 'PUT', pkg + '/edits/' + ed.json.id + '/tracks/' + track, rel1('draft')); }
-  if (tr.code !== 200) return E('play', why(tr));
-  const cm = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + ':commit', {});
-  if (cm.code !== 200) return E('play', why(cm));
+  if (tr.code !== 200) return fail(tr);
+  let cm = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + ':commit', {});
+  // تطبيق عليه «النشر المُدار» أو تحديث مرفوض: Google ترفض الإرسال التلقائي للمراجعة. نحفظ التغيير، وصاحب التطبيق يضغط «إرسال للمراجعة» بنفسه
+  let review = false;
+  if (cm.code !== 200 && /changesNotSentForReview|sent for review/i.test((cm.json && cm.json.error && cm.json.error.message) || '')) { review = true; cm = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + ':commit?changesNotSentForReview=true', {}); }
+  if (cm.code !== 200) return fail(cm);
   await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'PLAY', pkg + ' v' + up.json.versionCode + ' ' + track).run();
-  return { ok: true, versionCode: up.json.versionCode, track, draft };
+  return { ok: true, versionCode: up.json.versionCode, track, draft, review };
 }
 
 // ── إشعارات من صاحب التطبيق لكل مستخدميه (FCM بحساب خدمة الخادم) ──
@@ -360,6 +541,13 @@ export async function fcmApp(env, user, req) {
   if (!m || m.owner !== user.uid) return E('not_owner', 'فعّل قاعدة البيانات أولاً');
   const saved = await env.DB.prepare('SELECT owner, config FROM fcm_apps WHERE pkg = ?').bind(pkg).first();
   if (saved) return saved.owner !== user.uid ? E('taken', 'هذا المعرّف مستخدم لتطبيق آخر') : { ok: true, config: saved.config };
+  // تسجيل تطبيق جديد في مشروع Firebase المشترك: للحسابات المسجّلة والمؤكدة، ولتطبيق استضافته سارية (الاستضافة الجديدة موقوفة)،
+  // وبحد يومي لكل حساب وحد عام: كانت حسابات كثيرة تقدر تحجز أسماء حزم غيرها أو تملأ حد التطبيقات في المشروع
+  if (user.anon) return E('anon', MSG.anon);
+  if (user.unverified) return E('verify_email', MSG.verifyEmail);
+  if (!(m.hostUntil > Date.now())) return E('not_owner', 'الإشعارات متاحة للتطبيقات المستضافة على سحابة بانِي فقط');
+  if (!(await hit(env, 'fcmall:' + dayKey(), 30))) return E('rate', 'تسجيل التطبيقات مزدحم اليوم، حاول غداً');
+  if (!(await hit(env, 'fcm:' + user.uid + ':' + dayKey(), 3))) return E('rate', 'وصلت لحد تسجيل التطبيقات اليوم، حاول غداً');
   const tok = await googleToken(env, serverSA(env), SCOPE.firebase);
   if (!tok) return E('fb_api', 'إعداد الإشعارات غير مكتمل في الخادم');
   const H = { Authorization: 'Bearer ' + tok, 'content-type': 'application/json' }, base = env.FB_MGMT_BASE + '/v1beta1/projects/' + env.PROJECT_ID;

@@ -11,13 +11,19 @@ export function startMock(port) {
       if (req.url.startsWith('/v1/accounts:lookup')) {
         const t = (JSON.parse(body || '{}').idToken || '');
         const m = /^tok-([a-z0-9]+)-/.exec(t);
-        return m ? send(200, { users: [/^anon/.test(m[1]) ? { localId: m[1] } : { localId: m[1], email: m[1] + '@test.dev' }] }) : send(400, { error: { message: 'INVALID_ID_TOKEN' } });
+        return m ? send(200, { users: [/^anon/.test(m[1]) ? { localId: m[1] } : /^unv/.test(m[1]) ? { localId: m[1], email: m[1] + '@test.dev', emailVerified: false, providerUserInfo: [{ providerId: 'password' }] } : { localId: m[1], email: m[1] + '@test.dev' }] }) : send(400, { error: { message: 'INVALID_ID_TOKEN' } });
       }
       if (req.url.startsWith('/token')) return send(200, { access_token: 'sa-test-token', expires_in: 3600 });
+      if (req.url.startsWith('/ssvkeys')) return send(200, { keys: state.ssvKeys || [] });
       // Google Play: الاشتراكات حسب الرمز (state.subs[token] = كائن subscriptionsv2)
+      // حزم النقاط: state.products[token] = 1 يعني مدفوعة، وstate.voided قائمة المستردّة
+      const pp = /\/purchases\/products\/[\w.]+\/tokens\/([^/?]+)/.exec(req.url);
+      if (req.url.startsWith('/androidpublisher/') && pp) return state.products && state.products[decodeURIComponent(pp[1])] ? send(200, { purchaseState: 0, purchaseTimeMillis: String(Date.now()) }) : send(404, {});
+      if (req.url.startsWith('/androidpublisher/') && /\/purchases\/voidedpurchases/.test(req.url)) return send(200, { voidedPurchases: state.voided || [] });
       const ps = /\/purchases\/subscriptionsv2\/tokens\/([^/?]+)/.exec(req.url);
       if (req.url.startsWith('/androidpublisher/') && ps) {
         state.playCalls++;
+        if (state.playDown) return send(503, { error: { message: 'backend error' } });
         const sub = state.subs[decodeURIComponent(ps[1])];
         return sub ? send(200, sub) : send(404, { error: { message: 'not found' } });
       }
@@ -37,11 +43,18 @@ export function startMock(port) {
       const fsm = /\/documents\/(apk|apps)\/([\w-]+)/.exec(req.url);
       if (req.url.startsWith('/v1/projects/') && fsm) {
         state.fs.push(req.url);
-        return fsm[2].startsWith('x') ? send(404, {}) : send(200, { fields: { owner: { stringValue: 'alice' }, name: { stringValue: 'تطبيق' } } });
+        // own-<uid>-...: تطبيق صاحبه <uid>، ولو فيه host استضافته سارية
+        const ow = /^own-([a-z0-9]+)-/.exec(fsm[2]);
+        if (ow) return send(200, { fields: { owner: { stringValue: ow[1] }, name: { stringValue: 'تطبيق' }, hostUntil: { integerValue: String(/host/.test(fsm[2]) ? Date.now() + 864e5 : 0) } } });
+        return fsm[2].startsWith('x') ? send(404, {}) : send(200, { fields: { owner: { stringValue: fsm[2].startsWith('bgbg') ? 'dispfail' : 'alice' }, name: { stringValue: 'تطبيق' } } });
       }
-      if (req.url.startsWith('/repos/skfk86/banee/dispatches')) { state.gh.push(JSON.parse(body)); res.writeHead(204); return res.end(); }
-      if (req.url.startsWith('/repos/skfk86/banee/releases/tags/')) return send(404, { message: 'Not Found' });
-      if (req.url.startsWith('/repos/skfk86/banee/actions/runs')) return send(200, { workflow_runs: [{ display_title: 'apk aaaaaaaaaaaaaaaaaaab', status: 'in_progress' }] });
+      if (req.url.startsWith('/repos/skfk86/banee/dispatches')) { if (state.ghFail) { state.ghFail--; return send(502, { message: 'bad gateway' }); } state.gh.push(JSON.parse(body)); res.writeHead(204); return res.end(); }
+      if (req.url.startsWith('/repos/skfk86/banee/releases/tags/')) {
+        const rid = req.url.split('/releases/tags/apk-')[1];
+        const assets = state.releases && state.releases[rid];
+        return assets ? send(200, { assets: assets.map(n => ({ name: n, state: 'uploaded', browser_download_url: 'https://dl.test/' + rid + '/' + n })) }) : send(404, { message: 'Not Found' });
+      }
+      if (req.url.startsWith('/repos/skfk86/banee/actions/runs')) return send(200, { workflow_runs: [{ display_title: 'apk aaaaaaaaaaaaaaaaaaab', status: 'in_progress' }].concat(state.runs || []) });
       // مزوّد متوافق مع OpenAI (Groq في الاختبار)
       if (req.url === '/oai/models') return send(200, { data: [{ id: 'llama-3.1-8b' }, { id: 'openai/gpt-oss-120b' }, { id: 'qwen/qwen3.8-27b' }] });
       if (req.url === '/oai/chat/completions') {

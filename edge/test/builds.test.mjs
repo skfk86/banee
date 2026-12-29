@@ -1,7 +1,7 @@
 // ملفات البناء في R2 الخاص بروابط موقّعة
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { r2On, r2Files, r2Bytes, serveDownload, signedUrl } from '../src/builds.js';
+import { r2On, r2Files, r2Bytes, serveDownload, signedUrl, r2Status } from '../src/builds.js';
 
 const ID = 'aaaaaaaaaaaaaaaaaaaa';
 function bucket(files) {
@@ -34,4 +34,13 @@ test('download: valid link works, tampered or expired link is refused', async ()
   const old = new URL(await signedUrl(env, ID, 'app.apk', -10));
   assert.equal((await serveDownload(env, old)).status, 410);
   assert.equal((await serveDownload(env, new URL('https://e.dev/dl/../secret'))).status, 404);
+});
+
+test('the build status file tells failed builds apart from ones still running', async () => {
+  const b = { head: async () => null, get: async k => (k === 'apk-' + ID + '/status.json' ? { text: async () => '{"state":"failed","why":"build","warn":[]}' } : k === 'apk-bbbbbbbbbbbbbbbbbbbb/status.json' ? { text: async () => 'not json' } : null) };
+  const e = { BUILDS: b, DL_SIGN_KEY: 'k1' };
+  assert.deepEqual(await r2Status(e, ID), { state: 'failed', why: 'build', warn: [] });
+  assert.equal(await r2Status(e, 'bbbbbbbbbbbbbbbbbbbb'), null, 'a broken file is ignored');
+  assert.equal(await r2Status(e, 'cccccccccccccccccccc'), null, 'no file yet: still running');
+  assert.equal(await r2Status({}, ID), null);
 });

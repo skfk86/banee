@@ -131,12 +131,13 @@ test('app key requests are refused like Code.gs', async () => {
   assert.equal(r.error.code, 'own_server');
 });
 
-test('deleteAccount removes the user row', async () => {
+test('deleteAccount wipes the email but keeps usage and blocks (no free refill by deleting)', async () => {
+  d1("UPDATE users SET used = 42, blocked = 1, block_reason = 'manual', ad_n = 5 WHERE uid = 'dave'");
   const r = await post({ op: 'deleteAccount', idToken: tok('dave') });
   assert.equal(r.ok, true);
-  const raw = d1("SELECT COUNT(*) AS n FROM users WHERE uid = 'dave'");
-  const out = JSON.parse(raw.slice(raw.indexOf('[')));
-  assert.equal(out[0].results[0].n, 0);
+  const raw = d1("SELECT email, used, blocked, ad_n FROM users WHERE uid = 'dave'");
+  const row = JSON.parse(raw.slice(raw.indexOf('[')))[0].results[0];
+  assert.equal(row.email, ''); assert.equal(row.used, 42); assert.equal(row.blocked, 1); assert.equal(row.ad_n, 5);
 });
 
 test('legacy: existing free user keeps used, bonus and number from Apps Script', async () => {
@@ -293,4 +294,26 @@ test('anonymous account gets no free points (stops farming free AI with many ano
   assert.equal(r.ok, false); assert.equal(r.error.code, 'anon');
   const named = await post({ op: 'balance', idToken: tok('henry') });
   assert.equal(named.ok, true); assert.ok(named.credits.remaining > 0, 'a signed-in account still gets its free points');
+});
+
+test('email+password account that did not verify its email gets no free points', async () => {
+  const b = await post({ op: 'balance', idToken: tok('unv1') });
+  assert.equal(b.credits.needVerify, true);
+  const r = await post(askBody('unv1'));
+  assert.equal(r.ok, false); assert.equal(r.error.code, 'verify_email');
+});
+
+test('free points are one pool per phone: a second account on the same phone shares it', async () => {
+  mock.state.mode = 'ok';
+  d1("DELETE FROM counters WHERE key LIKE 'dead:%' OR key LIKE 'pdead:%' OR key LIKE 'freeday:%' OR key LIKE 'free:%' OR key LIKE 'day:%'");
+  const dev = 'phone-abc-12345';
+  const r = await post(askBody('deva', { device: dev }));
+  assert.equal(r.ok, true, JSON.stringify(r));
+  const used = r.credits.used;
+  assert.ok(used > 0);
+  const b = await post({ op: 'balance', idToken: tok('devb'), device: dev });
+  assert.equal(b.credits.remaining, 250 - used);
+  assert.equal(b.credits.shared, true);
+  const c = await post({ op: 'balance', idToken: tok('devc'), device: 'other-phone-999' });
+  assert.equal(c.credits.remaining, 250);
 });

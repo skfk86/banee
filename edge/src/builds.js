@@ -21,7 +21,15 @@ export async function r2Files(env, id) {
   if (!r2On(env)) return null;
   const out = {};
   for (const f of FILES) { const h = await env.BUILDS.head('apk-' + id + '/' + f); if (h) out[f] = await signedUrl(env, id, f); }
-  return out['app.apk'] || out['app.aab'] ? out : null;
+  // ملف APK بيترفع آخر حاجة (بعد ملف التوقيع وAAB): وجوده يعني البناء كمل كله
+  return out['app.apk'] ? out : null;
+}
+// ملف الحالة اللي بيكتبه سير البناء في آخره دايماً (نجح أو فشل): { state: 'ready'|'failed', why, warn: [] } أو null
+export async function r2Status(env, id) {
+  if (!r2On(env)) return null;
+  const o = await env.BUILDS.get('apk-' + id + '/status.json');
+  if (!o) return null;
+  try { const j = JSON.parse(await o.text()); return j && (j.state === 'ready' || j.state === 'failed') ? j : null; } catch (e) { return null; }
 }
 export async function r2Bytes(env, id, file) {
   if (!r2On(env)) return null;

@@ -6,6 +6,7 @@ on:
     types: [completed]
 permissions:
   contents: write
+  pull-requests: write
 concurrency: learn
 jobs:
   learn:
@@ -20,8 +21,17 @@ jobs:
           git fetch -q origin e2e-bench:refs/remotes/origin/e2e-bench || exit 0
           node tools/learn.js
       - name: حفظ ما تعلّمه
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name banee-learn && git config user.email e2e@banee.app
           git diff --quiet www/index.html && exit 0
+          # GitHub ما بيشغّل فحوص طلب الدمج اللي بيفتحه هذا السير، فنفحص هنا قبل الدفع: صحة الكود واختبارات النواة
+          npm install --prefix tests/core --no-audit --no-fund >/dev/null 2>&1 && npm install --prefix edge --no-audit --no-fund >/dev/null 2>&1 || true
+          node --test tests/core/*.test.mjs || { echo "::error::الاختبارات فشلت بعد التعلّم، ما فتحنا طلب دمج"; exit 1; }
+          # طلب دمج بدل الدفع المباشر لـ main: الدفع لـ main كان بيبدأ بناء نسخة ما اتختبرت. الدمج بكلمة صاحب المشروع
+          B="learn/auto-${{ github.run_id }}"
+          git checkout -q -b "$B"
           git commit -qam "تعلّم من القياس: تحديث الأمثلة والدروس"
-          git pull -q --rebase origin main && git push -q origin HEAD:main
+          git push -q origin "$B"
+          gh api repos/${{ github.repository }}/pulls -f title="تعلّم من القياس: أمثلة ودروس جديدة" -f head="$B" -f base=main -f body="تحديث تلقائي من سير «تعلّم بانِي». راجعه قبل الدمج: الدمج يبدأ بناء نسخة جديدة." >/dev/null

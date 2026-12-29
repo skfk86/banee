@@ -62,8 +62,8 @@ function login() {
 }
 async function loadApps(u) {
   const s = await getDocs(query(collection(db, 'apps'), where('owner', '==', u.uid)));
-  APPS = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.prod).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  if (!APPS.length) { M.innerHTML = `<div class="card"><h2>لا توجد تطبيقات منشورة بعد</h2><p class="muted">في بانِي: افتح تطبيقك ← أندرويد ← فعّل «قاعدة بيانات جاهزة على سحابة بانِي» ثم ابنِ APK أو حزمة المتجر. سيظهر هنا تلقائياً.</p></div>`; return; }
+  APPS = s.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => a.prod && (a.hostUntil || 0) > Date.now()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  if (!APPS.length) { M.innerHTML = `<div class="card"><h2>لا توجد تطبيقات مستضافة على سحابة بانِي</h2><p class="muted">توقفت سحابة بانِي عن استضافة التطبيقات المنشورة. التطبيقات الجديدة تحفظ بياناتها على جهاز كل مستخدم، أو في مشروع Firebase خاص بك تربطه من بانِي ← أندرويد ← «اربط مشروع Firebase».</p></div>`; return; }
   CUR = CUR && APPS.find(a => a.id === CUR.id) || APPS[0]; render();
 }
 async function render() {
@@ -71,7 +71,7 @@ async function render() {
   const days = a.hostUntil ? Math.max(0, Math.round((a.hostUntil - Date.now()) / 864e5)) : 0;
   M.innerHTML = `<div class="apps">${APPS.map(x => `<button data-app="${esc(x.id)}" class="${x.id === a.id ? 'on' : ''}">${esc(x.name || x.id)}</button>`).join('')}</div>
     <div class="card"><div class="row"><h2 style="margin:0">${esc(a.name)}</h2><span class="pill ${days > 30 ? 'ok' : 'warn'}">الاستضافة: ${days} يوماً متبقية</span></div>
-      <p class="muted">تتجدد الاستضافة تلقائياً سنة كاملة كلما نشرت تحديثاً أو بنيت نسخة جديدة من بانِي.</p>
+      <p class="muted">توقفت سحابة بانِي عن استضافة التطبيقات المنشورة، فلا تتجدد هذه المدة. اربط مشروع Firebase خاصاً بك من بانِي ← أندرويد قبل انتهائها لتبقى حسابات مستخدميك وبياناتهم تعمل.</p>
       <div class="grid" id="stats">${cols.map(c => `<div class="stat" data-col="${esc(c)}"><b>…</b><span>${esc(c)}</span></div>`).join('')}</div></div>
     <div class="card" id="pending" hidden></div>
     <div class="card" id="data"><p class="muted">اختر مجموعة بالأعلى لعرض بياناتها.</p></div>

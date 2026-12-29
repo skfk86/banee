@@ -1,0 +1,32 @@
+name: فحوصات صحة الكود
+# على كل دفع يمس الكود: صحة index.html (صياغة، دوال مكررة، أزرار بتنادي دوال مش موجودة)، وهل نسخة محرك البناء في الخادم متأخرة عن التطبيق
+on:
+  push:
+    paths: ['www/index.html', 'edge/src/core/**', 'edge/tools/extract-core.mjs', 'tests/core/code-health.test.mjs', '.github/workflows/checks.yml']
+  pull_request:
+    paths: ['www/index.html', 'edge/src/core/**']
+permissions:
+  contents: read
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: صحة index.html
+        run: node --test tests/core/code-health.test.mjs
+      # تنبيه فقط (ما بيوقف): تحديث نسخة الخادم بينشر الخادم، فبيحتاج كلمة صاحب المشروع
+      - name: هل محرك البناء في الخادم متأخر؟
+        run: |
+          npm install --prefix edge --no-audit --no-fund >/dev/null
+          cp edge/src/core/engine.gen.js /tmp/engine.before.js
+          node edge/tools/extract-core.mjs >/dev/null
+          if ! diff -q /tmp/engine.before.js edge/src/core/engine.gen.js >/dev/null; then
+            N=$(diff /tmp/engine.before.js edge/src/core/engine.gen.js | grep -c '^[<>]' || true)
+            echo "::warning::نسخة محرك البناء في الخادم (edge/src/core/engine.gen.js) متأخرة عن www/index.html: $N سطر مختلف. التحديث: node edge/tools/extract-core.mjs ثم الدمج (ينشر الخادم)."
+            echo "### محرك الخادم متأخر: $N سطر مختلف" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### محرك الخادم مطابق" >> "$GITHUB_STEP_SUMMARY"
+          fi

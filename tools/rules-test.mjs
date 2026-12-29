@@ -1,7 +1,7 @@
 // اختبار قواعد Firestore على المحاكي: npm i -D firebase-tools @firebase/rules-unit-testing firebase ثم
 // npx firebase emulators:exec --project demo-banee --only firestore "node tools/rules-test.mjs"  (المنفذ 8787 في firebase.json للمحاكي)
 import {initializeTestEnvironment,assertFails,assertSucceeds} from '@firebase/rules-unit-testing';
-import {doc,setDoc,getDoc,updateDoc,deleteDoc} from 'firebase/firestore';
+import {doc,setDoc,getDoc,getDocs,collection,updateDoc,deleteDoc} from 'firebase/firestore';
 import fs from 'fs';
 const env=await initializeTestEnvironment({projectId:'demo-banee',firestore:{rules:fs.readFileSync('firestore.rules','utf8'),host:'127.0.0.1',port:8787}});
 const now=Date.now();
@@ -15,6 +15,8 @@ await env.withSecurityRulesDisabled(async c=>{const d=c.firestore();
  await setDoc(doc(d,'apps/OLD/bookings/b'),{userId:'cus',status:'new'});
  await setDoc(doc(d,'users/cus'),{plan:'free'});
  await setDoc(doc(d,'live/L'),{owner:'own',v:5});
+ await setDoc(doc(d,'apk/aaaaaaaaaaaaaaaaaaaa'),{owner:'own',parts:1});
+ await setDoc(doc(d,'apps/H'),{owner:'own',modes:{orders:'private'},hostUntil:now+100*864e5,prod:true});
 });
 const db=u=>(u?env.authenticatedContext(u):env.unauthenticatedContext()).firestore();
 const T=[];const ok=(n,p)=>T.push(assertSucceeds(p).then(()=>console.log('✓ مسموح:',n),e=>{console.log('✗ خطأ (كان يجب أن يُسمح):',n,e.code);process.exitCode=1}));
@@ -38,9 +40,18 @@ ok('مجموعة بلا حالات: إنشاء عادي',setDoc(doc(db('cus'),'a
 no('تطبيق تجريبي متوقف ٤٠ يوماً: قراءة',getDoc(doc(db('cus'),'apps/OLD/bookings/b')));
 no('غير المالك يغيّر مالك التطبيق',updateDoc(doc(db('cus'),'apps/A'),{owner:'cus'}));
 no('استضافة أكثر من ٤٠٠ يوم',updateDoc(doc(db('own'),'apps/A'),{hostUntil:now+500*864e5}));
+no('استضافة جديدة لتطبيق منشور',setDoc(doc(db('own'),'apps/NEWH'),{owner:'own',modes:{},hostUntil:now+365*864e5,prod:true}));
+ok('سحابة تجربة جديدة بلا استضافة',setDoc(doc(db('own'),'apps/NEWP'),{owner:'own',modes:{},updatedAt:now}));
+no('تمديد استضافة قديمة',updateDoc(doc(db('own'),'apps/H'),{hostUntil:now+300*864e5}));
+ok('تحديث تطبيق مستضاف قديم بدون تمديد',setDoc(doc(db('own'),'apps/H'),{name:'x',modes:{orders:'private'}},{merge:true}));
 no('مستخدم يرقّي خطته بنفسه',updateDoc(doc(db('cus'),'users/cus'),{plan:'business'}));
 no('قراءة حساب مستخدم آخر',getDoc(doc(db('other'),'users/cus')));
 no('غير المالك ينشر تحديثاً حياً',updateDoc(doc(db('cus'),'live/L'),{v:9}));
 no('المالك يُنقص رقم النسخة الحية',updateDoc(doc(db('own'),'live/L'),{v:1}));
 no('مجموعة غير معروفة في الجذر',setDoc(doc(db('cus'),'secret/x'),{a:1}));
+ok('سير البناء يقرأ ملف بناء بمعرّفه',getDoc(doc(db(),'apk/aaaaaaaaaaaaaaaaaaaa')));
+no('أي زول يعرض قائمة ملفات بناء الناس',getDocs(collection(db('cus'),'apk')));
+no('تاريخ تحديث في المستقبل يخلّي التطبيق حي للأبد',setDoc(doc(db('own'),'apps/FUT'),{owner:'own',modes:{},updatedAt:now+400*864e5}));
+no('تحديث بتاريخ في المستقبل',updateDoc(doc(db('own'),'apps/A'),{updatedAt:now+400*864e5}));
+ok('تحديث عادي بالوقت الحالي',updateDoc(doc(db('own'),'apps/A'),{updatedAt:now}));
 await Promise.all(T);await env.cleanup();

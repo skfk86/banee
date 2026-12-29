@@ -1,0 +1,47 @@
+name: الاختبارات الشاملة
+# سير واحد لكل اختبارات المتصفح اللي ما تحتاج مفتاح (كان ٨ من ١٣ اختبار ما مربوط بأي سير، فالإصلاحات ممكن ترجع تتكسر بلا ما نحس)
+on:
+  push:
+    branches: [main, 'claude/**']
+    paths: ['www/index.html', 'e2e/**', '.github/workflows/e2e-all.yml']
+  pull_request:
+    paths: ['www/index.html', 'e2e/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm i --no-save playwright@1.48.2 && npx playwright install --with-deps chromium
+      - run: sed "s#^var PROXY_URL = '[^']*';#var PROXY_URL = '';#" www/index.html > www/sim.html
+      - name: تشغيل الاختبارات
+        run: |
+          set +e
+          mkdir -p e2e-logs
+          for t in agent-busy arab-region data-verify design-fix download-fix no-hosting weather-fix engine-logos b2-data b3-agent b4-apps b5-build b6-ux r2a-regress r2b-ads r2c-genq r2d-data r2e-built r2f-agent r2h-ui r2g-build; do
+            [ -f "e2e/$t.js" ] || continue
+            echo "▶ $t"
+            timeout 420 node "e2e/$t.js" > "e2e-logs/$t.log" 2>&1; echo "exit=$?" >> "e2e-logs/$t.log"
+          done
+      - name: النتيجة
+        if: always()
+        run: |
+          set +e
+          bad=0
+          echo "| الاختبار | النتيجة |" >> "$GITHUB_STEP_SUMMARY"; echo "|---|---|" >> "$GITHUB_STEP_SUMMARY"
+          for f in e2e-logs/*.log; do
+            t=$(basename "$f" .log); p=$(grep -c '^PASS' "$f" || true); x=$(grep -cE '^FAIL|^CRASH|^not ok' "$f" || true); e=$(grep -o 'exit=[0-9]*' "$f" | tail -1 | cut -d= -f2)
+            if [ "$x" != "0" ] || [ "$e" != "0" ] || [ "$p" = "0" ]; then bad=1; echo "| $t | ✗ $p نجح، $x فشل (exit $e) |" >> "$GITHUB_STEP_SUMMARY"; echo "── $t"; grep -E '^FAIL|^CRASH|^audit:|Error' "$f" | head -8; else echo "| $t | ✓ $p |" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+          exit $bad
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-logs
+          path: e2e-logs
+          retention-days: 7

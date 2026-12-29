@@ -2,7 +2,9 @@
 // فالبناء بيكمل لو التطبيق اتقفل. كل جولة = خطوة Workflow محفوظة: تشغّل المحرك من آخر نقطة حفظ لحدي عدد معيّن من طلبات الذكاء ثم تحفظ.
 // التشغيل الحي للشاشات والتصوير محتاجين متصفح: الخادم بيوقف عندهم (status = runtime) والتلفون بيكمّلهم في دقايق لما يتفتح.
 import { WorkflowEntrypoint } from 'cloudflare:workers';
-import { ask as serverAsk } from './ask.js';
+import { ask as serverAsk, gate } from './ask.js';
+import { loadState } from './credits.js';
+import { hit } from './ops.js';
 import { runRound, MAX_ROUNDS, MAX_APP_CHARS } from './core-runner.js';
 import { loadConfig } from './config.js';
 import { nowIso } from './util.js';
@@ -20,8 +22,9 @@ export async function saveBuild(env, id, app, state, extra = {}) {
 
 export class BuildJob extends WorkflowEntrypoint {
   async run(event, step) {
-    const { id, uid } = event.payload;
-    const user = { uid, idToken: '', refresh: false, planToken: '', planClaim: '' };
+    const { id, uid, who } = event.payload;
+    // نفس صفات صاحب الطلب (مجهول؟ بريده مؤكد؟ جواله، ورمز اشتراكه) عشان حواجز المجاني والاشتراك تنطبق على البناء في السحابة كمان
+    const user = { uid, idToken: '', refresh: false, planToken: '', planClaim: '', ...(who || {}) };
     for (let round = 1; round <= MAX_ROUNDS; round++) {
       const r = await step.do('round ' + round, { retries: { limit: 3, delay: '20 seconds', backoff: 'exponential' }, timeout: '15 minutes' }, async () => {
         const row = await loadBuild(this.env, id);
@@ -51,15 +54,22 @@ export async function opCloudBuild(env, cfg, user, req) {
   const appId = String(app.id).slice(0, 40), id = user.uid + ':' + appId;
   const raw = JSON.stringify(app);
   if (raw.length > MAX_APP_CHARS) return { ok: false, error: { code: 'too_big', message: 'التطبيق كبير على البناء في السحابة' } };
+  const s = await loadState(env, cfg, user);
+  const g = await gate(env, cfg, user, s);
+  if (g) return g;
   const old = await loadBuild(env, id);
   if (old && ['queued', 'building'].includes(old.status) && old.instance) {
-    try { const inst = await env.BUILD.get(old.instance); const st = await inst.status(); if (['queued', 'running', 'waiting'].includes(st.status)) return { ok: true, id, status: old.status, running: true }; } catch (e) {}
+    // لو ما قدرنا نعرف حالة البناء الشغال نعتبره شغال، عشان ما يبدأ بناء تاني يصرف مرتين
+    try { const inst = await env.BUILD.get(old.instance); const st = await inst.status(); if (['queued', 'running', 'waiting'].includes(st.status)) return { ok: true, id, status: old.status, running: true }; }
+    catch (e) { return { ok: true, id, status: old.status, running: true }; }
   }
+  if (!(await hit(env, 'cb:' + user.uid + ':' + new Date().toISOString().slice(0, 10), cfg.CLOUD_BUILDS_PER_DAY))) return { ok: false, error: { code: 'rate', message: 'وصلت لحد البناء في السحابة اليوم، كمّل من الجوال أو حاول غداً' } };
   const t = nowIso();
   app.status = 'building'; app.error = '';
   await env.DB.prepare('INSERT INTO cloud_builds (id, uid, app_id, status, app, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status = excluded.status, app = excluded.app, error = \'\', updated = excluded.updated')
     .bind(id, user.uid, appId, 'queued', JSON.stringify(app), t, t).run();
-  const inst = await env.BUILD.create({ params: { id, uid: user.uid } });
+  const who = { anon: !!user.anon, unverified: !!user.unverified, device: user.device || '', planToken: user.planToken || '', planClaim: user.planClaim || '', email: user.email || '' };
+  const inst = await env.BUILD.create({ params: { id, uid: user.uid, who } });
   await env.DB.prepare('UPDATE cloud_builds SET instance = ? WHERE id = ?').bind(inst.id, id).run();
   return { ok: true, id, status: 'queued' };
 }

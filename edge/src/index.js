@@ -12,6 +12,7 @@ import { legacyCall } from './legacy.js';
 import { ask } from './ask.js';
 import { memGet, memPut } from './util.js';
 import { serveDownload } from './builds.js';
+import { devHash } from './referrals.js';
 import { providersStatus, providerList, configured } from './providers.js';
 import { paidState } from './paid.js';
 import { refInfo, refClaim, refSettle } from './referrals.js';
@@ -41,17 +42,23 @@ export default {
     await env.DB.batch([
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'h:%' AND updated < ?").bind(d3),
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'dead:%' AND updated < ?").bind(d3),
+      env.DB.prepare("DELETE FROM counters WHERE key LIKE 'fd:%' AND updated < ?").bind(d3),
+      env.DB.prepare("DELETE FROM counters WHERE key LIKE 'adn:%' AND updated < ?").bind(d3),
+      env.DB.prepare("DELETE FROM counters WHERE key LIKE 'lock:%' AND updated < ?").bind(d3),
       env.DB.prepare("DELETE FROM counters WHERE key LIKE 'pdead:%' AND value < ?").bind(Date.now()),
       env.DB.prepare('DELETE FROM client_errors WHERE at < ?').bind(d90),
       env.DB.prepare('DELETE FROM usage_log WHERE at < ?').bind(d90)
     ]);
     // الدعوات اللي عدّت مدة التأكيد: نسأل Google Play مرة أخرى ثم نمنح النقاط
     if (serverSA(env)) await refSettle(env, await loadConfig(env));
+    if (serverSA(env)) await O.voidedSweep(env).catch(e => console.warn('voided', e && e.message));
   },
   async fetch(request, env) {
     const t0 = Date.now(), url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     if (request.method === 'GET') {
+      // نداء AdMob للتحقق من مكافأة الإعلان (رابط يتضبط في وحدة الإعلان بمكافأة في لوحة AdMob)
+      if (url.pathname === '/admob-ssv') return new Response(null, { status: await O.ssvCallback(env, await loadConfig(env), url).catch(() => 500) });
       if (url.pathname === '/' || url.pathname === '/health') {
         const out = { ok: true, service: 'banee-edge', time: new Date().toISOString(), gemini: env.GEMINI_KEY ? 'set' : 'missing' };
         // ?check=1 يتأكد إن مفتاح Gemini صالح بطلب معلومات موديل (مجاني، بلا توكنز)، والنتيجة محفوظة 10 دقائق
@@ -131,10 +138,14 @@ export default {
       user.planClaim = typeof req.planClaim === 'string' ? req.planClaim.slice(0, 40) : '';
       user.refresh = !!req.refresh;
       user.idToken = req.idToken;
+      // بصمة الجوال (مُشفّرة): الرصيد المجاني واحد للجوال، مهما بدّل المستخدم بين حساباته عليه
+      user.device = await devHash(env, req.device);
+      if (!user.device) { const ip = String(request.headers.get('cf-connecting-ip') || '').replace(/[^\w]/g, '-'); user.ipDev = ip ? await devHash(env, 'ip-' + ip.padEnd(8, '-')) : ''; }
       if (req.op === 'balance') return json({ ok: true, credits: creditsView(cfg, await loadState(env, cfg, user)) });
       if (req.op === 'ask') return json(await ask(env, cfg, user, req, raw.length, t0));
       if (req.op === 'topup') return json(await O.topup(env, cfg, user, req));
-      if (req.op === 'adReward') return json(await O.adReward(env, cfg, user));
+      if (req.op === 'adReward') return json(await O.adReward(env, cfg, user, req));
+      if (req.op === 'adNonce') return json(await O.adNonce(env, cfg, user));
       if (req.op === 'newApp') return json(await O.newApp(env, cfg, user, req));
       if (req.op === 'regApp') return json(await O.regApp(env, user, req));
       if (req.op === 'fetch') return json(await O.netFetch(env, cfg, user, req));
@@ -175,8 +186,9 @@ export default {
       if (req.op === 'deleteAccount') {
         await legacyCall(env, user, { op: 'deleteAccount' });
         await env.DB.batch([
-          env.DB.prepare('DELETE FROM users WHERE uid = ?').bind(user.uid),
-          env.DB.prepare('DELETE FROM token_owner WHERE uid = ?').bind(user.uid),
+          // سجل شاهد بدل الحذف: البريد يتمسح، لكن الاستهلاك والحظر والعدّادات تبقى. الحذف كان يصفّرها وحساب Firebase باقٍ،
+          // فالمشترك يعيد تعبئة نقاطه والمحظور يفك حظره بنفسه. وربط رموز الاشتراك يبقى عشان ما يتطالب بيه من جديد
+          env.DB.prepare("UPDATE users SET email = '', bonus = 0, last = '' WHERE uid = ?").bind(user.uid),
           env.DB.prepare('DELETE FROM legacy_plan WHERE uid = ?').bind(user.uid),
           env.DB.prepare('DELETE FROM play_links WHERE uid = ?').bind(user.uid),
           env.DB.prepare('DELETE FROM cloud_builds WHERE uid = ?').bind(user.uid),

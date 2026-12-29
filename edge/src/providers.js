@@ -66,7 +66,7 @@ export function resetAt(p, now = Date.now()) {
 
 // نماذج انتهت حصتها اليومية (من D1، مشتركة بين كل نسخ الخادم): مفتاح pdead:provider/model وقيمته وقت العودة
 export async function deadSet(env) {
-  const r = await env.DB.prepare("SELECT key, value FROM counters WHERE key LIKE 'pdead:%' AND value > ?").bind(Date.now()).all();
+  const r = await env.DB.prepare("SELECT key, value FROM counters WHERE key >= 'pdead:' AND key < 'pdead;' AND value > ?").bind(Date.now()).all();
   const m = new Map();
   for (const row of (r.results || [])) m.set(row.key.slice(6), Number(row.value));
   return m;

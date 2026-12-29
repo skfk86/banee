@@ -197,6 +197,8 @@ jobs:
           fi
           cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/app.apk"
           rm -rf "$RUNNER_TEMP/kb" "$RUNNER_TEMP/kfile"
+          # بناء موقّع بلا ملف توقيع محفوظ = حزمة ما يقدر أحد يحدّثها: نفشّله بدل ما يتعلن جاهز
+          [ -s "$GITHUB_WORKSPACE/keybox.enc" ] || { echo "::error::keybox missing"; exit 1; }
 
       - uses: actions/upload-artifact@v4
         with:

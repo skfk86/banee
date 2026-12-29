@@ -1,4 +1,5 @@
 // لقطات Google Play لبانِي: نصوّر شاشات التطبيق الحقيقية بخادم وهمي، ثم نركّبها في إطار تسويقي 1080×1920 بعنوان عربي
+// تشغيل جديد على نسخة 2bb4cb1
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 const SRC = path.resolve('www/sim.html'), RAW = 'store-raw', OUT = 'store/play/ar/images/phoneScreenshots';

@@ -2674,7 +2674,7 @@
     <div class="mhandle"></div>
     <div class="eng-hero">
       <div class="eng-orb"><svg class="i"><use href="#i-zap"/></svg></div>
-      <div><h3>محرّك الذكاء</h3><p id="eng-hero-p">كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.</p></div>
+      <div><h3>محرّك الذكاء</h3><p id="eng-hero-p">كل المحركات مجانية على خادم بانِي، ولا تحتاج إلى أي مفتاح.</p></div>
     </div>
     <div class="eng-live" id="eng-live"></div>
     <div id="eng-list"></div>
@@ -7070,8 +7070,8 @@ function engRender(){
   var sub = subEngine(), hp = document.getElementById('eng-hero-p');
   var ft = document.getElementById('eng-foot-t');
   if (ft) ft.textContent = sub ? 'يخصم محرك المشتركين من نقاط اشتراكك بتكلفته الحقيقية. إن توقف أو نفدت نقاطك، يكمل بانِي بالمحركات المجانية بلا نقاط، ولا يتوقف مشروعك.' : 'إن نفدت حصة المحرك الذي اخترته أو ازدحم، يكمل بانِي تلقائياً بأقرب محرك متاح، ولا يتوقف مشروعك. النقاط واحدة في كل المحركات.';
-  if (hp) hp.textContent = sub ? 'اشتراكك بيبني بـ DeepSeek على خادم بانِي، ولو وقف بنكمل بالمحركات المجانية.' : 'كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.';
-  box.innerHTML = (sub ? engPaidHtml() + engSoonHtml(false) + '<div class="eng-sec">لو وقف أو نقاطك خلصت، نكمّل بلا نقاط بـ</div>' : engSoonHtml(true) + '<div class="eng-sec">المحركات المجانية</div>') +
+  if (hp) hp.textContent = sub ? 'يبني اشتراكك بـ DeepSeek على خادم بانِي، وإن توقف نكمل بالمحركات المجانية.' : 'كل المحركات مجانية على خادم بانِي، ولا تحتاج إلى أي مفتاح.';
+  box.innerHTML = (sub ? engPaidHtml() + engSoonHtml(false) + '<div class="eng-sec">إن توقف أو نفدت نقاطك، نكمل بلا نقاط بـ</div>' : engSoonHtml(true) + '<div class="eng-sec">المحركات المجانية</div>') +
     '<button class="eng-card eng-auto' + (ENG.pick === 'auto' ? ' on' : '') + '" style="--i:0" onclick="engPick(\'auto\')" role="radio" aria-checked="' + (ENG.pick === 'auto') + '">' +
       '<span class="eng-rec">مستحسن</span>' +
       '<span class="eng-logo"><svg class="i"><use href="#i-sparkles"/></svg></span>' +
@@ -7098,12 +7098,12 @@ function engPaidState(){
   var st = ENG.paid && ENG.paid.state;
   if (S.credits && S.credits.remaining <= 0) return '<span class="eng-state out"><i class="eng-dot out"></i>نفدت نقاطك</span>';
   if (st === 'ok') return '<span class="eng-state"><i class="eng-dot"></i>متاح الآن</span>';
-  if (st === 'cap') return '<span class="eng-state busy"><i class="eng-dot busy"></i>يرجع بكرة</span>';
+  if (st === 'cap') return '<span class="eng-state busy"><i class="eng-dot busy"></i>يعود غداً</span>';
   return '<span class="eng-state out"><i class="eng-dot out"></i>متوقف مؤقتاً</span>';
 }
 function engPaidHtml(){
   var t = [
-    { id: 'flash', name: 'DeepSeek', by: 'محرك المشتركين', cost: 'سريع، وبيصرف نقاط أقل', note: 'الأنسب لمعظم التطبيقات' },
+    { id: 'flash', name: 'DeepSeek', by: 'محرك المشتركين', cost: 'سريع، ويستهلك نقاطاً أقل', note: 'الأنسب لمعظم التطبيقات' },
     { id: 'pro', name: 'DeepSeek Pro', by: 'الأقوى', cost: 'أذكى في التخطيط والتصميم، ويستهلك نحو <b>٣٫٥ أضعاف</b> النقاط', note: '' }
   ];
   return t.map(function(x, i){

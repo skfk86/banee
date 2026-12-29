@@ -118,7 +118,8 @@ export async function refSettle(env, cfg, inviter) {
 export async function refInfo(env, cfg, user, req) {
   let s = await loadState(env, cfg, user);
   const dev = await devHash(env, req.device);
-  if (dev && s.device !== dev) await env.DB.prepare('UPDATE users SET device = ? WHERE uid = ?').bind(dev, user.uid).run();
+  // البصمة تتربط مرة وحدة بس (زي loadState): كان كل طلب ببصمة جديدة يدي الحساب رصيد مجاني جديد ويتجاوز فحص «نفس الجوال»
+  if (dev && !s.device) await env.DB.prepare("UPDATE users SET device = ? WHERE uid = ? AND device = ''").bind(dev, user.uid).run();
   await refSettle(env, cfg, user.uid);
   s = await env.DB.prepare('SELECT * FROM users WHERE uid = ?').bind(user.uid).first().then(r => ({ ...s, ...r, plan: s.plan, planWhy: s.planWhy, cycle: s.cycle, founder: s.founder }));
   const code = await codeFor(env, user.uid);
@@ -169,6 +170,6 @@ export async function refClaim(env, cfg, user, req) {
   const ins = await env.DB.prepare('INSERT OR IGNORE INTO referrals (invitee, inviter, code, state, device, at) VALUES (?, ?, ?, ?, ?, ?)')
     .bind(user.uid, owner.uid, code, 'joined', dev, nowIso()).run();
   if (!ins.meta.changes) return E('already', 'أدخلت كود دعوة من قبل، والكود يُستخدم مرة واحدة لكل حساب');
-  if (dev) await env.DB.prepare('UPDATE users SET device = ? WHERE uid = ?').bind(dev, user.uid).run();
+  if (dev) await env.DB.prepare("UPDATE users SET device = ? WHERE uid = ? AND device = ''").bind(dev, user.uid).run();
   return { ok: true, points: cfg.REF_INVITEE_POINTS, message: 'تم! لما تشترك في بانِي تاخد ' + cfg.REF_INVITEE_POINTS + ' نقطة هدية، وصديقك ياخد نقاطه كمان' };
 }

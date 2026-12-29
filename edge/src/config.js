@@ -28,7 +28,7 @@ export const CFG = {
   CLOUD_BUILD_OFF: true,      // البناء في السحابة مقفول لحدي ما يتوصّل في التطبيق (يتفتح بـ {"CLOUD_BUILD_OFF": false} في KV)
   CLOUD_BUILDS_PER_DAY: 6,
   PUSH_PER_DAY: 10,
-  APK_PER_DAY: 3,
+  APK_PER_DAY: 3, APK_ALL_PER_HOUR: 40,
   BUILD_REPO: 'skfk86/banee',
   // الدعوات: النقاط تُمنح فقط بعد اشتراك مدفوع حقيقي، ثم مدة تأكيد (لو استرجع المدعو فلوسه لا تُحتسب)
   REF_POINTS: 2000,

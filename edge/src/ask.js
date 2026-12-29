@@ -29,10 +29,33 @@ export async function gate(env, cfg, user, s) {
   return null;
 }
 
+// قفل طلب واحد للمستخدم لما رصيده قليل: الفحص قبل استدعاء المزوّد والخصم بعده، فـ٤٠ طلب متزامن بنقطة وحدة كانت كلها بتعدّي
+// والزيادة بتتعفى. الطلب التاني بيستنى الأول يخلص (ما بيفشل) ثم بيشوف الرصيد بعد الخصم. القفل بينتهي براهو بعد دقيقتين لو الطلب مات
+const LOCK_TTL = 120000;
+async function lockOne(env, uid) {
+  for (let i = 0; i < 45; i++) {
+    const now = Date.now();
+    const r = await env.DB.prepare("INSERT INTO counters (key, value, updated) VALUES (?1, ?2, ?3) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated = excluded.updated WHERE counters.value < ?4 RETURNING value")
+      .bind('lock:' + uid, now, new Date(now).toISOString(), now - LOCK_TTL).first();
+    if (r) return now;
+    await new Promise(x => setTimeout(x, 1000));
+  }
+  return 0;
+}
+const unlockOne = (env, uid, at) => env.DB.prepare('DELETE FROM counters WHERE key = ? AND value = ?').bind('lock:' + uid, at).run().catch(() => {});
+
 export async function ask(env, cfg, user, req, rawLen, t0) {
-  const s = await loadState(env, cfg, user);
+  let s = await loadState(env, cfg, user);
   const g = await gate(env, cfg, user, s);
   if (g) return g;
+  if (creditsView(cfg, s).remaining >= (cfg.LOCK_BELOW || 40)) return askRun(env, cfg, user, req, rawLen, t0, s);
+  const at = await lockOne(env, user.uid);
+  if (!at) return err('busy', 'طلب سابق ما زال قيد التنفيذ، حاول بعد قليل', { credits: creditsView(cfg, s) });
+  try { s = await loadState(env, cfg, user); return await askRun(env, cfg, user, req, rawLen, t0, s); }
+  finally { await unlockOne(env, user.uid, at); }
+}
+
+async function askRun(env, cfg, user, req, rawLen, t0, s) {
   // المشتركين مع DeepSeek: مسار خاص، وما بيقيف حتى لو نقاطهم خلصت (بيكمّلوا بالمجاني)
   if (cfg.PAID_ON && s.plan !== 'free' && s.plan !== 'key') return paidRoute(env, cfg, user, s, req, rawLen, t0);
   const v = creditsView(cfg, s), day = utcDay();

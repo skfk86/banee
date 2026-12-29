@@ -131,12 +131,13 @@ test('app key requests are refused like Code.gs', async () => {
   assert.equal(r.error.code, 'own_server');
 });
 
-test('deleteAccount removes the user row', async () => {
+test('deleteAccount wipes the email but keeps usage and blocks (no free refill by deleting)', async () => {
+  d1("UPDATE users SET used = 42, blocked = 1, block_reason = 'manual', ad_n = 5 WHERE uid = 'dave'");
   const r = await post({ op: 'deleteAccount', idToken: tok('dave') });
   assert.equal(r.ok, true);
-  const raw = d1("SELECT COUNT(*) AS n FROM users WHERE uid = 'dave'");
-  const out = JSON.parse(raw.slice(raw.indexOf('[')));
-  assert.equal(out[0].results[0].n, 0);
+  const raw = d1("SELECT email, used, blocked, ad_n FROM users WHERE uid = 'dave'");
+  const row = JSON.parse(raw.slice(raw.indexOf('[')))[0].results[0];
+  assert.equal(row.email, ''); assert.equal(row.used, 42); assert.equal(row.blocked, 1); assert.equal(row.ad_n, 5);
 });
 
 test('legacy: existing free user keeps used, bonus and number from Apps Script', async () => {

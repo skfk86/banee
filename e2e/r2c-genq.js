@@ -26,7 +26,7 @@ const BAD = "App.screen({ id: 'bad', route: '/bad', title: 'سيئة', icon: 'ci
       seed: { news: [{ id: 'n1', title: 'الهلال يستعد', publishedAt: '2023-10-25T14:30:00Z' }, { id: 'n2', title: 'المريخ في القاهرة', publishedAt: '2023-10-24T10:15:00Z' }],
         players: [{ id: 'p1', name: 'لاعب', birthDate: '1999-05-01' }] },
       screens: [{ id: 'news', route: '/', title: 'الأخبار', icon: 'newspaper', nav: true }, { id: 'matches', route: '/matches', title: 'المباريات', icon: 'calendar', nav: true }, { id: 'fav', route: '/fav', title: 'المفضلة', icon: 'heart', nav: true }, { id: 'bad', route: '/bad', title: 'سيئة', icon: 'circle', nav: true }] };
-    const app = { id: 'r2c', name: 'محيط الكرة', color: 'red', status: 'ready', ver: 1, date: Date.now(), chat: [], adminPin: '4321', ck: { design: { nav: 'top', head: 'large' }, screens: { news: src[0], matches: src[1], fav: src[2], bad: src[3] }, plan } };
+    const app = { id: 'r2c', name: 'محيط الكرة', color: 'red', status: 'ready', ver: 1, date: Date.now(), chat: [], adminPin: '4321', ck: { design: Object.assign(normalizeDesign({}, 'red'), { nav: 'top', head: 'large' }), screens: { news: src[0], matches: src[1], fav: src[2], bad: src[3] }, plan } };
     return assemble(app, {});
   }, [NEWS, OTHER('matches', 'المباريات'), OTHER('fav', 'المفضلة'), BAD]);
   const ap = await ctx.newPage(); ap.on('pageerror', e => errors.push('app: ' + e.message));

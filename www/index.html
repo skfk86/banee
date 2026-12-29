@@ -1027,7 +1027,8 @@
     .msg-act { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 11px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
     .msg-act.pri { background: var(--primary); border-color: var(--primary); color: #fff; }
     .msg-act.danger { color: #C42D33; }
-    .st-stop { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .q-drop { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; margin-inline-start: 4px; border-radius: 8px; background: color-mix(in srgb, var(--text) 8%, transparent); color: inherit; font-weight: 700; text-decoration: none; }
+    .st-stop { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; height: 36px; min-width: 64px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
     .st-stop:disabled { opacity: .6; cursor: default; }
     .appr { margin: 4px 0 12px; padding: 14px; border-radius: 14px; border: 1.5px solid color-mix(in srgb, #D97706 45%, var(--border)); background: color-mix(in srgb, #F59E0B 8%, var(--surface)); animation: fadeIn .25s ease; }
     .appr-h { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
@@ -2329,7 +2330,7 @@
       </div>
       <div class="chat-box">
         <div class="chat-field">
-          <textarea id="chat-in" rows="1" placeholder="اطلب تعديلاً… مثلاً: أضف زر مشاركة" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px';stCmdHint(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();stSend()}"></textarea>
+          <textarea id="chat-in" rows="1" placeholder="اطلب تعديلاً… مثلاً: أضف زر مشاركة" oninput="this.style.height='auto';this.style.height=Math.min(this.scrollHeight,140)+'px';stCmdHint(this)" onkeydown="if(event.key==='Enter'&&!event.shiftKey&&!event.isComposing&&!matchMedia('(pointer: coarse)').matches){event.preventDefault();stSend()}"></textarea>
           <div class="chat-tools">
             <button class="chat-tool" onclick="stTab('preview');pickMode()" title="حدّد عنصراً من المعاينة"><svg class="i i-sm"><use href="#i-target"/></svg><span>حدّد عنصراً</span></button>
             <button class="chat-tool" id="plan-tg" onclick="stPlanToggle(this)" title="يقترح خطة أولاً ولا يعدّل حتى توافق"><svg class="i i-sm"><use href="#i-layers"/></svg><span>خطة أولاً</span></button>
@@ -2673,7 +2674,7 @@
     <div class="mhandle"></div>
     <div class="eng-hero">
       <div class="eng-orb"><svg class="i"><use href="#i-zap"/></svg></div>
-      <div><h3>محرّك الذكاء</h3><p id="eng-hero-p">كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.</p></div>
+      <div><h3>محرّك الذكاء</h3><p id="eng-hero-p">كل المحركات مجانية على خادم بانِي، ولا تحتاج إلى أي مفتاح.</p></div>
     </div>
     <div class="eng-live" id="eng-live"></div>
     <div id="eng-list"></div>
@@ -3638,7 +3639,7 @@ function runSubagent(app, key, kind, task, onLog){
         hist.push({ call: a.tool + (a.screen ? ' ' + a.screen : '') + (a.text ? ' «' + String(a.text).slice(0, 30) + '»' : ''), obs: String(obs) + note });
         return subLoop();
       });
-    }, function(e){ return { status: 'failed', summary: 'توقف الوكيل الفرعي: ' + (e && e.message || e), touched: touched }; });
+    }, function(e){ return { status: 'failed', summary: 'توقف المساعد الفرعي: ' + (e && e.message || e), touched: touched }; });
   }
   return subLoop();
 }
@@ -4628,7 +4629,7 @@ var Billing = {
       self.sync();
       var owned = ['key', 'starter', 'pro', 'business'].some(function(k){ return self.store.owned(PLANS[k].product); });
       if (owned) { toast('تمت المزامنة مع Google Play', 'suc'); setTimeout(function(){ refreshCredits(true); }, 1200); }
-      else { toast('ما لقينا اشتراك فعّال لحسابك في Google Play. لو كان اشتراك اختبار فهو بينتهي بعد دقايق، اشترك من جديد.', 'err'); refreshCredits(true); }
+      else { toast('لم نجد اشتراكاً فعّالاً لحسابك في Google Play. إن كان اشتراك اختبار فهو ينتهي بعد دقائق، فاشترك من جديد.', 'err'); refreshCredits(true); }
     }, function(){ toast('تعذّر الاتصال بـ Google Play، حاول مرة أخرى', 'err'); });
   },
   manage: function(){
@@ -4643,7 +4644,7 @@ function verifyNotice(force){
   var em = (FB && FB.auth && FB.auth.currentUser && FB.auth.currentUser.email) || (S.user && S.user.email) || '';
   document.getElementById('verify-content').innerHTML =
     '<div class="vf-hero"><div class="vf-orb">' + ic('mail') + '</div><h3>أكّد بريدك لتبدأ</h3>' +
-    '<p>رسلنا رابط تأكيد إلى <bdi dir="ltr"><b>' + esc(em) + '</b></bdi>. افتح الرابط، وبعدها ارجع واضغط «أكّدت بريدي». بتلقى نقاطك المجانية طوالي.</p></div>' +
+    '<p>أرسلنا رابط تأكيد إلى <bdi dir="ltr"><b>' + esc(em) + '</b></bdi>. افتح الرابط، ثم ارجع واضغط «أكّدت بريدي»، وستصلك نقاطك المجانية فوراً.</p></div>' +
     '<div class="vf-tip">' + ic('info') + '<span>لم تجد الرسالة؟ افحص مجلد <b>Spam</b> أو «الرسائل غير المرغوب فيها»، أو ادخل بحساب Google ولن تحتاج إلى تأكيد.</span></div>' +
     '<button class="btn btn-primary btn-lg" id="vf-check" onclick="verifyCheck()">' + ic('check') + 'أكّدت بريدي</button>' +
     '<button class="btn btn-ghost" id="vf-resend" style="margin-top:8px" onclick="verifyResend()">' + ic('send') + 'إعادة إرسال الرابط</button>' +
@@ -4665,7 +4666,7 @@ function verifyResend(){
   if (wait > 0) { toast('تقدر تعيد الإرسال بعد ' + toAr(Math.ceil(wait / 1000)) + ' ثانية', 'err'); return; }
   if (!FB || !FB.auth.currentUser) return;
   b.disabled = true;
-  FB.a.sendEmailVerification(FB.auth.currentUser).then(function(){ VERIFY.sentAt = Date.now(); toast('رسلنا الرابط من جديد، شوف بريدك', 'suc'); },
+  FB.a.sendEmailVerification(FB.auth.currentUser).then(function(){ VERIFY.sentAt = Date.now(); toast('أرسلنا الرابط من جديد، راجع بريدك', 'suc'); },
     function(e){ toast(/too-many/.test(String(e && e.code)) ? 'طلبات كثيرة، حاول بعد قليل' : 'تعذّر إرسال الرابط، حاول مرة أخرى', 'err'); }).then(function(){ b.disabled = false; });
 }
 function verifyCheck(){
@@ -4722,13 +4723,13 @@ function renderRef(d){
     '<div class="rf-h">كيف تعمل</div><ol class="rf-steps">' +
     '<li><i>١</i><span><b>شارك كودك</b>في واتساب أو مجموعتك أو صفحتك.</span></li>' +
     '<li><i>٢</i><span><b>صديقك يدخل الكود ويشترك</b>من حسابي ← ادعُ أصدقاءك، خلال ' + toAr(R.claimDays) + ' يوماً من إنشاء حسابه.</span></li>' +
-    '<li><i>٣</i><span><b>النقاط تنزل لكم الاتنين</b>بعد ' + toAr(R.holdDays) + ' أيام من اشتراكه، لما يتأكد Google Play إن الاشتراك مستمر.</span></li></ol>';
+    '<li><i>٣</i><span><b>تصل النقاط إليكما معاً</b>بعد ' + toAr(R.holdDays) + ' أيام من اشتراكه، عندما يتأكد Google Play من استمرار الاشتراك.</span></li></ol>';
   var list = (d && d.list) || [];
   h += '<div class="rf-h">أصدقاؤك' + (list.length ? ' <small>آخر ' + toAr(list.length) + '</small>' : '') + '</div>';
   h += list.length ? '<div class="rf-list">' + list.map(function(x, i){ return '<div class="rf-row" style="animation-delay:' + (i * 0.04) + 's"><span class="rf-av">' + esc((x.who || '?').charAt(0)) + '</span><span class="rf-who">' + esc(x.who) + '</span>' + refTag(x, R) + '</div>'; }).join('') + '</div>'
     : '<div class="rf-empty"><svg class="i"><use href="#i-users"/></svg><div>' + (d ? 'لم يستخدم أحد رمزك بعد. أول صديق يشترك يضيف لك ' + fmtN(R.points) + ' نقطة.' : 'جارٍ التحميل…') + '</div></div>';
   var c = (d && d.claim) || { state: 'closed' };
-  if (c.state === 'open') h += '<div class="rf-claim"><p><b>عندك كود من صديق؟</b> أدخله الآن، ولما تشترك تاخد ' + fmtN(R.inviteePoints) + ' نقطة هدية.</p><div class="rf-in"><input id="ref-in" maxlength="9" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key===\'Enter\')refClaim()"><button class="btn btn-primary" id="ref-go" onclick="refClaim()">تفعيل</button></div></div>';
+  if (c.state === 'open') h += '<div class="rf-claim"><p><b>عندك كود من صديق؟</b> أدخله الآن، وعند اشتراكك تحصل على ' + fmtN(R.inviteePoints) + ' نقطة هدية.</p><div class="rf-in"><input id="ref-in" maxlength="9" placeholder="ABC234" autocomplete="off" autocapitalize="characters" spellcheck="false" onkeydown="if(event.key===\'Enter\')refClaim()"><button class="btn btn-primary" id="ref-go" onclick="refClaim()">تفعيل</button></div></div>';
   else if (c.state === 'joined') h += '<div class="rf-claim"><div class="rf-done"><svg class="i"><use href="#i-gift"/></svg><span>دخلت بدعوة صديق. <b>اشترك وتاخد ' + fmtN(R.inviteePoints) + ' نقطة هدية.</b></span></div><button class="btn btn-primary btn-sm" style="width:100%;margin-top:10px" onclick="closeModal(\'ref-modal\');openUpgrade()">اعرض الخطط</button></div>';
   else if (c.state === 'qualified') h += '<div class="rf-claim"><div class="rf-done"><svg class="i"><use href="#i-clock"/></svg><span>اشتراكك وصل. <b>هديتك ' + fmtN(R.inviteePoints) + ' نقطة</b> تنزل خلال ' + toAr(R.holdDays) + ' أيام.</span></div></div>';
   else if (c.state === 'rewarded' || c.state === 'capped') h += '<div class="rf-claim"><div class="rf-done"><svg class="i"><use href="#i-check-circle"/></svg><span>وصلتك <b>' + fmtN(c.points || R.inviteePoints) + ' نقطة</b> هدية دعوة صديقك.</span></div></div>';
@@ -4746,7 +4747,7 @@ function countUp(els){
 }
 function refText(){
   var d = REF.data || {}, R = d.rules || { inviteePoints: 500 };
-  return 'جرّب بانِي: صف تطبيقك بالعربي ويبنيه لك كامل.\nبعد ما تنزّله أدخل كود الدعوة ' + d.code + ' من «حسابي ← ادعُ أصدقاءك»، ولما تشترك تاخد ' + fmtN(R.inviteePoints) + ' نقطة هدية.\n' + (d.link || '');
+  return 'جرّب بانِي: صف تطبيقك بالعربي ويبنيه لك كامل.\nبعد تنزيله أدخل كود الدعوة ' + d.code + ' من «حسابي ← ادعُ أصدقاءك»، وعند اشتراكك تحصل على ' + fmtN(R.inviteePoints) + ' نقطة هدية.\n' + (d.link || '');
 }
 function refCopy(){
   var c = REF.data && REF.data.code; if (!c) return;
@@ -4822,7 +4823,7 @@ function renderPlans(keepCyc){
   var feats = px ? {
     starter: ['<b>٤٬٠٠٠ نقطة كل شهر</b>، وما محتاج مفتاح', 'بلا إعلانات، ومزامنة سحابية', 'تصميم أعلى جودة ووكيل إصلاح أعمق', DSS],
     key: [],
-    pro: ['<b>٨٬٥٠٠ نقطة كل شهر</b>، ضعف المبتدئ', 'كل مزايا المبتدئ', 'رصيد يكفي تطبيقات وتعديلات أكتر', DSS],
+    pro: ['<b>٨٬٥٠٠ نقطة كل شهر</b>، ضعف المبتدئ', 'كل مزايا المبتدئ', 'رصيد يكفي تطبيقات وتعديلات أكثر', DSS],
     business: ['<b>٢٢٬٠٠٠ نقطة كل شهر</b>', 'كل مزايا المحترف', 'للفرق والاستخدام الكثيف', DSS]
   } : {
     starter: ['تطبيق واحد كل شهر', 'محتوى كامل وهوية خاصة', 'فحص حي وإصلاح تلقائي', 'مشروع أندرويد جاهز للبناء'],
@@ -4873,7 +4874,7 @@ function renderPlans(keepCyc){
       '<div class="c2-f" role="row"><span></span><span class="c2-free"></span><span class="c2-sub"></span></div></div>');
   }
   if (px && Ads.eligible()) box.insertAdjacentHTML('beforeend', '<div class="ad-earn"><div><b>نقاط مجانية</b><span>شاهد إعلاناً قصيراً واحصل على ' + toAr(S.credits.adPoints || 15) + ' نقطة · ' + (S.credits.adsLeft ? 'متبقي ' + toAr(S.credits.adsLeft) + ' اليوم' : 'انتهت إعلانات اليوم') + '</span></div><button class="btn btn-accent btn-sm" onclick="Ads.reward(this)"' + (S.credits.adsLeft ? '' : ' disabled') + '><svg class="i i-sm"><use href="#i-play"/></svg>شاهد</button></div>');
-  if (px && cur === 'free' && !(REF.data && REF.data.claim && REF.data.claim.state !== 'open')) document.getElementById('plans-box').insertAdjacentHTML('beforeend', '<button class="ref-ask" onclick="closeModal(\'upg-modal\');openRef()"><svg class="i"><use href="#i-gift"/></svg><span><b>عندك كود دعوة من صديق؟</b> أدخله وتاخد ٥٠٠ نقطة هدية لما تشترك</span><svg class="i" style="color:var(--text3)"><use href="#i-chev"/></svg></button>');
+  if (px && cur === 'free' && !(REF.data && REF.data.claim && REF.data.claim.state !== 'open')) document.getElementById('plans-box').insertAdjacentHTML('beforeend', '<button class="ref-ask" onclick="closeModal(\'upg-modal\');openRef()"><svg class="i"><use href="#i-gift"/></svg><span><b>عندك كود دعوة من صديق؟</b> أدخله لتحصل على ٥٠٠ نقطة هدية عند اشتراكك</span><svg class="i" style="color:var(--text3)"><use href="#i-chev"/></svg></button>');
   document.getElementById('plans-box').insertAdjacentHTML('beforeend', px && SHOW_PACKS ? '<div class="packs"><div class="packs-h">رصيد إضافي (لا ينتهي)</div>' +
     Object.keys(PACKS).map(function(id){ return '<button class="pack" onclick="Billing.buyPack(\'' + id + '\')"><b>' + toAr(PACKS[id].points.toLocaleString('en')) + '</b><span>نقطة</span><em>' + esc(Billing.packPrice(id)) + '</em></button>'; }).join('') + '</div>' : '');
   var firstCard = document.querySelector('#plans-box .plan-opt');
@@ -5897,10 +5898,10 @@ function askProxy(role, input, json, level){
         if (c === 'anon') throw { fatal: true, short: 'سجّل دخولك', text: r.error.message };
         if (c === 'gemini' && /think/i.test(r.error.message || '') && !THINK_OFF) { THINK_OFF = true; throw { retry: true, msg: r.error.message }; }
         if (c === 'timeout' || c === 'server') throw { retry: true, msg: r.error.message };
-        if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, wait: S.credits && S.credits.plan === 'free' && S.credits.refillAt ? S.credits.refillAt + 60000 : 0, short: 'رصيدك المجاني خلص', text: (S.credits && S.credits.shared ? 'الرصيد المجاني واحد لكل جوال، وحساباتك على الجوال ده استعملته. ' : '') + 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
+        if (c === 'no_credits') { setTimeout(function(){ openUpgrade('empty'); }, 400); throw { fatal: true, wait: S.credits && S.credits.plan === 'free' && S.credits.refillAt ? S.credits.refillAt + 60000 : 0, short: 'نفد رصيدك المجاني', text: (S.credits && S.credits.shared ? 'الرصيد المجاني واحد لكل جوال، وقد استُخدم بحساباتك على هذا الجوال. ' : '') + 'انتهى رصيدك (يتجدد ' + refillTxt() + '). شاهد إعلاناً أو اشترك بمفتاحك الخاص، ثم اضغط متابعة لإكمال البناء من حيث توقف' }; }
         if (c === 'free_ended') { setTimeout(openUpgrade, 400); throw { fatal: true, text: r.error.message }; }
         if (c === 'verify_email') { setTimeout(function(){ verifyNotice(true); }, 300); throw { fatal: true, short: 'أكّد بريدك', text: r.error.message }; }
-        if (c === 'free_day') { var fw = r.error.retryAt ? r.error.retryAt + 60000 : Date.now() + 30 * 60000; try { busyNotice('day', fw); } catch(e){} throw { fatal: true, wait: fw, text: 'كل المحركات المجانية خلصت حصتها لليوم' }; }
+        if (c === 'free_day') { var fw = r.error.retryAt ? r.error.retryAt + 60000 : Date.now() + 30 * 60000; try { busyNotice('day', fw); } catch(e){} throw { fatal: true, wait: fw, text: 'استنفدت كل المحركات المجانية حصتها لليوم' }; }
         throw { fatal: true, text: (r.error && r.error.message) || 'تعذّر الطلب' };
       }
       var c0 = r.data.candidates && r.data.candidates[0];
@@ -7069,13 +7070,13 @@ function engRender(){
   var sub = subEngine(), hp = document.getElementById('eng-hero-p');
   var ft = document.getElementById('eng-foot-t');
   if (ft) ft.textContent = sub ? 'يخصم محرك المشتركين من نقاط اشتراكك بتكلفته الحقيقية. إن توقف أو نفدت نقاطك، يكمل بانِي بالمحركات المجانية بلا نقاط، ولا يتوقف مشروعك.' : 'إن نفدت حصة المحرك الذي اخترته أو ازدحم، يكمل بانِي تلقائياً بأقرب محرك متاح، ولا يتوقف مشروعك. النقاط واحدة في كل المحركات.';
-  if (hp) hp.textContent = sub ? 'اشتراكك بيبني بـ DeepSeek على خادم بانِي، ولو وقف بنكمل بالمحركات المجانية.' : 'كل المحركات مجانية على خادم بانِي، وما محتاج أي مفتاح.';
-  box.innerHTML = (sub ? engPaidHtml() + engSoonHtml(false) + '<div class="eng-sec">لو وقف أو نقاطك خلصت، نكمّل بلا نقاط بـ</div>' : engSoonHtml(true) + '<div class="eng-sec">المحركات المجانية</div>') +
+  if (hp) hp.textContent = sub ? 'يبني اشتراكك بـ DeepSeek على خادم بانِي، وإن توقف نكمل بالمحركات المجانية.' : 'كل المحركات مجانية على خادم بانِي، ولا تحتاج إلى أي مفتاح.';
+  box.innerHTML = (sub ? engPaidHtml() + engSoonHtml(false) + '<div class="eng-sec">إن توقف أو نفدت نقاطك، نكمل بلا نقاط بـ</div>' : engSoonHtml(true) + '<div class="eng-sec">المحركات المجانية</div>') +
     '<button class="eng-card eng-auto' + (ENG.pick === 'auto' ? ' on' : '') + '" style="--i:0" onclick="engPick(\'auto\')" role="radio" aria-checked="' + (ENG.pick === 'auto') + '">' +
       '<span class="eng-rec">مستحسن</span>' +
       '<span class="eng-logo"><svg class="i"><use href="#i-sparkles"/></svg></span>' +
       '<span class="eng-body"><span class="eng-name">تلقائي</span>' +
-      '<span class="eng-lim" style="margin-top:3px">نبدأ بالأذكى، ولو خلصت حصته نكمل بالتالي فوراً بدون ما يقيف مشروعك</span>' +
+      '<span class="eng-lim" style="margin-top:3px">نبدأ بالأذكى، وإن انتهت حصته نكمل بالتالي فوراً دون أن يتوقف مشروعك</span>' +
       '<span class="eng-stack">' + stack + (now ? '<em>يعمل الآن: <b>' + esc(now.name) + '</b></em>' : '') + '</span></span>' +
       '<span class="eng-side"><span class="eng-radio"><svg class="i"><use href="#i-check"/></svg></span></span></button>' +
     '<div class="eng-sec">أو اختر محركاً بعينه</div>' +
@@ -7095,15 +7096,15 @@ function engSoonHtml(showDs){
 }
 function engPaidState(){
   var st = ENG.paid && ENG.paid.state;
-  if (S.credits && S.credits.remaining <= 0) return '<span class="eng-state out"><i class="eng-dot out"></i>نقاطك خلصت</span>';
+  if (S.credits && S.credits.remaining <= 0) return '<span class="eng-state out"><i class="eng-dot out"></i>نفدت نقاطك</span>';
   if (st === 'ok') return '<span class="eng-state"><i class="eng-dot"></i>متاح الآن</span>';
-  if (st === 'cap') return '<span class="eng-state busy"><i class="eng-dot busy"></i>يرجع بكرة</span>';
+  if (st === 'cap') return '<span class="eng-state busy"><i class="eng-dot busy"></i>يعود غداً</span>';
   return '<span class="eng-state out"><i class="eng-dot out"></i>متوقف مؤقتاً</span>';
 }
 function engPaidHtml(){
   var t = [
-    { id: 'flash', name: 'DeepSeek', by: 'محرك المشتركين', cost: 'سريع، وبيصرف نقاط أقل', note: 'الأنسب لمعظم التطبيقات' },
-    { id: 'pro', name: 'DeepSeek Pro', by: 'الأقوى', cost: 'أذكى في التخطيط والتصميم، بيصرف حوالي <b>٣٫٥ ضعف</b> النقاط', note: '' }
+    { id: 'flash', name: 'DeepSeek', by: 'محرك المشتركين', cost: 'سريع، ويستهلك نقاطاً أقل', note: 'الأنسب لمعظم التطبيقات' },
+    { id: 'pro', name: 'DeepSeek Pro', by: 'الأقوى', cost: 'أذكى في التخطيط والتصميم، ويستهلك نحو <b>٣٫٥ أضعاف</b> النقاط', note: '' }
   ];
   return t.map(function(x, i){
     var on = ENG.tier === x.id;
@@ -7119,7 +7120,7 @@ function engPaidHtml(){
 function engPickTier(t){
   ENG.tier = t === 'pro' ? 'pro' : 'flash'; try { localStorage.setItem('btier', ENG.tier); } catch(e){}
   engRender(); engChip();
-  toast(ENG.tier === 'pro' ? 'بانِي حيبني بـ DeepSeek Pro: أقوى وبيصرف نقاط أكتر' : 'بانِي حيبني بـ DeepSeek', 'suc');
+  toast(ENG.tier === 'pro' ? 'سيبني بانِي بـ DeepSeek Pro: أقوى ويستهلك نقاطاً أكثر' : 'سيبني بانِي بـ DeepSeek', 'suc');
   setTimeout(function(){ closeModal('eng-modal'); }, 420);
 }
 function engRefresh(){ var b = document.getElementById('eng-ref'); if (b) b.classList.add('spin'); engLoad(true).then(function(){ engRender(); }); }
@@ -7129,8 +7130,8 @@ function engPick(id){
   engRender(); engChip();
   var p = engById(id);
   if (id === 'auto') toast('تلقائي: بانِي يختار أسرع محرك متاح', 'suc');
-  else if (p && p.state === 'out') toast(p.name + ' خلصت حصته اليوم، بنكمل بالتالي لحدّ ما ترجع', 'suc');
-  else if (p) toast('بانِي حيبني بـ ' + p.name, 'suc');
+  else if (p && p.state === 'out') toast(p.name + ' انتهت حصته اليوم، سنكمل بالمحرك التالي حتى تتجدد', 'suc');
+  else if (p) toast('سيبني بانِي بـ ' + p.name, 'suc');
   setTimeout(function(){ closeModal('eng-modal'); }, 420);
 }
 function engChip(){
@@ -7294,7 +7295,7 @@ function planNoteRender(){
       '<div class="pn-b"><button class="btn btn-primary btn-sm" onclick="openUpgrade()">' + ic('crown', 'i-sm') + 'جدّد الاشتراك</button><button class="btn btn-ghost btn-sm" onclick="planNoteSeen()">حسناً</button></div>';
   } else if (c.plan && c.plan !== 'free' && c.until && c.renew === false && c.until - Date.now() < 3 * 864e5 && c.until > Date.now() && localStorage.getItem('bplanwarn') !== String(c.until)) {
     html = '<div class="pn-t">' + ic('clock') + '<b>اشتراكك ينتهي ' + new Date(c.until).toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }) + '</b></div>' +
-      '<p>التجديد التلقائي مقفول في Google Play، فبعد التاريخ ده بترجع للخطة المجانية وتتوقف المزامنة السحابية.</p>' +
+      '<p>التجديد التلقائي متوقف في Google Play، فبعد هذا التاريخ ستعود إلى الخطة المجانية وتتوقف المزامنة السحابية.</p>' +
       '<div class="pn-b"><button class="btn btn-primary btn-sm" onclick="Billing.manage()">فعّل التجديد</button><button class="btn btn-ghost btn-sm" onclick="localStorage.setItem(\'bplanwarn\',\'' + c.until + '\');planNoteRender()">حسناً</button></div>';
   }
   el.innerHTML = html; el.hidden = !html;
@@ -9737,30 +9738,30 @@ function renderPlayLink(){
   var K = function(t){ return '<bdi class="pls-k" dir="ltr">' + t + '</bdi>'; };
   b.innerHTML = '<div class="pls">' +
     '<div class="pls-card" style="--i:0"><div class="pls-h"><span class="pls-n">١</span><b>فعّل واجهة Google Play في Google Cloud</b></div>' +
-      '<p>افتح الرابط بنفس حساب Google اللي عندك بيه حساب المطوّر، واختر مشروع (أو أنشئ مشروع باسم ' + K('banee-publish') + ')، وبعدين اضغط ' + K('Enable') + '.</p>' +
+      '<p>افتح الرابط بحساب Google نفسه الذي فيه حساب المطوّر، واختر مشروعاً (أو أنشئ مشروعاً باسم ' + K('banee-publish') + ')، ثم اضغط ' + K('Enable') + '.</p>' +
       A('https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com', 'فتح صفحة التفعيل') + '</div>' +
     '<div class="pls-card" style="--i:1"><div class="pls-h"><span class="pls-n">٢</span><b>أنشئ «حساب خدمة» وحمّل مفتاحه</b></div>' +
       '<ol><li>افتح الرابط، واكتب اسماً مثل ' + K('banee') + '، واضغط ' + K('Create and continue') + ' ثم ' + K('Done') + '. لا تحتاج إلى اختيار أدوار.</li>' +
-      '<li>افتح حساب الخدمة الجديد، ومن تبويب ' + K('Keys') + ' اضغط ' + K('Add key') + ' ثم ' + K('Create new key') + ' واختار ' + K('JSON') + '.</li>' +
-      '<li>بيتحمّل ملف ينتهي بـ ' + K('.json') + ' في جوالك. احتفظ بيه.</li></ol>' +
+      '<li>افتح حساب الخدمة الجديد، ومن تبويب ' + K('Keys') + ' اضغط ' + K('Add key') + ' ثم ' + K('Create new key') + ' واختر ' + K('JSON') + '.</li>' +
+      '<li>سيُنزَّل ملف ينتهي بـ ' + K('.json') + ' إلى جوالك. احتفظ به.</li></ol>' +
       A('https://console.cloud.google.com/iam-admin/serviceaccounts/create', 'إنشاء حساب الخدمة') +
-      '<details class="pls-help"><summary>' + ic('info') + 'طلعت ليك رسالة إن إنشاء المفاتيح ممنوع؟</summary>' +
+      '<details class="pls-help"><summary>' + ic('info') + 'ظهرت لك رسالة بأن إنشاء المفاتيح ممنوع؟</summary>' +
         '<p>هذا إعداد أمان يكون مفعّلاً افتراضياً في حسابات Google Cloud الجديدة التابعة لشركة أو منظمة، ونادراً ما يظهر في الحسابات الشخصية (Gmail).</p>' +
-        '<ol><li>افتح ' + K('IAM & Admin') + ' ثم ' + K('Organization Policies') + ' من الرابط تحت.</li>' +
+        '<ol><li>افتح ' + K('IAM & Admin') + ' ثم ' + K('Organization Policies') + ' من الرابط أدناه.</li>' +
         '<li>ابحث عن ' + K('Disable service account key creation') + ' واضغط ' + K('Manage policy') + '.</li>' +
-        '<li>اختار ' + K('Override parent\'s policy') + ' ثم ' + K('Not enforced') + ' واضغط ' + K('Set policy') + '.</li>' +
-        '<li>ارجع للخطوة ٢ وأنشئ المفتاح. ممكن ترجّع المنع بعد ما تحمّل الملف.</li></ol>' +
-        '<p>تغيير السياسة محتاج دور ' + K('Organization Policy Administrator') + '. لو ما عندك، الأسهل تعمل المشروع بحسابك الشخصي.</p>' +
+        '<li>اختر ' + K('Override parent\'s policy') + ' ثم ' + K('Not enforced') + ' واضغط ' + K('Set policy') + '.</li>' +
+        '<li>ارجع إلى الخطوة ٢ وأنشئ المفتاح. يمكنك إعادة المنع بعد تنزيل الملف.</li></ol>' +
+        '<p>تغيير السياسة يتطلب دور ' + K('Organization Policy Administrator') + '. إن لم يكن لديك، فالأسهل أن تنشئ المشروع بحسابك الشخصي.</p>' +
         A('https://console.cloud.google.com/iam-admin/orgpolicies/iam-disableServiceAccountKeyCreation', 'فتح سياسة المفاتيح') + '</details></div>' +
     '<div class="pls-card" style="--i:2"><div class="pls-h"><span class="pls-n">٣</span><b>امنحه صلاحية النشر في Play Console</b></div>' +
       '<ol><li>افتح Play Console ثم <b>المستخدمون والأذونات</b> ثم <b>دعوة مستخدمين جدد</b>.</li>' +
-      '<li>الصق بريد حساب الخدمة. بتلقاه في ملف JSON بعد ' + K('client_email') + '، وبينتهي بـ ' + K('iam.gserviceaccount.com') + '.</li>' +
+      '<li>الصق بريد حساب الخدمة. تجده في ملف JSON بعد ' + K('client_email') + '، وينتهي بـ ' + K('iam.gserviceaccount.com') + '.</li>' +
       '<li>في <b>أذونات الحساب</b> فعّل: إصدار التطبيقات في مسارات الاختبار، والإصدار للإنتاج، وإدارة الإصدارات، ثم اضغط <b>دعوة مستخدم</b>.</li></ol>' +
       A('https://play.google.com/console/users-and-permissions', 'فتح المستخدمين والأذونات') + '</div>' +
     '<div class="pls-card pls-last" style="--i:3"><div class="pls-h"><span class="pls-n">٤</span><b>ارفع ملف المفتاح هنا</b></div>' +
       '<p>يُحفظ في بانِي مرتبطاً بحسابك فقط، ولا يُستعمل إلا لرفع تطبيقاتك حين تطلب. يمكنك إلغاء الربط في أي وقت.</p>' +
       '<label class="pls-drop" id="pl-drop"><input type="file" id="pl-file" accept=".json,application/json" onchange="plFilePicked(this)">' +
-        '<span class="pls-dic">' + ic('download') + '</span><span class="pls-dt"><b id="pl-fname">اختار ملف المفتاح (JSON)</b><small id="pl-fsub">اللي حمّلته في الخطوة ٢</small></span></label>' +
+        '<span class="pls-dic">' + ic('download') + '</span><span class="pls-dt"><b id="pl-fname">اختر ملف المفتاح (JSON)</b><small id="pl-fsub">الذي نزّلته في الخطوة ٢</small></span></label>' +
       '<button class="btn btn-primary" id="pl-go" onclick="playLinkSave()" disabled>' + ic('check') + 'تحقق واربط</button></div>' +
   '</div>';
 }
@@ -9787,7 +9788,7 @@ function playFirstHtml(app){
   var bs = app.apkBuild || {}, F = bs.files || {};
   return '<div class="pl-note">' + ic('info') + '<b>أول نشر لهذا التطبيق: خطوة واحدة يدوية</b><small>Google بتشترط إنك تنشئ التطبيق وترفع أول نسخة بنفسك، وبعدها كل التحديثات بترفع من بانِي بضغطة.</small>' +
     '<ol class="pl-steps"><li>افتح <a href="https://play.google.com/console" target="_blank" rel="noopener">Play Console</a> واضغط «إنشاء تطبيق» باسم «' + esc(app.name) + '».</li>' +
-    '<li>في «الاختبار الداخلي» أنشئ إصداراً وارفع ملف AAB ده' + (F['app.aab'] ? ': <a class="btn btn-ghost btn-sm" href="' + esc(F['app.aab']) + '" target="_blank" rel="noopener">تحميل AAB</a>' : '') + '</li>' +
+    '<li>في «الاختبار الداخلي» أنشئ إصداراً وارفع ملف AAB هذا' + (F['app.aab'] ? ': <a class="btn btn-ghost btn-sm" href="' + esc(F['app.aab']) + '" target="_blank" rel="noopener">تحميل AAB</a>' : '') + '</li>' +
     '<li>تأكد إن معرّف التطبيق <bdi dir="ltr">' + esc(bs.pkg || '') + '</bdi> هو نفسه، ثم ارجع هنا.</li></ol>' +
     '<button class="btn btn-primary btn-sm" onclick="playFirstDone()">' + ic('check', 'i-sm') + 'رفعت أول نسخة</button></div>';
 }
@@ -9805,7 +9806,7 @@ function playPublishGo(track, sure){
   // أول نشر للتطبيق: Google ما بتسمح بالرفع الآلي قبل ما التطبيق يتنشأ في Play Console وتترفع أول نسخة يدوياً، فنوضح ده قبل ما يضغط ويفشل
   if (!app.playDone && !app.playFirstAck) { if (st) { st.innerHTML = playFirstHtml(app); st.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else toast('أول نشر للتطبيق لازم يكون يدوي في Play Console', 'err'); return; }
   // الإنتاج = مراجعة Google ثم وصول لكل مستخدمي المتجر، فما يحصل بضغطة واحدة
-  if (track === 'production' && !sure) { if (st) st.innerHTML = '<div class="pl-note">' + ic('alert') + '<b>تنشر الإصدار ' + toAr((app.signing && app.signing.vc) || 1) + ' للإنتاج؟</b><small>بيترسل لمراجعة Google، وبعد الموافقة بيوصل لكل مستخدمي المتجر. الأفضل تجرّبه في «الاختبار الداخلي» أولاً.</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-accent btn-sm" onclick="playPublishGo(\'production\', true)">أكّد النشر للإنتاج</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pl-pub\').innerHTML=\'\'">إلغاء</button></div></div>'; return; }
+  if (track === 'production' && !sure) { if (st) st.innerHTML = '<div class="pl-note">' + ic('alert') + '<b>تنشر الإصدار ' + toAr((app.signing && app.signing.vc) || 1) + ' للإنتاج؟</b><small>سيُرسل إلى مراجعة Google، وبعد الموافقة يصل إلى كل مستخدمي المتجر. الأفضل أن تجرّبه في «الاختبار الداخلي» أولاً.</small><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-accent btn-sm" onclick="playPublishGo(\'production\', true)">أكّد النشر للإنتاج</button><button class="btn btn-ghost btn-sm" onclick="document.getElementById(\'pl-pub\').innerHTML=\'\'">إلغاء</button></div></div>'; return; }
   if (st) st.innerHTML = '<span class="spin-s"></span>يرفع الإصدار إلى حسابك في Google Play…';
   proxyCall({ op: 'playPublish', id: bs.id, pkg: bs.pkg, track: track, notes: (app.chat || []).filter(function(m){ return m.role === 'me'; }).slice(-3).map(function(m){ return '• ' + m.text.slice(0, 80); }).join('\n') || 'تحسينات وإصلاحات' })
     .then(function(r){
@@ -10539,7 +10540,7 @@ function stQueueChip(){
   var el = document.getElementById('chat-queued');
   if (!q.length) { if (el) el.remove(); return; }
   if (!el && log) { el = document.createElement('div'); el.id = 'chat-queued'; log.appendChild(el); }
-  if (el) { el.innerHTML = q.map(function(x){ var i = stQueue().indexOf(x); return '<div class="msg me queued"><div class="msg-b">' + esc(x.msg) + '<small>منتظرة: ستُنفَّذ بعد أن ينتهي المساعد · <a href="#" onclick="stQueueDrop(' + i + ');return false">إلغاء</a></small></div></div>'; }).join(''); log.scrollTop = log.scrollHeight; }
+  if (el) { el.innerHTML = q.map(function(x){ var i = stQueue().indexOf(x); return '<div class="msg me queued"><div class="msg-b">' + esc(x.msg) + '<small>منتظرة: ستُنفَّذ بعد أن ينتهي المساعد · <a href="#" class="q-drop" role="button" onclick="stQueueDrop(' + i + ');return false">إلغاء</a></small></div></div>'; }).join(''); log.scrollTop = log.scrollHeight; }
 }
 setInterval(function(){
   if (!ST || ST.busy) return;

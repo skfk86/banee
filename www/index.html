@@ -3460,6 +3460,11 @@ function plCheckCode(js){
 
 // ════ حارس النماذج الضعيفة (مستلهم من Agent8088 + OpenCode — كلها مفروضة بالكود لا بالوصف) ════
 function normToolCall(raw){
+  // صيغ بتضيع: مصفوفة استدعاءات (ننفّذ الأولى)، وصيغة OpenAI ({tool_calls:[{function:{name, arguments}}]} أو {name, arguments})
+  if (Array.isArray(raw)) raw = raw.filter(function(x){ return x && typeof x === 'object'; })[0];
+  if (raw && Array.isArray(raw.tool_calls) && raw.tool_calls.length) raw = raw.tool_calls[0];
+  if (raw && raw.function && typeof raw.function === 'object') raw = raw.function;
+  if (raw && raw.name && raw.arguments != null && !raw.tool) { var ar = raw.arguments; if (typeof ar === 'string') { try { ar = JSON.parse(ar); } catch (e) { ar = {}; } } raw = Object.assign({}, ar || {}, { tool: raw.name }); }
   if (!raw || typeof raw !== 'object') return {};
   var a = Object.assign({}, raw);
   var t = String(a.tool || a.action || a.name_tool || '').trim().toLowerCase();
@@ -5738,7 +5743,7 @@ function oaiContent(input){
   return [{ type: 'text', text: input.text || '' }].concat((input.images || []).map(function(b){ return { type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b } }; }));
 }
 function askOAI(key, role, input, json){
-  var c = provCfg() || {}, p = provById(c.id) || provById('openai'), base = (c.base || p.base || '').replace(/\/+$/, ''), model = c.model, attempt = 0, noImg = false, noJson = false;
+  var c = provCfg() || {}, p = provById(c.id) || provById('openai'), base = (c.base || p.base || '').replace(/\/+$/, ''), model = c.model, attempt = 0, noImg = false, noJson = false, cut = 0;
   if (!base || !model) return Promise.reject(new Error('اختر النموذج من إعدادات المفتاح أولاً'));
   function once(){
     var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 600000);
@@ -5753,6 +5758,8 @@ function askOAI(key, role, input, json){
         if (r.ok) {
           var ch = (d.choices || [])[0] || {}, m = ch.message || {}, t = typeof m.content === 'string' ? m.content : (m.content || []).map(function(x){ return x.text || ''; }).join('');
           if (!t) throw { retry: true, msg: 'رد فارغ' };
+          // رد مقطوع (finish_reason=length) كان بيتقبل كأنه كامل: الوكيل يقرأ JSON ناقص والخطة تضيع شاشاتها الأخيرة
+          if (ch.finish_reason === 'length' && (!json || role === 'planner' || role === 'agent')) { if (cut++ >= 1) throw { fatal: true, msg: 'الرد أطول من الحد المسموح لنموذج ' + p.name + '. قسّم طلبك إلى أجزاء أصغر أو اختر نموذجاً أكبر.' }; throw { retry: true, now: true, msg: 'رد مقطوع' }; }
           return t;
         }
         var msg = (d.error && (d.error.message || d.error)) || d.message || ('HTTP ' + r.status); msg = String(msg);
@@ -5774,7 +5781,7 @@ function askOAI(key, role, input, json){
   return once();
 }
 function askClaude(key, role, input, json){
-  var attempt = 0;
+  var attempt = 0, cut = 0;
   function once(){
     var ctrl = new AbortController(), timer = setTimeout(function(){ ctrl.abort(); }, 600000);
     return fetch('https://api.anthropic.com/v1/messages', {
@@ -5793,6 +5800,7 @@ function askClaude(key, role, input, json){
           if (d.stop_reason === 'refusal') throw { fatal: true, msg: 'اعتذر Claude عن هذا الطلب. أعد صياغته بشكل أوضح.' };
           var t = (d.content || []).filter(function(b){ return b.type === 'text'; }).map(function(b){ return b.text; }).join('');
           if (!t) throw { retry: true, msg: 'رد فارغ' };
+          if (d.stop_reason === 'max_tokens' && (!json || role === 'planner' || role === 'agent')) { if (cut++ >= 1) throw { fatal: true, msg: 'الرد أطول من الحد المسموح لـ Claude. قسّم طلبك إلى أجزاء أصغر.' }; throw { retry: true, msg: 'رد مقطوع' }; }
           return t;
         }
         var msg = (d.error && d.error.message) || ('HTTP ' + r.status);
@@ -5813,7 +5821,7 @@ function waitOnline(ms){
   return new Promise(function(res){ var t = setTimeout(done, ms || 120000); function done(){ clearTimeout(t); window.removeEventListener('online', on); res(); } function on(){ setTimeout(done, 1500); } window.addEventListener('online', on); });
 }
 function ask(key, role, input, json, level){
-  var attempt = 0, off = 0, mi = firstAlive();
+  var attempt = 0, off = 0, mi = firstAlive(), cut = 0;
   if (key === 'PROXY') return askProxy(role, input, json, level);
   if (/^sk-ant-/.test(key)) return askClaude(key, role, input, json);
   if (key && key === localKey() && keyProv(key).base !== undefined) return askOAI(key, role, input, json);
@@ -5821,7 +5829,8 @@ function ask(key, role, input, json, level){
   function send(){
     var ctrl = new AbortController();
     var timer = setTimeout(function(){ ctrl.abort(); }, 300000); // الشاشات الكبيرة مع التفكير قد تأخذ أكثر من دقيقتين
-    var cfg = thinkCfg(role, MODELS[mi], { temperature: json ? 0.4 : 0.5, maxOutputTokens: 32768 }, level);
+    // رد مقطوع قبل كده: تفكير أقل عشان يفضل مكان للرد نفسه (الإعادة بنفس الإعدادات كانت بتتقطع تاني)
+    var cfg = thinkCfg(role, MODELS[mi], { temperature: json ? 0.4 : 0.5, maxOutputTokens: 32768 }, cut ? 'low' : level);
     if (json) cfg.responseMimeType = 'application/json';
     return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODELS[mi]+':generateContent?key='+encodeURIComponent(key), {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctrl.signal,
@@ -5832,7 +5841,7 @@ function ask(key, role, input, json, level){
         var c = d.candidates && d.candidates[0];
         var t = ((c && c.content && c.content.parts) || []).map(function(p){ return p.thought ? '' : (p.text || ''); }).join('');
         if (!t) throw { retry: true, msg: 'رد فارغ' };
-        if (c.finishReason === 'MAX_TOKENS' && (!json || role === 'planner')) throw { retry: true, msg: 'رد مقطوع' }; // خطة مقطوعة تضيع شاشاتها الأخيرة
+        if (c.finishReason === 'MAX_TOKENS' && (!json || role === 'planner')) { if (cut++ >= 1) throw { fatal: true, msg: 'الرد أطول من الحد المسموح للنموذج. قسّم طلبك إلى أجزاء أصغر.' }; throw { retry: true, msg: 'رد مقطوع' }; } // خطة مقطوعة تضيع شاشاتها الأخيرة
         return t;
       });
       return r.json().catch(function(){ return {}; }).then(function(e){
@@ -9150,9 +9159,11 @@ function ocEdit(js, find, rep, all){
 function vagueMsg(msg, picks){
   if (picks && picks.length) return false;
   var m = String(msg || '').trim(); if (m.length > 220) return false;
+  // طلب ميزة صريح («أضف شاشة للأخطاء»، «اعمل معدل الأمطار») مش شكوى مبهمة، حتى لو فيه كلمة زي «خطأ»
+  if (/^(أضف|اضف|ضيف|ضف|زوّد|زود|اعمل|أنشئ|انشئ|سوّي|سوي|ابني|أبني|اكتب|غيّر|غير|بدّل|بدل|احذف|شيل)(\s|$)/.test(m)) return false;
   return /مشكل|خرب|عطل|بايظ|واقف|علّق|علق|ناقص|غلط|خطأ|عيب|مقطوع|متداخل|مزدحم|مش شغال|مو شغال|لا يعمل|لا يظهر|لا تظهر|ما\s?(شغال|بيشتغل|بتشتغل|بيظهر|بتظهر|ظاهر|بيفتح|بتفتح|بيحفظ|بيتحفظ|بيستجيب|بيتحرك|ظهر|اشتغل)|مافي|ما في/.test(m) && m.length <= 140
     // أفعال التعديل وحدها («عدّل لون الزر») طلب واضح، مش شكوى: المفسّر بس للرسالة القصيرة جداً («حسّنه»، «صلّح التصميم»)
-    || (m.length <= 28 && /حسّن|حسن|أحسن|احسن|اصلح|أصلح|صلح|صلّح|عدّل|عدل/.test(m));
+    || (m.length <= 28 && /(^|\s)(حسّن|حسن|أحسن|احسن|اصلح|أصلح|صلح|صلّح|عدّل|عدل)/.test(m)); // «معدل» ما تتحسب «عدّل»
 }
 function interpretMsg(app, key, msg){
   var plan = app.ck.plan, rt = app.ck.runtime || {};
@@ -9383,6 +9394,10 @@ function chatAgent(app, key, msg, onStep, opts){
           if (!opts.plan && n < MAX - 1) {
             var miss = (opts.picks || []).map(function(p){ return String(p.screen || '').split(' ')[0]; }).filter(function(id, i, arr){ return id && scr(id) && arr.indexOf(id) === i && !touched[id]; });
             if (miss.length && !ev.pickBounce) { ev.pickBounce = 1; hist.push({ call: 'done (عناصر محددة لم تُعدَّل)', obs: '⚠ المستخدم حدد عناصر في الشاشات: ' + miss.join('، ') + ' ولم تعدّل هذه الشاشات أبداً، فطلبه لم يُنفَّذ عليها. نفّذه على تلك العناصر الآن (search بنصها ثم edit)، أو إن كانت لا تحتاج تغييراً فاذكر ذلك صراحة في reply لكل عنصر.' }); return loop(); }
+            // الوكيل شغّل الفحص بنفسه وفي أخطاء جديدة وكتب «أصلحت كل شيء»: نرجّعه (مرتين)، وبعدها الرد يذكرها بصدق
+            var ni = ev.testedAfterEdit ? newIssues() : 0;
+            if (ni && (ev.issueBounces || 0) < 2) { ev.issueBounces = (ev.issueBounces || 0) + 1; hist.push({ call: 'done (أخطاء باقية)', obs: '⚠ آخر run أظهر ' + ni + ' أخطاء جديدة في الشاشات التي عدّلتها:\n' + issuesText(app, ev.res || {}).slice(0, 1200) + '\nأصلحها ثم run ثم done، ولا تقل إن كل شيء يعمل وهو لا يعمل.' }); ev.testedAfterEdit = false; return loop(); }
+            ev.leftIssues = ni;
             var nd = ev.testedAfterEdit ? newDesign() : { n: 0 };
             if (nd.n && (ev.designBounces || 0) < 1) { ev.designBounces = (ev.designBounces || 0) + 1; hist.push({ call: 'done (فحص التصميم)', obs: '⚠ تعديلك أضاف عيوب تصميم يراها المستخدم:\n' + nd.text + '\nأصلحها ثم run ثم done.' }); ev.testedAfterEdit = false; return loop(); }
             if (Object.keys(touched).length && !ev.hypeBounce && /ممتاز|بأفضل شكل|بشكل مثالي|مثالي|احترافي|رائع|مذهل|بسلاسة|أجمل/.test(rt)) { ev.hypeBounce = 1; hist.push({ call: 'done (رد مبالغ)', obs: '⚠ ردك فيه أوصاف دعائية («ممتاز»، «بأفضل شكل»…) لا يمكن للمستخدم التحقق منها. أعد done بنفس العمل لكن صف التغييرات الفعلية فقط: أي عنصر، وما الذي تغيّر فيه بالتحديد (اللون أو المسافة أو الحجم قبل وبعد)، وما لم يتغيّر.' }); return loop(); }
@@ -9398,7 +9413,12 @@ function chatAgent(app, key, msg, onStep, opts){
       return act(a).then(function(obs){ var note = guard.record(a, sig, obs); hist.push({ call: call, sig: sig, obs: String(obs) + note }); return loop(); });
     });
   }
-  return loop().then(function(){ return { reply: reply, asked: asked, touched: touched, steps: n, log: hist, plan: planItems, checked: checked, todos: todos, verdict: computeVerdict(ev), usedSkills: loadedSkills, delegated: delegated }; });
+  return loop().then(function(){
+    var exhausted = !opts.plan && !reply && !asked && n >= MAX && Object.keys(touched).length > 0;
+    if (exhausted) reply = 'بلغتُ الحد الأقصى لخطوات هذا الطلب قبل أن أكمله. ما عدّلته محفوظ ويمكنك التراجع عنه، والمتبقي موضح في المهام أدناه. اكتب «أكمل» لأواصل من حيث توقفت.';
+    else if (ev.leftIssues && reply) reply += '\n\nتنبيه: بقيت ' + toAr(ev.leftIssues) + ' أخطاء تشغيل جديدة لم أتمكن من إصلاحها، وتظهر في نتيجة الفحص.';
+    return { reply: reply, asked: asked, touched: touched, steps: n, log: hist, plan: planItems, checked: checked, todos: todos, verdict: computeVerdict(ev), usedSkills: loadedSkills, delegated: delegated, exhausted: exhausted };
+  });
 }
 var ST = { id: null, file: null, tab: 'editor', dirty: false, busy: false };
 // المساعد واحد: لما يبدأ شغل بيتسجّل التطبيق اللي شغال عليه، فحالة «مشغول» تظهر في تطبيقها بس (كانت بتظهر في أي تطبيق تفتحه)
@@ -10771,7 +10791,7 @@ function stSend(queuedText){
       var finalIssues = app.ck.runtime ? (function(){ var c = 0; for (var k in app.ck.runtime) c += (app.ck.runtime[k] || []).filter(function(m){ return !/^تصميم:/.test(m); }).length; return c; })() : 0;
       // «مُتحقَّق» بس لو آخر تشغيل كان على الكود الحالي نفسه، مش نتيجة قديمة من قبل التعديل
       var finalVerdict = computeVerdict({ edited: true, staticOk: true, testedAfterEdit: !!app.ck.runtime && app.ck.rtHash === codeHash(app), issues: finalIssues });
-      app.chat.push({ role: 'ai', text: (r.reply || 'تم التعديل.') + planTxt + (r.asked ? '\n\n' + r.asked : ''), files: files, diff: Object.keys(diff).length ? diff : undefined, verdict: finalVerdict, usedSkills: r.usedSkills, delegated: r.delegated });
+      app.chat.push({ role: 'ai', text: (r.reply || ('عدّلت: ' + ids.join('، ') + '.')) + planTxt + (r.asked ? '\n\n' + r.asked : ''), files: files, diff: Object.keys(diff).length ? diff : undefined, verdict: finalVerdict, usedSkills: r.usedSkills, delegated: r.delegated });
       if (r.touched && r.touched.__data) dataVerdict(app, app.chat[app.chat.length - 1], (prev.ck.plan && prev.ck.plan.seed) || {});
       var mi = app.chat.length - 1, rt = shotRoute || (function(){ var s0 = app.ck.plan.screens.filter(function(x){ return x.id === ids[0]; })[0]; return s0 && !/:/.test(s0.route) ? s0.route : null; })();
       if (rt) liveLook(app, rt, null).then(function(a){ if (!a.image) return; ST.shots = ST.shots || {}; ST.shots[app.id + ':' + mi] = { before: ST.before, after: a.image }; if (ST.id === app.id) stChat(); }, function(){});
@@ -10779,7 +10799,7 @@ function stSend(queuedText){
     });
   }).catch(function(e){
     // توقف في المنتصف (انتهاء الرصيد أو الحصة): نعيد التطبيق كما كان، فلا يبقى نصف تعديل
-    restorePrev();
+    restorePrev(); if (b0) setRuntime(app, b0); else if (app.ck) app.ck.runtime = null; // نتائج فحص الكود الملغي ما تفضل معروضة
     app.chat.push({ role: 'ai', text: 'تعذّر إكمال الطلب: ' + (e && (e.message || e.text) || 'خطأ غير معروف') + '. أعدت تطبيقك كما كان، ملفاتك لم تتغير.' });
   }).then(function(){ ST.busy = false; saveApps(); if (ST.id === app.id) { stRender(); stPreview(); stChat(); if (window.innerWidth < 900) toast('انتهى المساعد، افتح المعاينة لترى النتيجة','suc'); } });
 }

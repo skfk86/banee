@@ -21,10 +21,10 @@ const R = [], ok = (n, c, x) => R.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: '
     window.loadLocalApps = () => Promise.resolve([{ id: 'loc-a', name: 'مشروع محلي', status: 'ready', chat: [], ck: { plan: { screens: [] }, screens: {} } }]);
     window.cloudSyncOn = () => false;
     localStorage.setItem('bprofile_c_u9', JSON.stringify({ name: 'علوش', plan: 'free', appsLocal: true }));
-    const t0 = Date.now(); let done = false;
-    const pr = loadCloud({ uid: 'u9', email: 'a@x.com', providerData: [] }).then(() => { done = true; });
+    const t0 = Date.now(); let done = false, doneAt = 0;
+    const pr = loadCloud({ uid: 'u9', email: 'a@x.com', providerData: [] }).then(() => { done = true; doneAt = Date.now() - t0; });
     await wait(6500);
-    const out = { opened: done, ms: Date.now() - t0, plan: S.profile && S.profile.plan, apps: (S.apps || []).map(a => a.id).join(',') };
+    const out = { opened: done, ms: doneAt, plan: S.profile && S.profile.plan, apps: (S.apps || []).map(a => a.id).join(',') };
     release(); await wait(300);
     out.after = S.profile && S.profile.plan; out.fresh = !!(S.profile && S.profile.fresh);
     out.cached = JSON.parse(localStorage.getItem('bprofile_c_u9') || '{}').plan;

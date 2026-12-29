@@ -4272,7 +4272,7 @@ function cloudPush(id, json, force){
   check.then(function(cm){
     if (cm && !cm.deleted && cm.updatedAt !== known) {
       // السحابة اتغيّرت من جهاز تاني: ما نكتب فوقها. نعلّم تعديل الجهاز، والسحب الجاي يحفظه «نسخة الجهاز» ويجيب الأحدث
-      delete PUSHING[id]; delete PUSHING_AT[id]; delete PUSH_NEXT[id]; syncDirty(id, true);
+      delete PUSHING[id]; delete PUSHING_AT[id]; delete PUSH_NEXT[id]; var bd = syncBook(); bd.d[id] = 1; syncSave(bd);
       if (!PULL_SOON) PULL_SOON = setTimeout(function(){ PULL_SOON = null; cloudPull(); }, 1500);
       return;
     }

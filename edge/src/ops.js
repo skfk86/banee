@@ -328,6 +328,11 @@ async function gh(env, cfg, path, method = 'GET', body) {
   const t = await r.text(); let j = null; try { j = JSON.parse(t || 'null'); } catch (e) {}
   return { code: r.status, json: j };
 }
+// اسم تشغيل البناء في GitHub (المستودع عام): بصمة من المعرّف بدل المعرّف نفسه، عشان ما يقدر أحد يقرأ ملفات التطبيق من اسم التشغيل
+async function runTag(id) {
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('banee-run:' + id)));
+  return Array.from(h.slice(0, 8), b => b.toString(16).padStart(2, '0')).join('');
+}
 async function ownsApk(env, user, id) {
   const d = await fsDoc(env, 'apk/' + id);
   return d && fsVal(d.fields && d.fields.owner) === user.uid;
@@ -346,7 +351,8 @@ export async function apkBuild(env, cfg, user, req) {
   const mode = req.mode === 'store' ? 'store' : 'apk', k = /^[0-9a-f]{64}$/.test(String(req.k || '')) ? String(req.k) : '';
   if (mode === 'store' && !k) return E('bad_request', 'طلب غير صالح');
   // k لحزمة المتجر إلزامي، ولـ APK التجربة اختياري: مفتاح التطبيق الثابت فالنسخة الجديدة تتثبت فوق القديمة
-  const body = { event_type: 'apk', client_payload: k ? { id, mode, k } : { id, mode } };
+  const tag = await runTag(id);
+  const body = { event_type: 'apk', client_payload: k ? { id, mode, k, tag } : { id, mode, tag } };
   let r = await gh(env, cfg, '/dispatches', 'POST', body);
   if (r.code !== 204 && (r.code === 0 || r.code >= 500)) { await new Promise(x => setTimeout(x, 1500)); r = await gh(env, cfg, '/dispatches', 'POST', body); } // خطأ مؤقت من GitHub: محاولة تانية
   if (r.code !== 204) {
@@ -392,7 +398,8 @@ export async function apkStatus(env, cfg, user, req) {
     return { ok: true, state: 'ready', url: files['app.apk'], files };
   }
   const runs = await gh(env, cfg, '/actions/runs?event=repository_dispatch&per_page=30');
-  const run = ((runs.json && runs.json.workflow_runs) || []).filter(x => x.display_title === 'apk ' + id)[0];
+  const tag = await runTag(id);
+  const run = ((runs.json && runs.json.workflow_runs) || []).filter(x => x.display_title === 'apk ' + tag || x.display_title === 'apk ' + id)[0];
   if (run && run.status === 'completed' && run.conclusion !== 'success') return apkFailed(env, user, id, run.conclusion === 'cancelled' ? 'cancelled' : 'build');
   if (!run) {
     // التشغيل طلع من القائمة (أو ما بدأ) ومر وقت طويل: نعلن الفشل بدل «في الطابور» للأبد
@@ -476,10 +483,13 @@ export async function playPublish(env, cfg, user, req, link) {
   let draft = false;
   if (tr.code !== 200 && /draft/i.test((tr.json.error && tr.json.error.message) || '')) { draft = true; tr = await playApi(env, tok, 'PUT', pkg + '/edits/' + ed.json.id + '/tracks/' + track, rel1('draft')); }
   if (tr.code !== 200) return fail(tr);
-  const cm = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + ':commit', {});
+  let cm = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + ':commit', {});
+  // تطبيق عليه «النشر المُدار» أو تحديث مرفوض: Google ترفض الإرسال التلقائي للمراجعة. نحفظ التغيير، وصاحب التطبيق يضغط «إرسال للمراجعة» بنفسه
+  let review = false;
+  if (cm.code !== 200 && /changesNotSentForReview|sent for review/i.test((cm.json && cm.json.error && cm.json.error.message) || '')) { review = true; cm = await playApi(env, tok, 'POST', pkg + '/edits/' + ed.json.id + ':commit?changesNotSentForReview=true', {}); }
   if (cm.code !== 200) return fail(cm);
   await env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), user.uid, 'PLAY', pkg + ' v' + up.json.versionCode + ' ' + track).run();
-  return { ok: true, versionCode: up.json.versionCode, track, draft };
+  return { ok: true, versionCode: up.json.versionCode, track, draft, review };
 }
 
 // ── إشعارات من صاحب التطبيق لكل مستخدميه (FCM بحساب خدمة الخادم) ──

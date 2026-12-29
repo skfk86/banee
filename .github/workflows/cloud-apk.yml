@@ -7,7 +7,8 @@ on:
   repository_dispatch:
     types: [apk]
 
-run-name: apk ${{ github.event.client_payload.id }}
+# اسم التشغيل ببصمة من المعرّف لا المعرّف نفسه: المستودع عام، والمعرّف كان يكفي لقراءة ملفات تطبيق المستخدم
+run-name: apk ${{ github.event.client_payload.tag || 'build' }}
 
 permissions:
   contents: read
@@ -20,6 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: إخفاء معرّف البناء من السجل العام
+        run: echo "::add-mask::$(jq -r '.client_payload.id // empty' "$GITHUB_EVENT_PATH")"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -49,11 +52,11 @@ jobs:
           if [ "$MODE" = "store" ]; then echo "STORE=1" >> "$GITHUB_ENV"; fi
           mkdir -p in && cd in
           BASE="https://firestore.googleapis.com/v1/projects/bani-b28a0/databases/(default)/documents/apk/$ID"
-          curl -sf "$BASE" -o meta.json
+          curl -sf --retry 4 --retry-all-errors --retry-delay 2 "$BASE" -o meta.json
           N=$(jq -r '.fields.parts.integerValue // "0"' meta.json)
           [ "$N" -ge 1 ] && [ "$N" -le 60 ] || { echo "bad parts"; exit 1; }
           : > b64
-          for i in $(seq 0 $((N-1))); do curl -sf "$BASE/parts/$i" | jq -jr '.fields.d.stringValue' >> b64; done
+          for i in $(seq 0 $((N-1))); do curl -sf --retry 4 --retry-all-errors --retry-delay 2 "$BASE/parts/$i" | jq -jr '.fields.d.stringValue' >> b64; done
           base64 -d b64 > app.zip
           ls -la app.zip
           AD=$(jq -r '.fields.admob.stringValue // ""' meta.json)
@@ -217,6 +220,8 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: إخفاء معرّف البناء من السجل العام
+        run: echo "::add-mask::$(jq -r '.client_payload.id // empty' "$GITHUB_EVENT_PATH")"
       - uses: actions/download-artifact@v4
         with:
           name: apk
@@ -255,7 +260,10 @@ jobs:
           F=""; [ -f keybox.enc ] && F="keybox.enc"; [ -f app.aab ] && F="$F app.aab"; F="$F app.apk"
           # بناء جديد لنفس التطبيق (تحديث): نحذف الإصدار السابق أولاً وإلا يفشل الإنشاء لأن الوسم موجود
           gh release delete "apk-$ID" --repo "$GITHUB_REPOSITORY" --cleanup-tag -y 2>/dev/null || true
-          gh release create "apk-$ID" $F --repo "$GITHUB_REPOSITORY" --title "apk $ID" --notes "بناء سحابي من بانِي" --prerelease
+          gh release create "apk-$ID" $F --repo "$GITHUB_REPOSITORY" --title "apk" --notes "بناء سحابي من بانِي" --prerelease
+          # بلا R2 الملفات في إصدار عام: نمسح إصدارات البناء الأقدم من ٣ أيام (صاحبها نزّلها أو يقدر يعيد البناء)
+          OLD=$(date -u -d '3 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name | startswith(\"apk-\")) | select(.created_at < \"$OLD\") | .tag_name" 2>/dev/null | head -50 | while read -r T; do gh release delete "$T" --repo "$GITHUB_REPOSITORY" --cleanup-tag -y >/dev/null 2>&1 || true; done
 
   # ملف حالة يكتبه سير العمل دايماً (نجح أو فشل): الخادم كان بيعرف الحالة من قائمة آخر ٣٠ تشغيل في GitHub،
   # فلو التشغيل طلع من القائمة البناء يفضل «في الطابور» للأبد والفشل ما يظهر
@@ -264,6 +272,8 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
+      - name: إخفاء معرّف البناء من السجل العام
+        run: echo "::add-mask::$(jq -r '.client_payload.id // empty' "$GITHUB_EVENT_PATH")"
       - uses: actions/download-artifact@v4
         continue-on-error: true
         with:

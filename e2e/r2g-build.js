@@ -15,7 +15,7 @@ const R = [], ok = (n, c, x) => R.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: '
 
   const r = await p.evaluate(async () => {
     window.apkSlots = () => [document.getElementById('st-x') || (() => { const d = document.createElement('div'); d.id = 'st-x'; document.body.appendChild(d); return d; })()];
-    const of = FB.f, oa = FB.auth, op = window.proxyCall, ofd = window.fdoc; const dels = [], sets = [];
+    const oFB = window.FB; window.FB = window.FB || {}; const of = FB.f, oa = FB.auth, op = window.proxyCall, ofd = window.fdoc; const dels = [], sets = [];
     window.fdoc = function(){ return Array.prototype.join.call(arguments, '/'); };
     FB.auth = { currentUser: { uid: 'u1' } };
     FB.f = { deleteDoc: (pth) => { dels.push(pth); return Promise.resolve(); }, setDoc: (pth, d) => { sets.push([pth, d]); return Promise.resolve(); } };
@@ -34,7 +34,7 @@ const R = [], ok = (n, c, x) => R.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: '
     try { apkPoll(app2, 'b2', 0); } catch (e) {}
     window.setTimeout = ot; await new Promise(x => setTimeout(x, 80));
     res.failDels = dels.slice();
-    FB.f = of; FB.auth = oa; window.proxyCall = op; window.fdoc = ofd; S.apps = S.apps.filter(a => a !== app && a !== app2);
+    FB.f = of; FB.auth = oa; window.FB = oFB; window.proxyCall = op; window.fdoc = ofd; S.apps = S.apps.filter(a => a !== app && a !== app2);
     return res;
   });
   ok('after a build the uploaded parts are deleted', r.dels.length === 3 && r.dels.every(d => /^apk\/b1\/parts\/\d$/.test(d)), JSON.stringify(r));

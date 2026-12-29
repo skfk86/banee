@@ -9667,7 +9667,7 @@ function cloudApk(app, blob, cfg){
   apkSt('<span class="spin-s"></span>يرفع ملفات تطبيقك…');
   return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(String(r.result).split(',')[1]); }; r.onerror = rej; r.readAsDataURL(blob); })
   .then(function(b64){
-    var CH = 700000, n = Math.ceil(b64.length / CH);
+    var CH = 700000, n = Math.ceil(b64.length / CH); APK_PARTS = n;
     if (n > 60) throw new Error('المشروع أكبر من حد البناء السحابي، حمّله وابنه من GitHub');
     var meta = { owner: uid, parts: n, appId: cfg.appId, admob: cfg.admobAppId || '', createdAt: Date.now() };
     if (signed) { meta.vc = vc; meta.vn = cfg.version || '1.0'; if (app.signing && app.signing.kb) meta.kb = app.signing.kb; }
@@ -9679,7 +9679,7 @@ function cloudApk(app, blob, cfg){
   .then(function(){ apkSt('<span class="spin-s"></span>يبدأ البناء…'); return proxyCall(K ? { op: 'apkBuild', id: id, mode: store ? 'store' : 'apk', k: K } : { op: 'apkBuild', id: id }); })
   .then(function(r){
     if (!r || !r.ok) throw new Error((r && r.error && r.error.message) || 'تعذّر بدء البناء');
-    app.apkBuild = { id: id, at: Date.now(), store: store, k: K, vc: vc, pkg: cfg.appId }; saveApps();
+    app.apkBuild = { id: id, at: Date.now(), store: store, k: K, vc: vc, pkg: cfg.appId, parts: APK_PARTS }; saveApps();
     apkPoll(app, id, 0);
   })
   .catch(function(e){ apkSt(esc(e.message || 'تعذّر البناء'), 'err'); if (b) b.disabled = false; });
@@ -9814,7 +9814,7 @@ function playPublishGo(track, sure){
         if (st) st.innerHTML = '<span style="color:#C42D33">' + esc((r && r.error && r.error.message) || 'تعذّر الرفع') + '</span>'; return; }
       app.playDone = Date.now(); saveApps();
       var tn = { internal: 'الاختبار الداخلي', alpha: 'الاختبار المغلق', beta: 'الاختبار المفتوح', production: 'الإنتاج (بعد مراجعة Google)' }[r.track];
-      if (st) st.innerHTML = ic('check') + '<b>رُفع الإصدار ' + toAr(r.versionCode) + ' إلى «' + tn + '»</b>' + (r.draft ? '<small>تطبيقك ما زال مسودة في Play Console: افتحه واضغط «مراجعة الإصدار» لإكماله.</small>' : '<small>يظهر في Play Console خلال دقائق.</small>');
+      if (st) st.innerHTML = ic('check') + '<b>رُفع الإصدار ' + toAr(r.versionCode) + ' إلى «' + tn + '»</b>' + (r.draft ? '<small>تطبيقك ما زال مسودة في Play Console: افتحه واضغط «مراجعة الإصدار» لإكماله.</small>' : r.review ? '<small>حُفظ الإصدار، لكن Google تطلب أن تُرسله للمراجعة بنفسك لهذا التطبيق: افتح Play Console ← نظرة عامة على النشر ← «إرسال التغييرات للمراجعة».</small>' : '<small>يظهر في Play Console خلال دقائق.</small>');
       toast('رُفع إلى Google Play ✓', 'suc');
     }, function(){ if (st) st.textContent = 'تعذّر الاتصال، حاول مرة أخرى'; });
 }
@@ -9860,19 +9860,29 @@ function apkPoll(app, id, n){
       var bs = app.apkBuild || {};
       if (bs.id && bs.id !== id) { if (APK_POLL === id) APK_POLL = ''; return; } // بناء أحدث بدأ بعده
       if (r && r.state === 'ready') return apkFinish(app, id, r, n);
-      else if (r && r.state === 'failed') { APK_POLL = ''; if (app.apkBuild && app.apkBuild.id === id) { app.apkBuild.failed = true; saveApps(); } anButtons(false); apkSt(esc((r.message || 'تعذّر البناء هذه المرة.') + ' أعد المحاولة، أو حمّل المشروع وابنه من GitHub.'), 'err'); }
+      else if (r && r.state === 'failed') { APK_POLL = ''; apkCleanup(app, id); if (app.apkBuild && app.apkBuild.id === id) { app.apkBuild.failed = true; saveApps(); } anButtons(false); apkSt(esc((r.message || 'تعذّر البناء هذه المرة.') + ' أعد المحاولة، أو حمّل المشروع وابنه من GitHub.'), 'err'); }
       else if (n > 60) { APK_POLL = ''; anButtons(false); apkSt('البناء تأخر كثيراً. الطلب محفوظ، افتح هذه النافذة لاحقاً ونكمّل متابعته.', 'err'); }
       else apkPoll(app, id, n + 1);
     }, function(){ apkPoll(app, id, n + 1); });
   }, n ? 15000 : 30000);
 }
 // نهاية البناء (من المتابعة أو بعد الرجوع للتطبيق): لحزمة المتجر لازم نحفظ ملف التوقيع ورقم الإصدار، وإلا التحديث الجاي بمفتاح جديد يترفض
+// ملفات التطبيق المرفوعة للبناء كانت تفضل في Firestore للأبد ومقروءة لأي شخص يعرف المعرّف: نمسحها أول ما البناء ينتهي (نجح أو فشل)
+// السجل نفسه يفضل (الخادم يتحقق منه أن البناء لك قبل الرفع لـ Play)، لكن بلا ملفات ولا ملف توقيع مشفّر
+var APK_PARTS = 0;
+function apkCleanup(app, id){
+  try {
+    var bs = app.apkBuild || {}, n = bs.id === id ? bs.parts || 0 : 0, f = FB.f; if (!f || !f.deleteDoc || !id || !n) return;
+    var w = []; for (var i = 0; i < n; i++) w.push(f.deleteDoc(fdoc('apk', id, 'parts', String(i))).catch(function(){}));
+    Promise.all(w).then(function(){ var u = FB.auth && FB.auth.currentUser; if (u) return f.setDoc(fdoc('apk', id), { owner: u.uid, parts: 0, createdAt: bs.at || Date.now(), done: true }); }).catch(function(){});
+  } catch (e) {}
+}
 function apkFinish(app, id, r, n){
   var bs = app.apkBuild || {};
   app.liveShipped = true; // نسخة فيها قناة التحديث الفوري اتبنت فعلاً (التنزيل بس ما بيكفي)
   var warn = (r.warn || []).indexOf('icon_failed') > -1 ? '<small class="hint">' + ic('alert-triangle', 'i-sm') + ' تعذّر توليد أيقونة تطبيقك، فظهرت الأيقونة الافتراضية. جرّب صورة PNG مربعة أوضح ثم ابنِ من جديد.</small>' : '';
   if (!bs.store && !bs.k) {
-    app.apkBuild = { id: id, url: r.url, at: Date.now() }; saveApps(); APK_POLL = ''; anButtons(false);
+    apkCleanup(app, id); app.apkBuild = { id: id, url: r.url, at: Date.now() }; saveApps(); APK_POLL = ''; anButtons(false);
     apkReadyApk(r.url, warn); toast('تطبيقك جاهز للتثبيت', 'suc'); return Promise.resolve();
   }
   return proxyCall({ op: 'apkKeybox', id: id }).then(function(kr){
@@ -9884,6 +9894,9 @@ function apkFinish(app, id, r, n){
       APK_POLL = ''; anButtons(false); if (app.apkBuild && app.apkBuild.id === id) { app.apkBuild.failed = true; saveApps(); }
       apkSt('اكتمل البناء لكن تعذّر حفظ مفتاح التوقيع، ولا يصح رفع حزمة بلا مفتاح محفوظ لأن تحديثاتها ستُرفض في Google Play. أعد بناء حزمة المتجر.', 'err'); return;
     }
+    apkCleanup(app, id);
+    // أول APK موقّع بمفتاح التطبيق الثابت: النسخ التجريبية القديمة موقّعة بمفتاح مختلف، فالجوال يرفض التثبيت فوقها
+    if (kb && !sameKey && !app.signing && !bs.store) warn += '<small class="hint">' + ic('info', 'i-sm') + ' إن كانت نسخة سابقة من تطبيقك مثبتة على جوالك فاحذفها أولاً ثم ثبّت هذه، لأنها موقّعة بمفتاح جديد ثابت. التحديثات القادمة ستُثبَّت فوقها مباشرة.</small>';
     if (kb && !sameKey) app.signing = { k: bs.k, kb: kb, vc: bs.vc, at: Date.now() };
     else if (app.signing) { if (kb) app.signing.kb = kb; if (bs.vc) app.signing.vc = Math.max(app.signing.vc || 0, bs.vc); }
     app.apkBuild = { id: id, url: r.url, files: r.files, at: Date.now(), store: !!bs.store, pkg: bs.pkg, k: bs.k, vc: bs.vc }; saveApps(); APK_POLL = ''; anButtons(false);

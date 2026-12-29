@@ -247,10 +247,17 @@ async function apkRefund(env, uid, day) {
 }
 const FAIL_WHY = { build: 'تعذّر بناء تطبيقك هذه المرة (خطأ أثناء التجميع).', publish: 'اكتمل البناء لكن تعذّر حفظ الملفات.', cancelled: 'أُلغي البناء قبل اكتماله.', lost: 'لم يكتمل البناء في الوقت المتوقع.' };
 async function apkFailed(env, user, id, why) {
-  // فشل البناء ما ياكل من حد اليوم (مرة وحدة لكل بناء)
+  why = FAIL_WHY[why] ? why : 'build';
+  // فشل البناء ما ياكل من حد اليوم (مرة وحدة لكل بناء). «ضاع» ما بيترد لأنه ممكن لسه في الطابور وبيكمل،
+  // وفشل التجميع (اللي المستخدم ممكن يسببه بملف ناقص) بيترد مرتين في اليوم بس عشان ما يتحول لبناء بلا حد
   const row = await env.DB.prepare("SELECT at FROM usage_log WHERE model = 'APK' AND role = ? AND uid = ? ORDER BY at DESC LIMIT 1").bind(id, user.uid).first();
-  if (row && (await hit(env, 'apkref:' + id, 1))) await apkRefund(env, user.uid, String(row.at).slice(0, 10).replace(/-/g, ''));
-  return { ok: true, state: 'failed', why: why || 'build', message: (FAIL_WHY[why] || FAIL_WHY.build) + ' لم تُحتسب هذه المحاولة من حدك اليومي.' };
+  let back = false;
+  if (row && why !== 'lost' && (await hit(env, 'apkref:' + id, 1))) {
+    const day = String(row.at).slice(0, 10).replace(/-/g, '');
+    if (why !== 'build' || (await hit(env, 'apkrefd:' + user.uid + ':' + day, 2))) { await apkRefund(env, user.uid, day); back = true; }
+  }
+  const tail = back ? ' لم تُحتسب هذه المحاولة من حدك اليومي.' : why === 'lost' ? ' إن اكتمل لاحقاً سيظهر هنا، فتحقّق قبل أن تعيد البناء.' : '';
+  return { ok: true, state: 'failed', why, message: FAIL_WHY[why] + tail };
 }
 export async function apkStatus(env, cfg, user, req) {
   const id = String(req.id || ''); if (!ID20.test(id)) return E('bad_request', 'طلب غير صالح');

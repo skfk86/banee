@@ -210,7 +210,12 @@ jobs:
           EP="https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
           aws s3 rm "s3://banee-builds/apk-$ID/" --recursive --endpoint-url "$EP" >/dev/null 2>&1 || true
           # ملف التوقيع أولاً والـAPK آخر حاجة: الخادم بيعتبر البناء جاهز أول ما APK يظهر، فما يجهز قبل ما ملف التوقيع يكون موجود
-          for f in keybox.enc app.aab app.apk; do [ -f "$f" ] && aws s3 cp "$f" "s3://banee-builds/apk-$ID/$f" --endpoint-url "$EP" --only-show-errors; done
+          for f in keybox.enc app.aab; do [ -f "$f" ] && aws s3 cp "$f" "s3://banee-builds/apk-$ID/$f" --endpoint-url "$EP" --only-show-errors; done
+          # ملف الحالة (ومعه تنبيه الأيقونة) قبل الـAPK: الجهاز كان بيستلم «جاهز» قبل ما مهمة الحالة تكتب التنبيه فيضيع
+          W=$( [ -f warn.txt ] && sort -u warn.txt | grep -E '^[a-z_]{1,20}$' | jq -R . | jq -sc . || echo '[]')
+          jq -nc --argjson warn "$W" --argjson at "$(date +%s)" '{state:"ready", why:"", warn:$warn, at:$at}' > status.json
+          aws s3 cp status.json "s3://banee-builds/apk-$ID/status.json" --endpoint-url "$EP" --only-show-errors --content-type application/json
+          [ -f app.apk ] && aws s3 cp app.apk "s3://banee-builds/apk-$ID/app.apk" --endpoint-url "$EP" --only-show-errors
           # إصدار عام قديم لنفس التطبيق (من قبل التحويل): نحذفه عشان الملفات ما تفضل ظاهرة للناس
           gh release delete "apk-$ID" --repo "$GITHUB_REPOSITORY" --cleanup-tag -y 2>/dev/null || true
           echo "on=1" >> "$GITHUB_OUTPUT"

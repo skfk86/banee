@@ -159,6 +159,11 @@ test('a failed cloud build gives the daily build back, and a GitHub hiccup is re
   assert.equal((await post({ op: 'apkBuild', idToken: tok('alice'), id: ids[3] })).ok, true, 'the failed build no longer counts');
   const again = await post({ op: 'apkBuild', idToken: tok('alice'), id: 'bfbfbfbfbfbfbfbfbfb5' });
   assert.equal(again.ok, false, 'only one build was given back');
+  // فشل التجميع بيترد مرتين في اليوم بس (ملف ناقص متعمّد كان بيدي بناء بلا حد)
+  mock.state.runs = [ids[0], ids[2]].map(x => ({ display_title: 'apk ' + x, status: 'completed', conclusion: 'failure' }));
+  assert.match((await post({ op: 'apkStatus', idToken: tok('alice'), id: ids[0] })).message, /لم تُحتسب/, 'the second failed build is given back');
+  const third = await post({ op: 'apkStatus', idToken: tok('alice'), id: ids[2] });
+  assert.equal(third.state, 'failed'); assert.doesNotMatch(third.message, /لم تُحتسب/, 'a third failed build that day is not given back');
   mock.state.runs = [];
 });
 

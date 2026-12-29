@@ -49,6 +49,7 @@ export default {
     ]);
     // الدعوات اللي عدّت مدة التأكيد: نسأل Google Play مرة أخرى ثم نمنح النقاط
     if (serverSA(env)) await refSettle(env, await loadConfig(env));
+    if (serverSA(env)) await O.voidedSweep(env).catch(e => console.warn('voided', e && e.message));
   },
   async fetch(request, env) {
     const t0 = Date.now(), url = new URL(request.url);

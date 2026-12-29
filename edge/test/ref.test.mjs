@@ -40,7 +40,7 @@ before(async () => {
   const m = 'http://127.0.0.1:' + MOCK;
   wr = spawn('npx', ['wrangler', 'dev', '--port', String(PORT), '--ip', '127.0.0.1', '--persist-to', persist,
     '--var', 'IDT_BASE:' + m, '--var', 'GEMINI_BASE:' + m, '--var', 'PLAY_BASE:' + m, '--var', 'LEGACY_URL:' + m + '/legacy', '--var', 'FS_BASE:' + m,
-    '--var', 'OAUTH_TOKEN_URL:' + m + '/token', '--var', 'GH_API:' + m, '--var', 'GH_TOKEN:test-gh'],
+    '--var', 'OAUTH_TOKEN_URL:' + m + '/token', '--var', 'GH_API:' + m, '--var', 'GH_TOKEN:test-gh', '--test-scheduled'],
     { stdio: ['ignore', openSync(join(persist, 'wrangler.log'), 'w'), openSync(join(persist, 'wrangler.log'), 'a')], env: ENV, detached: true });
   for (let i = 0; i < 120; i++) {
     try { if ((await fetch(BASE + '/health')).ok) return; } catch (e) {}
@@ -228,4 +228,16 @@ test('active auto-renewing subscription reports renew=true with its expiry', asy
   assert.equal(r.credits.plan, 'key');
   assert.equal(r.credits.renew, true);
   assert.ok(r.credits.until > Date.now() + 19 * DAY);
+});
+
+test('a points pack refunded on Google Play takes its points back once (daily sweep)', async () => {
+  mock.state.products = { 'vp-1': 1 };
+  const t = await post({ op: 'topup', idToken: tok('voidy'), productId: 'banee_credits_small', purchaseToken: 'vp-1' });
+  assert.equal(t.ok, true, JSON.stringify(t)); assert.equal(t.added, 1360);
+  const b0 = d1("SELECT bonus FROM users WHERE uid = 'voidy'")[0].bonus;
+  mock.state.voided = [{ purchaseToken: 'vp-1' }];
+  await fetch(BASE + '/__scheduled'); await fetch(BASE + '/__scheduled');
+  const b1 = d1("SELECT bonus FROM users WHERE uid = 'voidy'")[0].bonus;
+  assert.equal(b0 - b1, 1360, 'deducted exactly once');
+  mock.state.voided = []; mock.state.products = {};
 });

@@ -15,6 +15,10 @@ export function startMock(port) {
       }
       if (req.url.startsWith('/token')) return send(200, { access_token: 'sa-test-token', expires_in: 3600 });
       // Google Play: الاشتراكات حسب الرمز (state.subs[token] = كائن subscriptionsv2)
+      // حزم النقاط: state.products[token] = 1 يعني مدفوعة، وstate.voided قائمة المستردّة
+      const pp = /\/purchases\/products\/[\w.]+\/tokens\/([^/?]+)/.exec(req.url);
+      if (req.url.startsWith('/androidpublisher/') && pp) return state.products && state.products[decodeURIComponent(pp[1])] ? send(200, { purchaseState: 0, purchaseTimeMillis: String(Date.now()) }) : send(404, {});
+      if (req.url.startsWith('/androidpublisher/') && /\/purchases\/voidedpurchases/.test(req.url)) return send(200, { voidedPurchases: state.voided || [] });
       const ps = /\/purchases\/subscriptionsv2\/tokens\/([^/?]+)/.exec(req.url);
       if (req.url.startsWith('/androidpublisher/') && ps) {
         state.playCalls++;

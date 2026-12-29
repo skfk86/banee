@@ -116,6 +116,26 @@ export async function adReward(env, cfg, user) {
   return { ok: true, added: cfg.AD_POINTS, credits: creditsView(cfg, s) };
 }
 
+// ── المشتريات المستردّة من Google Play: النقاط اللي اتصرفت ما بترجع، لكن الرصيد المتبقي من الحزمة بيتخصم مرة وحدة ──
+// (كان الواحد يشتري حزمة ويطلب استرداد المبلغ ويحتفظ بالنقاط). يشتغل مع المهمة اليومية، ونافذة يومين أقصر من عمر عدّاد منع التكرار
+export async function voidedSweep(env) {
+  if (!serverSA(env)) return 0;
+  const { data } = await playGet(env, 'purchases/voidedpurchases?type=0&maxResults=1000&startTime=' + (Date.now() - 2 * 864e5));
+  let n = 0;
+  for (const v of ((data && data.voidedPurchases) || []).slice(0, 1000)) {
+    if (!v || !v.purchaseToken) continue;
+    const th = await sha256hex(String(v.purchaseToken));
+    const row = await env.DB.prepare('SELECT uid, product FROM purchases WHERE token_hash = ?').bind(th).first();
+    if (!row || !PACKS[row.product] || !(await hit(env, 'void:' + th, 1))) continue;
+    await env.DB.batch([
+      env.DB.prepare('UPDATE users SET bonus = max(0, bonus - ?) WHERE uid = ?').bind(PACKS[row.product], row.uid),
+      env.DB.prepare('INSERT INTO usage_log (at, uid, model, role) VALUES (?, ?, ?, ?)').bind(nowIso(), row.uid, 'VOIDED', row.product)
+    ]);
+    n++;
+  }
+  return n;
+}
+
 // ── شراء رصيد إضافي: يتحقق من Google Play بحساب الخدمة، أو عبر Apps Script إلى أن يُضاف ──
 export async function topup(env, cfg, user, req) {
   const pts = PACKS[req.productId];

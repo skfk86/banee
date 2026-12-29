@@ -10,7 +10,7 @@ const R = [], ok = (n, c, x) => R.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: '
 const BLOCK = /gstatic\.com\/firebasejs|\/vendor\/firebase\/|googleapis|google-analytics|googlesyndication|doubleclick|workers\.dev|sarrapay\.com|script\.google\.com/;
 const NEWS = "window.T = { UI, Pay, DB, Store, App };\nApp.screen({ id: 'news', route: '/', title: 'الأخبار', icon: 'newspaper', nav: true, async mount(el) { const xs = await DB.list('news'); el.querySelector('#nl').innerHTML = xs.map(x => `<div class=\"card\"><b>${UI.esc(x.title)}</b><p class=\"muted\" id=\"d-${x.id}\">${x.publishedAt}</p></div>`).join(''); }, render() { return `<div id=\"nl\"></div><a class=\"btn btn-primary\" id=\"abtn\" href=\"#/\">تصفح المباريات</a><button class=\"btn btn-ghost\" data-act=\"delete\" id=\"ibtn\"><i data-lucide=\"no-such-icon-xyz\"></i> حذف</button>`; } });";
 const OTHER = (id, t) => "App.screen({ id: '" + id + "', route: '/" + id + "', title: '" + t + "', icon: 'circle', nav: true, render() { return `<div class=\"card\">" + t + "</div>`; } });";
-const BAD = "App.screen({ id: 'bad', route: '/bad', title: 'سيئة', icon: 'circle', nav: true, render() { return `<h1 class=\"title\" style=\"font-size:26px\">الأخبار</h1><div class=\"card\" id=\"outer\"><div style=\"background:#fdeee6;border:1px solid #f3c9b5;padding:14px;border-radius:8px\">خبر مهم جداً بالتفاصيل الكاملة هنا</div></div><button style=\"background:#ffeb3b;color:#111;border:0;border-radius:0;height:48px;width:260px\">تصفح المباريات</button><a href=\"#/\" style=\"display:inline-block;width:200px;height:44px;text-decoration:underline\" role=\"button\">تصفح جميع المباريات</a>`; } });";
+const BAD = "App.screen({ id: 'bad', route: '/bad', title: 'سيئة', icon: 'circle', nav: true, render() { return `<h1 class=\"title\" style=\"font-size:26px\">سيئة</h1><div class=\"card\" id=\"outer\"><div style=\"background:#fdeee6;border:1px solid #f3c9b5;padding:14px;border-radius:8px\">خبر مهم جداً بالتفاصيل الكاملة هنا</div></div><button style=\"background:#ffeb3b;color:#111;border:0;border-radius:0;height:48px;width:260px\">تصفح المباريات</button><a href=\"#/\" style=\"display:inline-block;width:200px;height:44px;text-decoration:underline\" role=\"button\">تصفح جميع المباريات</a>`; } });";
 (async () => {
   const b = await chromium.launch(), errors = [];
   const ctx = await b.newContext({ viewport: { width: 360, height: 780 }, locale: 'ar', timezoneId: 'Africa/Khartoum', isMobile: true, hasTouch: true });
@@ -74,6 +74,7 @@ const BAD = "App.screen({ id: 'bad', route: '/bad', title: 'سيئة', icon: 'ci
     // حدد عنصرين في home وfav والوكيل عدّل home بس
     const a = await run([E, R1, '{"tool":"done","reply":"غيرت نص زر الرئيسية"}', '{"tool":"done","reply":"غيرت نص زر الرئيسية، وزر المفضلة لم أغيّره لأنه سليم"}'], { picks: [{ screen: 'home الرئيسية' }, { screen: 'fav المفضلة' }] });
     // تعديل أضاف عيب تصميم
+    app.ck.screens.home = scr('home');
     const b2 = await run([E, R1, '{"tool":"done","reply":"غيرت النص"}', '{"tool":"done","reply":"غيرت النص"}'], {}, ['تصميم: صندوق داخل صندوق في "زر"']);
     // رد فيه «ممتاز»
     app.ck.screens.home = scr('home');

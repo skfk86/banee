@@ -7803,7 +7803,7 @@ function designAudit(w, d, root){
     function hexRgb(v){ v = String(v || '').trim(); var m = v.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i); if (!m) return rgb(v); var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]; return { r: parseInt(h.slice(0,2),16), g: parseInt(h.slice(2,4),16), b: parseInt(h.slice(4,6),16), a: 1 }; }
     function hsl(c){ var r = c.r/255, g = c.g/255, b = c.b/255, mx = Math.max(r,g,b), mn = Math.min(r,g,b), l = (mx+mn)/2, s2 = 0, h = 0; if (mx !== mn){ var dd = mx - mn; s2 = l > .5 ? dd/(2-mx-mn) : dd/(mx+mn); h = mx === r ? (g-b)/dd + (g < b ? 6 : 0) : mx === g ? (b-r)/dd + 2 : (r-g)/dd + 4; h *= 60; } return { h: h, s: s2, l: l }; }
     function hueGap(a, b){ var x = Math.abs(a - b) % 360; return x > 180 ? 360 - x : x; }
-    var brand = ['--primary', '--accent', '--primary-dark', '--error', '--success', '--warning'].map(function(v){ var c = hexRgb(rootCs.getPropertyValue(v)); return c ? hsl(c) : null; }).filter(Boolean);
+    var brand = ['--primary', '--accent', '--primary-dark', '--error', '--success'].map(function(v){ var c = hexRgb(rootCs.getPropertyValue(v)); return c ? hsl(c) : null; }).filter(Boolean);
     var n2 = { nest: 0, ul: 0, sharp: 0, off: 0, dup: 0, tabs: 0 };
     root.querySelectorAll('button, .btn, a[role=button], a.btn, [data-act]').forEach(function(b){
       if (b.closest('.bottom-nav, .app-header, .sheet, .lucide, svg') || !(b.textContent || '').trim()) return;

@@ -4199,7 +4199,13 @@ function loadCloud(u){
   S.user = { uid: u.uid, name: u.displayName || ((u.providerData || [])[0] || {}).displayName || (u.email||'').split('@')[0] || (ghLinked(u) ? 'مستخدم GitHub' : ''), email: u.email || '' };
   var ref = fdoc('users', u.uid);
   var pkey = 'bprofile_c_' + u.uid;
-  return FB.f.getDoc(ref).catch(function(e){
+  // الشبكة بطيئة (متصل لكن الرد ما جا): بعد ٥ ثواني نفتح بآخر ملف شخصي محفوظ، فمشاريع الجهاز تظهر فوراً بدل شاشة التحميل،
+  // ولما يصل الملف من الخادم نحدّثه في الخلفية
+  var fetched = FB.f.getDoc(ref), cachedP = null;
+  try { cachedP = JSON.parse(localStorage.getItem(pkey) || 'null'); } catch(_){}
+  if (cachedP) fetched.catch(function(){});
+  var first = cachedP ? Promise.race([fetched, sleep(5000).then(function(){ return 'slow'; })]) : fetched;
+  return first.catch(function(e){
     // بدون اتصال: نكمل بآخر ملف شخصي محفوظ على الجهاز حتى تُفتح التطبيقات المحفوظة، ولا نُنشئ ملفاً جديداً فوق الموجود
     var c = e && e.code, cached = null;
     if (c !== 'unavailable' && !(e && /offline/i.test(e.message || ''))) throw e;
@@ -4207,6 +4213,11 @@ function loadCloud(u){
     S.OFFLINE = true;
     return { exists: function(){ return true; }, data: function(){ return cached || { name: S.user.name, email: u.email, plan: 'free', appsLocal: true }; } };
   }).then(function(snap){
+    if (snap === 'slow') {
+      S.profile = cachedP;
+      fetched.then(function(s2){ if (!s2 || !s2.exists || !s2.exists()) return; S.profile = Object.assign({}, S.profile, s2.data()); try { localStorage.setItem(pkey, JSON.stringify(S.profile)); } catch(_){} if (S.profile.name && S.user) S.user.name = S.profile.name; try { updatePlan(); } catch(_){} }, function(){});
+      return;
+    }
     if (snap.exists()) { S.profile = snap.data(); if (!S.OFFLINE) { try { localStorage.setItem(pkey, JSON.stringify(S.profile)); } catch(_){} } return; }
     S.profile = { name: S.user.name, email: u.email, plan: 'free', createdAt: Date.now(), builds: { month: '', count: 0, total: 0 } };
     return FB.f.setDoc(ref, S.profile);

@@ -46,7 +46,7 @@ const R = [], ok = (n, c, x) => R.push((c ? 'PASS ' : 'FAIL ') + n + (x ? ' :: '
   ok('Play upload that needs a manual send for review says so', /r\.review \?/.test(src) && /إرسال التغييرات للمراجعة/.test(src));
   const wf = fs.readFileSync('.github/workflows/cloud-apk.yml', 'utf8');
   ok('the public build run name no longer shows the build id', /run-name: apk \$\{\{ github\.event\.client_payload\.tag/.test(wf) && !/run-name: apk \$\{\{ github\.event\.client_payload\.id/.test(wf));
-  ok('the build id is masked in all three jobs of the public log', (wf.match(/::add-mask::/g) || []).length === 3);
+  ok('the build id is masked in all three jobs of the public log', (wf.match(/::add-mask::\$\(jq -r '\.client_payload\.id/g) || []).length === 3);
   ok('fetching the app parts retries on a network error', (wf.match(/--retry 4 --retry-all-errors/g) || []).length >= 2);
   const ops = fs.readFileSync('edge/src/ops.js', 'utf8');
   ok('the server sends a hashed run tag and retries a commit that Google will not send for review', /client_payload: k \? \{ id, mode, k, tag \}/.test(ops) && /changesNotSentForReview=true/.test(ops));

@@ -88,6 +88,30 @@ jobs:
           except Exception as e:
               print('::warning::lucide offline copy skipped:', e)
               open(os.path.join(os.environ['GITHUB_WORKSPACE'], 'warn.txt'), 'a').write('icons_online\n')
+          # الخطوط كمان داخل التطبيق: بلا إنترنت كان الخط بيتبدّل بخط الجهاز (والعناوين بتتغير مقاساتها)
+          try:
+              h = open('p/www/index.html', encoding='utf-8').read()
+              m = re.search(r'https://fonts\.googleapis\.com/css2\?[^"\']+', h)
+              if m:
+                  url = m.group(0).replace('&amp;', '&')
+                  req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36'})
+                  css = urllib.request.urlopen(req, timeout=60).read().decode('utf-8')
+                  os.makedirs('p/www/fonts', exist_ok=True)
+                  def grab(mm):
+                      u = mm.group(1)
+                      if not re.match(r'^https://fonts\.gstatic\.com/', u): return mm.group(0)
+                      fn = re.sub(r'[^\w.-]', '_', u.split('/')[-1])[-80:]
+                      fn = str(abs(hash(u)) % 10**8) + '-' + fn
+                      open('p/www/fonts/' + fn, 'wb').write(urllib.request.urlopen(u, timeout=60).read())
+                      return 'url(fonts/' + fn + ')'
+                  css = re.sub(r'url\(([^)]+)\)', grab, css)
+                  open('p/www/fonts.css', 'w', encoding='utf-8').write(css)
+                  h = h.replace(m.group(0), 'fonts.css')
+                  h = re.sub(r'<link rel="preconnect" href="https://fonts\.googleapis\.com">\s*', '', h)
+                  open('p/www/index.html', 'w', encoding='utf-8').write(h)
+          except Exception as e:
+              print('::warning::fonts offline copy skipped:', e)
+              open(os.path.join(os.environ['GITHUB_WORKSPACE'], 'warn.txt'), 'a').write('fonts_online\n')
           for f in ['icon-only.png', 'icon-foreground.png', 'icon-background.png', 'splash.png', 'splash-dark.png']:
               take('assets/' + f, 'p/assets/' + f)
           cap = json.loads(z.read('capacitor.config.json')) if 'capacitor.config.json' in names else {}

@@ -4,10 +4,7 @@ const fs = require('fs'), path = require('path');
 const KEY = process.env.GEMINI_KEY, OUT = 'preview/native-tools';
 fs.mkdirSync(OUT, { recursive: true });
 const MODEL = process.env.MODEL || 'gemini-flash-latest';
-const html = fs.readFileSync('www/index.html', 'utf8');
-// تعليمات المحرر الحقيقية من التطبيق نفسه
-const m = html.match(/ROLES\.editor\s*=\s*([\s\S]*?);\n/); let EDITOR = '';
-try { EDITOR = Function('BANEE_MAKER', 'return ' + m[1])('علوش'); } catch (e) { EDITOR = 'أنت مساعد تطوير داخل محرر بانِي.'; }
+let EDITOR = ''; // تعليمات المحرر الحقيقية من التطبيق نفسه (عبر باني المحرك)
 const S = (props, req) => ({ type: 'OBJECT', properties: props, required: req || [] });
 const str = { type: 'STRING' };
 const TOOLS = [
@@ -34,6 +31,9 @@ async function call(body){
 }
 (async () => {
   if (!KEY) { console.log('no key'); process.exit(0); }
+  const { loadEngine } = await import('../tests/engine/load.mjs');
+  EDITOR = (await loadEngine(['ROLES'])).ROLES.editor;
+  console.log('editor prompt chars', EDITOR.length);
   const res = [];
   for (const c of CASES) {
     const t0 = Date.now();

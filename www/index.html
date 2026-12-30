@@ -6262,6 +6262,47 @@ function dataModule(plan){
   '      const D = { label: s => L[s] || s || "" }; Object.keys(C).forEach(c => { D[c] = api(c); }); const ap = c => { if (!C[c]) C[c] = { fields: [], statuses: [], owner: null, byRole: [], vis: {}, base: "" }; return D[c] || (D[c] = api(c)); }; ["create", "add"].forEach(k => { D[k] = (c, o) => ap(c).create(o); }); D.list = (c, o) => ap(c).list(o); D.get = (c, id) => ap(c).get(id); D.update = (c, id, p) => ap(c).update(id, p); D.remove = D.delete = (c, id) => ap(c).remove(id); D.visible = (c, o) => ap(c).visible(o); D.tally = (c, f, v) => ap(c).tally(f, v); try { if (typeof UI.label !== "function") UI.label = D.label; if (typeof UI.status !== "function") UI.status = D.label; } catch (e) {} return new Proxy(D, { get(o, k) { if (k in o || typeof k !== "string" || !/^[a-z]\\w*$/i.test(k) || /^(then|catch|toJSON|toString|valueOf|constructor|inspect|nodeType|length|create|add|list|get|update|remove|delete|visible|label)$/.test(k)) return o[k]; C[k] = { fields: [], statuses: [], owner: null, byRole: [] }; return (o[k] = api(k)); } });\n' +
   '    })();\n\n';
 }
+// ════ ذكاء المشروع: خريطة تُحسب من كود الشاشات نفسه (لا من الخطة وحدها) ════
+// لكل شاشة: إلى أين تنتقل، وأي مجموعات تقرأ وتكتب. ومنها: روابط مكسورة، شاشات لا يصل إليها أحد، مجموعات غير مستعملة أو غير معرّفة.
+// المساعد يقرأها قبل التعديل فيعرف أثر تغيير مجموعة أو مسار على باقي الشاشات.
+var DB_READ = ['list', 'get', 'watch', 'all', 'open'], DB_WRITE = ['add', 'update', 'set', 'put', 'remove', 'del', 'inc'];
+function projectMap(app){
+  var plan = (app && app.ck && app.ck.plan) || { screens: [] }, code = (app && app.ck && app.ck.screens) || {};
+  var routes = (plan.screens || []).map(function(s){ return { id: s.id, re: new RegExp('^' + String(s.route || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\\?:\w+/g, '[^/]+') + '$') }; });
+  if (plan.auth) { routes.push({ id: 'login', re: /^\/login$/ }); routes.push({ id: 'register', re: /^\/register$/ }); }
+  var cols = (plan.collections || []).map(function(c){ return c.name; }), used = {}, inbound = {}, out = { screens: {}, broken: [], orphans: [], unknownCols: [], unusedCols: [] };
+  var routeOf = function(path){ for (var i = 0; i < routes.length; i++) if (routes[i].re.test(path)) return routes[i].id; return null; };
+  (plan.screens || []).forEach(function(s){
+    var js = String(code[s.id] || ''), m, info = { go: [], reads: [], writes: [] };
+    var reGo = /App\.go\(\s*(['"`])(\/[^'"`$]*)/g;
+    while ((m = reGo.exec(js))) { var p = m[2].replace(/\/$/, '') || '/', tgt = routeOf(p) || (/\/$/.test(m[2]) && routeOf(m[2] + 'x')); if (tgt) { if (info.go.indexOf(tgt) < 0) info.go.push(tgt); if (tgt !== s.id) inbound[tgt] = 1; } else if (out.broken.indexOf(s.id + ' → ' + m[2]) < 0) out.broken.push(s.id + ' → ' + m[2]); }
+    var reHref = /href\s*=\s*\\?["']#(\/[^"'\\$]*)/g;
+    while ((m = reHref.exec(js))) { var t2 = routeOf(m[1].replace(/\/$/, '') || '/'); if (t2 && t2 !== s.id) { inbound[t2] = 1; if (info.go.indexOf(t2) < 0) info.go.push(t2); } }
+    var reDb = /\bDB\.(\w+)\(\s*(['"`])([\w-]+)\2/g;
+    while ((m = reDb.exec(js))) {
+      var op = m[1], c = m[3], bag = DB_WRITE.indexOf(op) > -1 ? info.writes : DB_READ.indexOf(op) > -1 ? info.reads : null;
+      if (!bag) continue; used[c] = 1; if (bag.indexOf(c) < 0) bag.push(c);
+      if (cols.length && cols.indexOf(c) < 0 && out.unknownCols.indexOf(c) < 0) out.unknownCols.push(c);
+    }
+    out.screens[s.id] = info;
+  });
+  var first = (plan.screens || [])[0];
+  (plan.screens || []).forEach(function(s){ if (!s.nav && !inbound[s.id] && !(first && first.id === s.id) && s.route !== '/') out.orphans.push(s.id); });
+  cols.forEach(function(c){ if (!used[c] && c !== 'members') out.unusedCols.push(c); });
+  return out;
+}
+function projectMapText(app){
+  var m = projectMap(app), L = [];
+  Object.keys(m.screens).forEach(function(id){ var x = m.screens[id]; if (!x.go.length && !x.reads.length && !x.writes.length) return;
+    L.push('- ' + id + (x.reads.length ? ' يقرأ ' + x.reads.join('،') : '') + (x.writes.length ? ' يكتب ' + x.writes.join('،') : '') + (x.go.length ? ' ← ' + x.go.join('،') : '')); });
+  var W = [];
+  if (m.broken.length) W.push('روابط إلى مسار غير موجود: ' + m.broken.slice(0, 6).join('، '));
+  if (m.orphans.length) W.push('شاشات لا يصل إليها المستخدم (ليست في القائمة ولا يفتحها زر): ' + m.orphans.join('، '));
+  if (m.unknownCols.length) W.push('مجموعات مستعملة في الكود وغير معرّفة في الخطة: ' + m.unknownCols.join('، '));
+  if (m.unusedCols.length) W.push('مجموعات معرّفة لا تستعملها أي شاشة: ' + m.unusedCols.join('، '));
+  if (!L.length && !W.length) return '';
+  return '\n\nخريطة المشروع (محسوبة من الكود الحالي؛ قبل تغيير مجموعة أو مسار راجع الشاشات التي تعتمد عليه):\n' + L.join('\n').slice(0, 1600) + (W.length ? '\nتنبيهات الخريطة:\n- ' + W.join('\n- ') : '');
+}
 function dataDoc(plan){
   var C = contractOf(plan), ks = Object.keys(C); if (!ks.length) return '';
   return '\n\nطبقة البيانات Data (مولَّدة من العقد ومتاحة لكل الشاشات — استخدمها بدل DB لهذه المجموعات، فهي تملأ الحالة الأولى وuserId واسم المستخدم وحقل الدور تلقائياً وترفض قيم الحالة الخاطئة):\n' +
@@ -9306,7 +9347,7 @@ function chatAgent(app, key, msg, onStep, opts){
     return 'التطبيق: ' + plan.name + ' — ' + (plan.summary || '') + '\nاللون: ' + app.color + ' | تسجيل الدخول: ' + (plan.auth ? 'مفعّل' : 'غير مفعّل') +
       ((plan.roles || []).length > 1 ? '\nالأدوار: ' + plan.roles.map(function(r){ return r.id + ' (' + r.name + ')'; }).join('، ') : '') +
       '\nالشاشات:\n' + plan.screens.map(function(s){ return '- ' + s.id + ' ' + s.route + ' «' + s.title + '»' + (s.nav ? ' [قائمة سفلية]' : '') + (s.roles && s.roles.length ? ' أدوار: ' + s.roles.join('/') : '') + ' (' + String(app.ck.screens[s.id] || '').split('\n').length + ' سطر)'; }).join('\n') +
-      '\nالمجموعات: ' + JSON.stringify(plan.collections || []).slice(0, 3000) + dataDoc(plan) +
+      '\nالمجموعات: ' + JSON.stringify(plan.collections || []).slice(0, 3000) + dataDoc(plan) + projectMapText(app) +
       (ST.file && scr(ST.file) ? '\nالملف المفتوح الآن في المحرر: ' + ST.file : '') +
       ((app.memory || []).length ? '\n\nقرارات صاحب التطبيق الثابتة (احترمها دائماً ولا تخالفها إلا إن طلب ذلك صراحة):\n- ' + app.memory.join('\n- ') : '') +
       (planItems.length ? '\n\nخطتك المعلنة للمستخدم:\n' + planItems.map(function(x, i){ return (i + 1) + '. ' + x; }).join('\n') : '') +

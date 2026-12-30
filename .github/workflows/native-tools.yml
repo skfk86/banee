@@ -1,0 +1,20 @@
+name: تجربة استدعاء الأدوات الأصلي
+# تجربة قصيرة بنموذج حقيقي (٨ طلبات Gemini)، ما تنشر شيئاً
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/native-tools']
+    paths: ['e2e/native-tools-probe.js', '.github/workflows/native-tools.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node e2e/native-tools-probe.js
+        env:
+          GEMINI_KEY: ${{ secrets.GEMINI_KEY }}

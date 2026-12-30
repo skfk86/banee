@@ -23,7 +23,7 @@ jobs:
         run: |
           set +e
           mkdir -p e2e-logs
-          for t in agent-busy arab-region data-verify design-fix download-fix no-hosting weather-fix engine-logos b2-data b3-agent b4-apps b5-build b6-ux r2a-regress r2b-ads r2c-genq r2d-data r2e-built r2f-agent r2h-ui r2g-build r2i-whatsnew r2j-local r2k-slownet; do
+          for t in agent-busy arab-region data-verify design-fix download-fix no-hosting weather-fix engine-logos b2-data b3-agent b4-apps b5-build b6-ux r2a-regress r2b-ads r2c-genq r2d-data r2e-built r2f-agent r2h-ui r2g-build r2i-whatsnew r2j-local r2k-slownet r2l-verify; do
             [ -f "e2e/$t.js" ] || continue
             echo "▶ $t"
             timeout 420 node "e2e/$t.js" > "e2e-logs/$t.log" 2>&1; echo "exit=$?" >> "e2e-logs/$t.log"

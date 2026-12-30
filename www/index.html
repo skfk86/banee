@@ -9339,6 +9339,7 @@ function chatAgent(app, key, msg, onStep, opts){
   var WRITE_TOOLS = ['edit', 'multiedit', 'write', 'add', 'remove', 'collection', 'seed', 'set'];
   var todos = [], guard = createLoopGuard(), loadedSkills = (opts.skills || []).concat(skAutoMatch(msg)).filter(function(x, i, a){ return x && a.indexOf(x) === i; }), delegated = [];
   var ev = { edited: false, staticOk: false, testedAfterEdit: false, issues: 0, gateBounces: 0 };
+  var map0 = (function(){ try { return projectMap(app); } catch (e) { return null; } })();
   var plan = app.ck.plan, MAX = opts.plan ? 16 : 40, n = 0, hist = [], touched = {}, asked = null, reply = '', lastImg = null, planItems = [], checked = [];
   var history = (app.chat || []).slice(-9, -1).filter(function(m){ return m.role !== 'sys'; }).map(function(m){ return (m.role === 'me' ? 'المستخدم: ' : 'أنت: ') + String(m.text).slice(0, 600); }).join('\n');
   function numbered(js){ return String(js || '').split('\n').map(function(l, i){ return (i + 1) + '| ' + l; }).join('\n'); }
@@ -9546,6 +9547,13 @@ function chatAgent(app, key, msg, onStep, opts){
             ev.leftIssues = ni;
             var nd = ev.testedAfterEdit ? newDesign() : { n: 0 };
             if (nd.n && (ev.designBounces || 0) < 1) { ev.designBounces = (ev.designBounces || 0) + 1; hist.push({ call: 'done (فحص التصميم)', obs: '⚠ تعديلك أضاف عيوب تصميم يراها المستخدم:\n' + nd.text + '\nأصلحها ثم run ثم done.' }); ev.testedAfterEdit = false; return loop(); }
+            // حلقة الخطة والتحقق: مهام أعلنها ولم تكتمل ولم يذكر سببها، أو تعديل كسر رابطاً أو استعمل مجموعة غير معرّفة (من خريطة المشروع قبل وبعد)
+            var openT = todos.filter(function(t){ return t.status === 'pending' || t.status === 'in_progress'; });
+            if (openT.length && !ev.todoBounce && !/(لم أ|لم يتم|تبقّى|تبقى|لاحقاً|متبقي)/.test(rt)) { ev.todoBounce = 1; hist.push({ call: 'done (مهام لم تكتمل)', obs: '⚠ في خطتك مهام لم تكتمل: ' + openT.map(function(t){ return '«' + t.content + '»'; }).join('، ') + '\nأكملها، أو حدّث القائمة بـ todo (cancelled) واذكر في ردك بصدق ما لم يتم ولماذا.' }); return loop(); }
+            if (map0 && Object.keys(touched).length && !ev.mapBounce) {
+              var m1 = projectMap(app), nb = m1.broken.filter(function(x){ return map0.broken.indexOf(x) < 0; }), nu = m1.unknownCols.filter(function(x){ return map0.unknownCols.indexOf(x) < 0; });
+              if (nb.length || nu.length) { ev.mapBounce = 1; hist.push({ call: 'done (خريطة المشروع)', obs: '⚠ تعديلك ' + (nb.length ? 'أضاف روابط إلى مسارات غير موجودة: ' + nb.join('، ') : '') + (nb.length && nu.length ? '، و' : '') + (nu.length ? 'يستعمل مجموعات غير معرّفة في الخطة: ' + nu.join('، ') + ' (أضفها بأداة collection أو استعمل اسم مجموعة موجودة)' : '') + '.\nأصلح ذلك ثم run ثم done.' }); ev.testedAfterEdit = false; return loop(); }
+            }
             if (Object.keys(touched).length && !ev.hypeBounce && /ممتاز|بأفضل شكل|بشكل مثالي|مثالي|احترافي|رائع|مذهل|بسلاسة|أجمل/.test(rt)) { ev.hypeBounce = 1; hist.push({ call: 'done (رد مبالغ)', obs: '⚠ ردك فيه أوصاف دعائية («ممتاز»، «بأفضل شكل»…) لا يمكن للمستخدم التحقق منها. أعد done بنفس العمل لكن صف التغييرات الفعلية فقط: أي عنصر، وما الذي تغيّر فيه بالتحديد (اللون أو المسافة أو الحجم قبل وبعد)، وما لم يتغيّر.' }); return loop(); }
           }
           reply = rt; if (Array.isArray(a.checked)) checked = a.checked.map(Number);
